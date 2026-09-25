@@ -148,9 +148,11 @@ npm test
   redirects, tables, the sign-in and entry forms, dashboards with their tables (UI08), exports,
   the Team area, Admin corrections and the Audit Log.
 - **End to end (VA04):** Playwright drives the built app in a real browser: signing in, logging
-  an entry on a phone-sized screen, and the Team and Company dashboards. It seeds its own
-  database and starts the production build of the API on port 4180. `npm run e2e` builds and runs
-  it; CI runs it on every pull request.
+  an entry on a phone-sized screen, and the Team and Company dashboards. It also checks NFR02:
+  on an emulated phone over slow 4G with a 4x slower CPU and an empty cache, New Log Entry must
+  reach Largest Contentful Paint within 2.5 s. It seeds its own database and starts the
+  production build of the API on port 4180. `npm run e2e` builds and runs it; CI runs it on
+  every pull request.
   - Browser: run `npm run e2e:install -w @matz/e2e` once to download Playwright's Chromium into
     `node_modules`, or set `E2E_BROWSER_CHANNEL=msedge` to use the installed Microsoft Edge.
   - Database: a throwaway in-memory MongoDB, or set `E2E_MONGODB_URI` to a replica-set database
