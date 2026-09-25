@@ -11,10 +11,11 @@ IDs such as `EMP01`, `D07` and `NFR06` in the code and tests refer to that docum
 | ----------------- | ---------------------------------------------------------------------------- | -------- |
 | 1 — Foundation    | Sign-in, sessions, password links, Admin screens for the roster, audit trail | **Done** |
 | 2 — Daily logging | New Log Entry, Home/Today, My History, My Profile                            | **Done** |
-| 3 — Reporting     | Team and Company dashboards, reports, CSV/Excel export, Audit Log page       | Next     |
+| 3 — Reporting     | Team and Company dashboards, reports, CSV/Excel export, Audit Log page       | **Done** |
 
 - Phase 1 stories: EMP01, EMP02, EMP16, ADM05–ADM11, ADM14, ADM15.
 - Phase 2 stories: EMP03–EMP15, EMP17.
+- Phase 3 stories: TL01–TL05, ADM01–ADM04, ADM12, ADM13.
 
 The open issues OI01 and OI02 were closed by adopting the SRS recommendations D01 and D02. These
 and other design decisions are recorded in [docs/decisions.md](docs/decisions.md).
@@ -129,12 +130,14 @@ npm test
 ```
 
 - **Shared:** permission matrix (Section 2) and validation rules.
-- **API:** integration tests against a real MongoDB for every Phase 1 story. They include
+- **API:** integration tests against a real MongoDB for every story. They include
   the access matrix, which calls every route as a signed-out user and as each role (VA03,
   NFR07). They also cover lockout, token rotation and reuse detection, the D21 safety rules
-  (including two Admins acting at once) and the audit trail.
-- **Web:** API client (token refresh, offline errors), navigation by role, redirects, tables
-  and the sign-in flow.
+  (including two Admins acting at once), the audit trail, report figures (D01, D02, D17) and
+  exports (formula escaping, scope limited to what the caller may see).
+- **Web:** API client (token refresh, offline errors, downloads), navigation by role,
+  redirects, tables, the sign-in and entry forms, dashboards with their tables (UI08), exports,
+  the Team area, Admin corrections and the Audit Log.
 
 The API tests use `TEST_MONGODB_URI` from `apps/api/.env.test` when it is set (for example
 `mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
