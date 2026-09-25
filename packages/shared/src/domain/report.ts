@@ -21,3 +21,8 @@ export const EXPORT_KIND_LABELS: Readonly<Record<ExportKind, string>> = {
 
 export const EXPORT_FORMATS = ['csv', 'xlsx'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export const EXPORT_FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = {
+  csv: 'CSV (.csv)',
+  xlsx: 'Excel (.xlsx)',
+};
