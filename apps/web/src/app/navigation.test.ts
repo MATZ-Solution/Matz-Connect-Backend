@@ -15,14 +15,29 @@ describe('visibleNavigation (Section 4, UI01)', () => {
     ]);
   });
 
-  it('adds the Admin section with the roster screens for an Admin', () => {
-    expect(labels('admin')).toContainEqual({
-      title: 'Admin',
-      items: ['Employees', 'Teams', 'Projects', 'Skills'],
-    });
+  it('adds the Team area for a Team Lead, and nothing from the Admin area', () => {
+    expect(labels('team_lead')).toEqual([
+      { title: undefined, items: ['Today', 'New entry', 'My history', 'My profile'] },
+      { title: 'Team', items: ['Team dashboard', 'Team members'] },
+    ]);
   });
 
-  it('never shows a section whose items are all hidden', () => {
-    expect(labels('team_lead').map((section) => section.title)).not.toContain('Admin');
+  it('gives an Admin every area: their own logging, the Team area and the Admin area', () => {
+    expect(labels('admin')).toEqual([
+      { title: undefined, items: ['Today', 'New entry', 'My history', 'My profile'] },
+      { title: 'Team', items: ['Team dashboard', 'Team members'] },
+      {
+        title: 'Admin',
+        items: [
+          'Company dashboard',
+          'Employees',
+          'Teams',
+          'Projects',
+          'Skills',
+          'Reports & export',
+          'Audit log',
+        ],
+      },
+    ]);
   });
 });

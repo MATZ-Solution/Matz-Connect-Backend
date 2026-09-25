@@ -27,6 +27,40 @@ export function formatLongDate(instant: Date, timeZone: string): string {
   return `${part('weekday')}, ${part('day')} ${month} ${part('year')}`;
 }
 
+/** "21–27 Sep 2026", "25 Aug – 3 Sep 2026" or "28 Dec 2026 – 3 Jan 2027". */
+export function formatDateRange(from: CalendarDate, to: CalendarDate): string {
+  if (from === to) return formatCalendarDate(from);
+  const [fromYear, fromMonth] = from.split('-');
+  const [toYear, toMonth] = to.split('-');
+  const end = formatCalendarDate(to);
+  if (fromYear !== toYear) return `${formatCalendarDate(from)} – ${end}`;
+  const [fromDay, fromMonthName] = formatCalendarDate(from).split(' ');
+  if (fromMonth === toMonth) return `${fromDay ?? ''}–${end}`;
+  return `${fromDay ?? ''} ${fromMonthName ?? ''} – ${end}`;
+}
+
+/** "24 Sep 2026, 14:05" for an instant, in the given timezone (D05, NFR18). */
+export function formatDateTime(instant: Date | string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? '';
+  const month = MONTHS[Number(part('month')) - 1] ?? '';
+  return `${part('day')} ${month} ${part('year')}, ${part('hour')}:${part('minute')}`;
+}
+
+/** A share of a whole with one decimal place, e.g. 0.25 → "25.0%". */
+export function formatPercent(share: number): string {
+  return `${(share * 100).toFixed(1)}%`;
+}
+
 /** Hours always with two decimal places, e.g. "1.50" (UI09). */
 export function formatHours(hours: number): string {
   return hours.toFixed(2);
