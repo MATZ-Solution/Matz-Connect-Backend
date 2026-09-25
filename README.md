@@ -128,6 +128,7 @@ forwards `/api` requests to the API. Open the invitation link, choose a password
 | `npm start`                                | Start the built API (which can also serve the web app) |
 | `npm run setup:admin`                      | Create the first Admin                                 |
 | `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set               |
+| `npm run e2e`                              | Build, then run the end-to-end tests (see Testing)     |
 | `npm run load:seed -w @matz/api`           | Seed a load-test database (see Load testing)           |
 | `npm run load:run -w @matz/api`            | Run the NFR01 load test against a running API          |
 
@@ -146,6 +147,14 @@ npm test
 - **Web:** API client (token refresh, offline errors, downloads), navigation by role,
   redirects, tables, the sign-in and entry forms, dashboards with their tables (UI08), exports,
   the Team area, Admin corrections and the Audit Log.
+- **End to end (VA04):** Playwright drives the built app in a real browser: signing in, logging
+  an entry on a phone-sized screen, and the Team and Company dashboards. It seeds its own
+  database and starts the production build of the API on port 4180. `npm run e2e` builds and runs
+  it; CI runs it on every pull request.
+  - Browser: run `npm run e2e:install -w @matz/e2e` once to download Playwright's Chromium into
+    `node_modules`, or set `E2E_BROWSER_CHANNEL=msedge` to use the installed Microsoft Edge.
+  - Database: a throwaway in-memory MongoDB, or set `E2E_MONGODB_URI` to a replica-set database
+    whose name ends in `e2e`, for example `mongodb://127.0.0.1:27017/matz_e2e?replicaSet=rs0`.
 - **Accessibility (NFR14):** axe checks every screen, as the role that uses it and with data on
   screen, and fails on any serious or critical issue. jsdom cannot measure colour contrast, so
   that is checked with Lighthouse on staging.
