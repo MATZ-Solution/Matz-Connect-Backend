@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
-import { StatusChip } from '../../../components/data/StatusChip';
+import { STATUS_TONES, StatusChip } from '../../../components/data/StatusChip';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { useListParams } from '../../../core/hooks/useListParams';
@@ -39,7 +39,10 @@ const COLUMNS: Column<SkillDto>[] = [
     id: 'status',
     header: 'Status',
     render: (skill) => (
-      <StatusChip status={skill.status} label={SKILL_STATUS_LABELS[skill.status]} />
+      <StatusChip
+        tone={STATUS_TONES.skill[skill.status]}
+        label={SKILL_STATUS_LABELS[skill.status]}
+      />
     ),
   },
 ];
