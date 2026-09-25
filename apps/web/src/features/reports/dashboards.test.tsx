@@ -3,69 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { respond, stubApi, type StubRequest } from '../../test/api-stub';
+import { MERN, dashboardFixture } from '../../test/fixtures';
 import { renderAppAt } from '../../test/render';
 
-const MERN: EntityRef = { id: '64b7f0c2a1b2c3d4e5f60901', name: 'MERN Stack' };
-const ALI: EntityRef = { id: '64b7f0c2a1b2c3d4e5f60902', name: 'Ali Raza' };
-
-function dashboard(team: EntityRef | null): { data: DashboardDto } {
-  return {
-    data: {
-      team,
-      range: { from: '2026-09-01', to: '2026-09-30' },
-      tiles: {
-        hoursThisWeek: 12.5,
-        hoursThisMonth: 40,
-        activeProjects: 3,
-        entriesThisWeek: 9,
-        week: { from: '2026-09-21', to: '2026-09-27' },
-        month: { from: '2026-09-01', to: '2026-09-30' },
-      },
-      employeeHours: [
-        {
-          employee: ALI,
-          workedHours: 8,
-          hoursByType: {
-            project_work: 4,
-            learning: 2,
-            meeting: 1,
-            admin_documentation: 0,
-            leave_off: 8,
-            bench: 1,
-          },
-          learningShare: 0.25,
-        },
-      ],
-      projectHours: [
-        {
-          project: { id: '64b7f0c2a1b2c3d4e5f60903', name: 'Website' },
-          team: MERN,
-          hours: 4,
-          entries: 2,
-        },
-      ],
-      learning: [
-        {
-          employee: ALI,
-          learningHours: 2,
-          sessions: 1,
-          completedSkills: 1,
-          averageHoursPerCompletedSkill: 2,
-        },
-      ],
-      skills: [
-        {
-          skill: { id: '64b7f0c2a1b2c3d4e5f60904', name: 'React' },
-          category: 'MERN / Dev',
-          learningHours: 2,
-          sessions: 1,
-          completions: 1,
-          averageHoursPerCompletedSkill: 2,
-        },
-      ],
-    },
-  };
-}
+const dashboard = (team: EntityRef | null): { data: DashboardDto } => ({
+  data: dashboardFixture(team),
+});
 
 const dashboardRequests = (requests: StubRequest[], path: string) =>
   requests.filter((request) => request.path === path);

@@ -141,6 +141,9 @@ npm test
 - **Web:** API client (token refresh, offline errors, downloads), navigation by role,
   redirects, tables, the sign-in and entry forms, dashboards with their tables (UI08), exports,
   the Team area, Admin corrections and the Audit Log.
+- **Accessibility (NFR14):** axe checks every screen, as the role that uses it and with data on
+  screen, and fails on any serious or critical issue. jsdom cannot measure colour contrast, so
+  that is checked with Lighthouse on staging.
 
 The API tests use `TEST_MONGODB_URI` from `apps/api/.env.test` when it is set (for example
 `mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
