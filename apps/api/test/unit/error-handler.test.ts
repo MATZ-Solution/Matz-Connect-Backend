@@ -2,7 +2,8 @@ import express from 'express';
 import { pino } from 'pino';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import type { Request, Response } from 'express';
+import { describe, expect, it, vi } from 'vitest';
 import { createErrorHandler } from '../../src/core/http/error-handler.js';
 
 function appThatThrows(error: unknown) {
@@ -37,5 +38,34 @@ describe('unexpected errors (ERR12)', () => {
     const response = await request(appThatThrows('just a string')).get('/boom');
     expect(response.status).toBe(500);
     expect(response.body.code).toBe('INTERNAL_ERROR');
+  });
+});
+
+describe('a failure after a download has started (D19 exports)', () => {
+  it('ends the connection instead of trying to send a second response', async () => {
+    const app = express();
+    app.use(pinoHttp({ logger: pino({ level: 'silent' }), genReqId: () => 'req-456' }));
+    app.get('/export', (_req, res, next) => {
+      res.setHeader('Content-Type', 'text/csv');
+      res.write('Employee\r\n');
+      next(new Error('database went away'));
+    });
+    app.use(createErrorHandler());
+
+    // The client sees the download break, which is the honest outcome once bytes were sent.
+    await expect(request(app).get('/export')).rejects.toThrow();
+  });
+
+  it('logs the failure and ends the connection itself, without throwing', () => {
+    const destroy = vi.fn();
+    const logError = vi.fn();
+    const res = { headersSent: true, destroy } as unknown as Response;
+    const req = { id: 'req-789', log: { error: logError, warn: vi.fn() } } as unknown as Request;
+
+    expect(() =>
+      createErrorHandler()(new Error('database went away'), req, res, vi.fn()),
+    ).not.toThrow();
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(logError).toHaveBeenCalledOnce();
   });
 });

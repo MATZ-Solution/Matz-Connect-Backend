@@ -4,7 +4,7 @@ import type { AuthContext } from '../../core/auth-context.js';
 import { sendData } from '../../core/http/respond.js';
 import { requireTeamScope, resolveTeamScope } from '../../core/team-scope.js';
 import { rawEntriesTable, reportTable } from './export/report-tables.js';
-import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, toCsv, toXlsx } from './export/spreadsheet.js';
+import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, writeCsv, writeXlsx } from './export/spreadsheet.js';
 import type { ReportsService } from './reports.service.js';
 
 export class ReportsController {
@@ -34,12 +34,12 @@ export class ReportsController {
     const scope = { teamId, range: this.reports.resolveRange(query) };
     const table =
       kind === 'entries'
-        ? rawEntriesTable(await this.reports.rawEntries(scope))
+        ? rawEntriesTable(this.reports.rawEntries(scope))
         : reportTable(kind, await this.reports.reports(scope));
 
-    const file = query.format === 'csv' ? toCsv(table) : await toXlsx(table);
     res.attachment(`matz-${kind}-${scope.range.from}-to-${scope.range.to}.${query.format}`);
     res.setHeader('Content-Type', query.format === 'csv' ? CSV_CONTENT_TYPE : XLSX_CONTENT_TYPE);
-    res.send(file);
+    // The file streams as it is built, so large exports never sit in memory (NFR03).
+    await (query.format === 'csv' ? writeCsv(table, res) : writeXlsx(table, res));
   }
 }

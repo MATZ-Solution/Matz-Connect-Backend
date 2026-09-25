@@ -7,7 +7,7 @@ import {
   type ReportsDto,
 } from '@matz/shared';
 import type { RawEntryRow } from '../reports.service.js';
-import type { ExportTable } from './spreadsheet.js';
+import type { CellValue, ExportTable } from './spreadsheet.js';
 
 /** How each Section 7 report and the raw entries look when downloaded (D19). */
 export function reportTable(
@@ -92,7 +92,27 @@ export function reportTable(
   }
 }
 
-export function rawEntriesTable(rows: readonly RawEntryRow[]): ExportTable {
+async function* rawEntryCells(rows: AsyncIterable<RawEntryRow>): AsyncGenerator<CellValue[]> {
+  for await (const row of rows) {
+    yield [
+      row.date,
+      row.employee,
+      row.team,
+      ENTRY_TYPE_LABELS[row.entryType],
+      row.project,
+      row.skill,
+      row.description,
+      row.startTime,
+      row.endTime,
+      row.hours,
+      ENTRY_STATUS_LABELS[row.status],
+      row.notes,
+    ];
+  }
+}
+
+/** ADM03: one row per entry, converted as the rows stream from the database. */
+export function rawEntriesTable(rows: AsyncIterable<RawEntryRow>): ExportTable {
   return {
     sheetName: EXPORT_KIND_LABELS.entries,
     columns: [
@@ -109,19 +129,6 @@ export function rawEntriesTable(rows: readonly RawEntryRow[]): ExportTable {
       { header: 'Status', kind: 'text' },
       { header: 'Notes', kind: 'text' },
     ],
-    rows: rows.map((row) => [
-      row.date,
-      row.employee,
-      row.team,
-      ENTRY_TYPE_LABELS[row.entryType],
-      row.project,
-      row.skill,
-      row.description,
-      row.startTime,
-      row.endTime,
-      row.hours,
-      ENTRY_STATUS_LABELS[row.status],
-      row.notes,
-    ]),
+    rows: rawEntryCells(rows),
   };
 }
