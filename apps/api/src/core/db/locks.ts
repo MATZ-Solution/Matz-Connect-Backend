@@ -15,6 +15,8 @@ const LockModel = model<Lock>('Lock', lockSchema);
 export const LOCK_KEYS = {
   admins: 'admins',
   team: (teamId: string) => `team:${teamId}`,
+  /** One employee's entries on one date: serialises the D03 overlap check. */
+  entryDay: (employeeId: string, date: string) => `entries:${employeeId}:${date}`,
 } as const;
 
 /**

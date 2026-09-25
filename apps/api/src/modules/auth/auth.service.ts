@@ -2,6 +2,7 @@ import {
   CURRENT_EMPLOYEE_STATUSES,
   isCurrentEmployee,
   type AuthSessionDto,
+  type ChangePasswordData,
   type CurrentUserDto,
   type LoginData,
   type SetPasswordData,
@@ -127,6 +128,35 @@ export class AuthService {
       );
       if (updated.matchedCount === 0) throw Errors.invalidLink();
       await this.deps.sessions.endAllFor(employeeId, session);
+    });
+  }
+
+  /**
+   * EMP04: changes the caller's password after checking the current one. Wrong current
+   * passwords count toward the sign-in lockout (D08), so a hijacked session cannot be used to
+   * guess it. Other devices are signed out; the one making the change stays signed in.
+   */
+  async changePassword(
+    auth: AuthContext,
+    { currentPassword, newPassword }: ChangePasswordData,
+  ): Promise<void> {
+    const { loginThrottle, passwordHasher, sessions } = this.deps;
+    const employee = await EmployeeModel.findById(auth.employeeId)
+      .select('+passwordHash email')
+      .lean();
+    if (!employee) throw Errors.unauthenticated();
+
+    await loginThrottle.assertNotLocked(employee.email);
+    if (!(await passwordHasher.verify(currentPassword, employee.passwordHash))) {
+      await loginThrottle.recordFailure(employee.email);
+      throw Errors.invalidField('currentPassword', 'Current password is incorrect');
+    }
+    await loginThrottle.reset(employee.email);
+
+    const passwordHash = await passwordHasher.hash(newPassword);
+    await withTransaction(async (session) => {
+      await EmployeeModel.updateOne({ _id: employee._id }, { passwordHash }, { session });
+      await sessions.endAllFor(employee._id, session, auth.sessionId);
     });
   }
 

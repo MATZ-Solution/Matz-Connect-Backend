@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { AuthContext } from '../auth-context.js';
 import { parseRequest, type RequestSchemas } from './validation.js';
 
-export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
+export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /**
  * Who may call a route. Every route must declare one, so access is never implicit (ADM14).

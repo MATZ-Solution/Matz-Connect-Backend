@@ -17,6 +17,9 @@ import { SessionService } from './modules/auth/session.service.js';
 import { EmployeesController } from './modules/employees/employees.controller.js';
 import { employeeRoutes } from './modules/employees/employees.routes.js';
 import { EmployeesService } from './modules/employees/employees.service.js';
+import { EntriesController } from './modules/entries/entries.controller.js';
+import { entryRoutes } from './modules/entries/entries.routes.js';
+import { EntriesService } from './modules/entries/entries.service.js';
 import { createMailer } from './modules/mail/create-mailer.js';
 import type { Mailer } from './modules/mail/mailer.js';
 import { ProjectsController } from './modules/projects/projects.controller.js';
@@ -45,6 +48,7 @@ export interface Container {
   services: {
     auth: AuthService;
     employees: EmployeesService;
+    entries: EntriesService;
     teams: TeamsService;
     projects: ProjectsService;
     skills: SkillsService;
@@ -95,6 +99,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     clock,
     companyTimezone: config.app.companyTimezone,
   });
+  const entries = new EntriesService(clock, config.app.companyTimezone);
   const firstAdmin = new FirstAdminService(accountLinks, clock, config.app.companyTimezone);
 
   const routes = [
@@ -106,6 +111,7 @@ export function createContainer(deps: ContainerDependencies): Container {
       }),
       createAuthRateLimiter(config.auth.rateLimit),
     ),
+    ...entryRoutes(new EntriesController(entries)),
     ...employeeRoutes(new EmployeesController(employees)),
     ...teamRoutes(new TeamsController(teams)),
     ...projectRoutes(new ProjectsController(projects)),
@@ -115,7 +121,7 @@ export function createContainer(deps: ContainerDependencies): Container {
   return {
     config,
     logger,
-    services: { auth, employees, teams, projects, skills, firstAdmin },
+    services: { auth, employees, entries, teams, projects, skills, firstAdmin },
     routes,
     guards: { authenticate: createAuthenticate(auth), authorize: requirePermission },
   };
