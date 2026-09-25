@@ -23,6 +23,10 @@ and other design decisions are recorded in [docs/decisions.md](docs/decisions.md
 Admins: see the [Admin guide](docs/admin-guide.md) (UD02) for people, teams, projects and skills,
 corrections, reports and exports, and the audit log.
 
+Before go-live: the [go-live checklist](docs/go-live-checklist.md) shows where every
+non-functional requirement (NFR01–NFR19) and verification rule (VA01–VA08) stands, and the steps
+that remain: hosting approval (OI03), staging checks and sign-off.
+
 ## Tech stack
 
 Fixed by constraint C01: **MongoDB, Express, React, Node.js** (MERN), in TypeScript.
