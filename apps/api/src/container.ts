@@ -4,6 +4,7 @@ import { requirePermission } from './core/http/authorize.js';
 import type { RouteDefinition, RouteGuards } from './core/http/route.js';
 import { PasswordHasher } from './core/security/password-hasher.js';
 import { systemClock, type Clock } from './core/time/clock.js';
+import { auditRoutes } from './modules/audit/audit.routes.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { AccessTokenService } from './modules/auth/access-token.service.js';
 import { AccountLinkService } from './modules/auth/account-link.service.js';
@@ -25,6 +26,9 @@ import type { Mailer } from './modules/mail/mailer.js';
 import { ProjectsController } from './modules/projects/projects.controller.js';
 import { projectRoutes } from './modules/projects/projects.routes.js';
 import { ProjectsService } from './modules/projects/projects.service.js';
+import { ReportsController } from './modules/reports/reports.controller.js';
+import { reportRoutes } from './modules/reports/reports.routes.js';
+import { ReportsService } from './modules/reports/reports.service.js';
 import { FirstAdminService } from './modules/setup/first-admin.service.js';
 import { SkillsController } from './modules/skills/skills.controller.js';
 import { skillRoutes } from './modules/skills/skills.routes.js';
@@ -49,6 +53,8 @@ export interface Container {
     auth: AuthService;
     employees: EmployeesService;
     entries: EntriesService;
+    reports: ReportsService;
+    audit: AuditService;
     teams: TeamsService;
     projects: ProjectsService;
     skills: SkillsService;
@@ -91,15 +97,17 @@ export function createContainer(deps: ContainerDependencies): Container {
   const teams = new TeamsService();
   const projects = new ProjectsService(teams);
   const skills = new SkillsService();
+  const audit = new AuditService(config.app.companyTimezone);
   const employees = new EmployeesService({
     teams,
     accountLinks,
     sessions,
-    audit: new AuditService(),
+    audit,
     clock,
     companyTimezone: config.app.companyTimezone,
   });
-  const entries = new EntriesService(clock, config.app.companyTimezone);
+  const entries = new EntriesService(clock, config.app.companyTimezone, audit);
+  const reports = new ReportsService(clock, config.app.companyTimezone);
   const firstAdmin = new FirstAdminService(accountLinks, clock, config.app.companyTimezone);
 
   const routes = [
@@ -116,12 +124,14 @@ export function createContainer(deps: ContainerDependencies): Container {
     ...teamRoutes(new TeamsController(teams)),
     ...projectRoutes(new ProjectsController(projects)),
     ...skillRoutes(new SkillsController(skills)),
+    ...reportRoutes(new ReportsController(reports)),
+    ...auditRoutes(audit),
   ];
 
   return {
     config,
     logger,
-    services: { auth, employees, entries, teams, projects, skills, firstAdmin },
+    services: { auth, employees, entries, reports, audit, teams, projects, skills, firstAdmin },
     routes,
     guards: { authenticate: createAuthenticate(auth), authorize: requirePermission },
   };

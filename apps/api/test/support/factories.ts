@@ -1,10 +1,21 @@
 import { randomUUID } from 'node:crypto';
-import type { EmployeeStatus, ProjectStatus, Role, SkillStatus, TeamStatus } from '@matz/shared';
+import {
+  durationMinutes,
+  type EmployeeStatus,
+  type EntryStatus,
+  type EntryType,
+  type ProjectStatus,
+  type Role,
+  type SkillStatus,
+  type TeamStatus,
+} from '@matz/shared';
+import type { Types } from 'mongoose';
 import { PasswordHasher } from '../../src/core/security/password-hasher.js';
 import {
   EmployeeModel,
   type EmployeeDocument,
 } from '../../src/modules/employees/employee.model.js';
+import { LogEntryModel } from '../../src/modules/entries/log-entry.model.js';
 import { ProjectModel } from '../../src/modules/projects/project.model.js';
 import { SkillModel } from '../../src/modules/skills/skill.model.js';
 import { TeamModel, type TeamDocument } from '../../src/modules/teams/team.model.js';
@@ -72,5 +83,38 @@ export function createSkill(
     name: overrides.name ?? `Skill ${uniqueSuffix()}`,
     category: overrides.category ?? 'MERN / Dev',
     status: overrides.status ?? 'active',
+  });
+}
+
+export interface EntryFixture {
+  date: string;
+  entryType?: EntryType;
+  projectId?: Types.ObjectId | null;
+  skillId?: Types.ObjectId | null;
+  startTime?: string;
+  endTime?: string;
+  status?: EntryStatus;
+  description?: string;
+  /** Defaults to the employee's current team, as when the entry is logged (D01). */
+  teamId?: Types.ObjectId | null;
+}
+
+/** Creates an entry directly, e.g. history older than the 7-day window, for report tests. */
+export function createEntry(employee: EmployeeDocument, fixture: EntryFixture) {
+  const startTime = fixture.startTime ?? '09:00';
+  const endTime = fixture.endTime ?? '10:00';
+  return LogEntryModel.create({
+    employeeId: employee._id,
+    teamId: fixture.teamId !== undefined ? fixture.teamId : employee.teamId,
+    date: fixture.date,
+    entryType: fixture.entryType ?? 'meeting',
+    projectId: fixture.projectId ?? null,
+    skillId: fixture.skillId ?? null,
+    description: fixture.description ?? 'Work',
+    startTime,
+    endTime,
+    minutes: durationMinutes(startTime, endTime),
+    status: fixture.status ?? 'completed',
+    notes: null,
   });
 }
