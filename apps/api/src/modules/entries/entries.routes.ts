@@ -1,4 +1,11 @@
-import { PERMISSIONS, entryListQuerySchema, entrySchema, idParamsSchema } from '@matz/shared';
+import {
+  PERMISSIONS,
+  employeeEntryParamsSchema,
+  entryListQuerySchema,
+  entrySchema,
+  idParamsSchema,
+  teamEntryListQuerySchema,
+} from '@matz/shared';
 import { defineRoute, type RouteDefinition } from '../../core/http/route.js';
 import type { EntriesController } from './entries.controller.js';
 
@@ -44,6 +51,41 @@ export function entryRoutes(controller: EntriesController): RouteDefinition[] {
       path: '/me/entry-options',
       access: PERMISSIONS.ENTRIES_LOG_OWN,
       handle: ({ auth, res }) => controller.options(auth, res),
+    }),
+
+    // TL04: a team member's history, read-only; scoped to the viewer's team in the service.
+    defineRoute({
+      method: 'get',
+      path: '/team/members/:id/entries',
+      access: PERMISSIONS.TEAM_ENTRIES_VIEW,
+      schemas: { params: idParamsSchema, query: teamEntryListQuerySchema },
+      handle: ({ auth, params, query, res }) =>
+        controller.listForTeamMember(auth, params.id, query, res),
+    }),
+
+    // ADM04, ADM12: any employee's history, and Admin corrections to it (audited, D11).
+    defineRoute({
+      method: 'get',
+      path: '/employees/:id/entries',
+      access: PERMISSIONS.EMPLOYEES_MANAGE,
+      schemas: { params: idParamsSchema, query: entryListQuerySchema },
+      handle: ({ params, query, res }) => controller.listForEmployee(params.id, query, res),
+    }),
+    defineRoute({
+      method: 'put',
+      path: '/employees/:id/entries/:entryId',
+      access: PERMISSIONS.ENTRIES_CORRECT_ANY,
+      schemas: { params: employeeEntryParamsSchema, body: entrySchema },
+      handle: ({ auth, params, body, res }) =>
+        controller.correct(auth, params.id, params.entryId, body, res),
+    }),
+    defineRoute({
+      method: 'delete',
+      path: '/employees/:id/entries/:entryId',
+      access: PERMISSIONS.ENTRIES_CORRECT_ANY,
+      schemas: { params: employeeEntryParamsSchema },
+      handle: ({ auth, params, res }) =>
+        controller.removeAsAdmin(auth, params.id, params.entryId, res),
     }),
   ];
 }

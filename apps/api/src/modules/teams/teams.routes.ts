@@ -3,6 +3,7 @@ import {
   createTeamSchema,
   idParamsSchema,
   teamListQuerySchema,
+  teamQuerySchema,
   updateTeamSchema,
 } from '@matz/shared';
 import { defineRoute, type RouteDefinition } from '../../core/http/route.js';
@@ -37,6 +38,13 @@ export function teamRoutes(controller: TeamsController): RouteDefinition[] {
       access,
       schemas: { params: idParamsSchema, body: updateTeamSchema },
       handle: ({ params, body, res }) => controller.update(params.id, body, res),
+    }),
+    defineRoute({
+      method: 'get',
+      path: '/team/members',
+      access: PERMISSIONS.TEAM_ENTRIES_VIEW,
+      schemas: { query: teamQuerySchema },
+      handle: ({ auth, query, res }) => controller.members(auth, query, res),
     }),
   ];
 }

@@ -6,6 +6,7 @@ export * from './domain/employee.js';
 export * from './domain/entry.js';
 export * from './domain/permissions.js';
 export * from './domain/project.js';
+export * from './domain/report.js';
 export * from './domain/roles.js';
 export * from './domain/skill.js';
 export * from './domain/team.js';
@@ -20,6 +21,7 @@ export * from './validation/employee.js';
 export * from './validation/entry.js';
 export * from './validation/error-map.js';
 export * from './validation/project.js';
+export * from './validation/report.js';
 export * from './validation/skill.js';
 export * from './validation/team.js';
 

@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
+      // Page tests render the whole app and fill in forms; allow for parallel runs on slow machines.
+      testTimeout: 15_000,
     },
   };
 });

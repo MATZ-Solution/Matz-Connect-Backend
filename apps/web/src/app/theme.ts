@@ -1,6 +1,28 @@
 import { createTheme } from '@mui/material/styles';
 
 /**
+ * Categorical chart colours, in a fixed order (dataviz reference palette). Validated for colour
+ * vision deficiency and contrast against this theme's paper surfaces in both schemes. The light
+ * slots 3–5 are under 3:1 on white, so every chart also shows its figures in a table (UI08).
+ */
+export interface ChartPalette {
+  series1: string;
+  series2: string;
+  series3: string;
+  series4: string;
+  series5: string;
+}
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    chart: ChartPalette;
+  }
+  interface PaletteOptions {
+    chart?: ChartPalette;
+  }
+}
+
+/**
  * Design tokens from the UX prototype (R01): teal accent, warm neutral surfaces,
  * Sora for headings and Source Sans 3 for text, 12px corners. Light and dark schemes.
  */
@@ -21,6 +43,13 @@ export const theme = createTheme({
         background: { default: '#eef0eb', paper: '#ffffff' },
         text: { primary: '#16211d', secondary: '#4b5750' },
         divider: '#dfe1d8',
+        chart: {
+          series1: '#2a78d6',
+          series2: '#eb6834',
+          series3: '#1baf7a',
+          series4: '#eda100',
+          series5: '#e87ba4',
+        },
       },
     },
     dark: {
@@ -34,6 +63,13 @@ export const theme = createTheme({
         background: { default: '#0d0f0b', paper: '#1a1d16' },
         text: { primary: '#eef0e9', secondary: '#c1c7b8' },
         divider: '#2c3126',
+        chart: {
+          series1: '#3987e5',
+          series2: '#d95926',
+          series3: '#199e70',
+          series4: '#c98500',
+          series5: '#d55181',
+        },
       },
     },
   },

@@ -6,7 +6,7 @@ import type {
   ItemResponse,
   UpdateEmployeeInput,
 } from '@matz/shared';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../core/api/client';
 import { createResource } from '../resource';
 
@@ -17,9 +17,19 @@ export const employeeResource = createResource<
   CreateEmployeeResponse
 >({
   name: 'employees',
-  // Team member counts change when employees join, move or are deactivated.
-  alsoInvalidates: ['teams'],
+  // Team member counts and lists change when employees join, move or are deactivated, and
+  // role, team and status changes are recorded in the audit log (D11).
+  alsoInvalidates: ['teams', 'team-members', 'audit-log'],
 });
+
+/** One employee, e.g. for the header of their entry history (ADM04). */
+export function useEmployee(id: string) {
+  return useQuery({
+    queryKey: [...employeeResource.keys.all, 'item', id],
+    queryFn: async () =>
+      (await apiRequest<ItemResponse<EmployeeDto>>('GET', `/employees/${id}`)).data,
+  });
+}
 
 /** ADM08: reset link, or a new invitation for someone who never set a password. */
 export function useSendPasswordLink() {

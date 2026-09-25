@@ -1,0 +1,127 @@
+import {
+  ENTRY_STATUS_LABELS,
+  ENTRY_TYPES,
+  ENTRY_TYPE_LABELS,
+  EXPORT_KIND_LABELS,
+  type ExportKind,
+  type ReportsDto,
+} from '@matz/shared';
+import type { RawEntryRow } from '../reports.service.js';
+import type { ExportTable } from './spreadsheet.js';
+
+/** How each Section 7 report and the raw entries look when downloaded (D19). */
+export function reportTable(
+  kind: Exclude<ExportKind, 'entries'>,
+  reports: ReportsDto,
+): ExportTable {
+  const sheetName = EXPORT_KIND_LABELS[kind];
+  switch (kind) {
+    case 'employee-hours':
+      return {
+        sheetName,
+        columns: [
+          { header: 'Employee', kind: 'text' },
+          { header: 'Worked hours', kind: 'hours' },
+          ...ENTRY_TYPES.map((type) => ({
+            header: ENTRY_TYPE_LABELS[type],
+            kind: 'hours' as const,
+          })),
+          { header: 'Learning share (%)', kind: 'percent' },
+        ],
+        rows: reports.employeeHours.map((row) => [
+          row.employee.name,
+          row.workedHours,
+          ...ENTRY_TYPES.map((type) => row.hoursByType[type]),
+          row.learningShare * 100,
+        ]),
+      };
+    case 'project-hours':
+      return {
+        sheetName,
+        columns: [
+          { header: 'Project', kind: 'text' },
+          { header: 'Team', kind: 'text' },
+          { header: 'Hours', kind: 'hours' },
+          { header: 'Entries', kind: 'count' },
+        ],
+        rows: reports.projectHours.map((row) => [
+          row.project.name,
+          row.team.name,
+          row.hours,
+          row.entries,
+        ]),
+      };
+    case 'employee-learning':
+      return {
+        sheetName,
+        columns: [
+          { header: 'Employee', kind: 'text' },
+          { header: 'Learning hours', kind: 'hours' },
+          { header: 'Sessions', kind: 'count' },
+          { header: 'Completed skills', kind: 'count' },
+          { header: 'Average hours per completed skill', kind: 'hours' },
+        ],
+        rows: reports.learning.map((row) => [
+          row.employee.name,
+          row.learningHours,
+          row.sessions,
+          row.completedSkills,
+          row.averageHoursPerCompletedSkill,
+        ]),
+      };
+    case 'skills':
+      return {
+        sheetName,
+        columns: [
+          { header: 'Skill', kind: 'text' },
+          { header: 'Category', kind: 'text' },
+          { header: 'Learning hours', kind: 'hours' },
+          { header: 'Sessions', kind: 'count' },
+          { header: 'Completions', kind: 'count' },
+          { header: 'Average hours per completed skill', kind: 'hours' },
+        ],
+        rows: reports.skills.map((row) => [
+          row.skill.name,
+          row.category,
+          row.learningHours,
+          row.sessions,
+          row.completions,
+          row.averageHoursPerCompletedSkill,
+        ]),
+      };
+  }
+}
+
+export function rawEntriesTable(rows: readonly RawEntryRow[]): ExportTable {
+  return {
+    sheetName: EXPORT_KIND_LABELS.entries,
+    columns: [
+      { header: 'Date', kind: 'text' },
+      { header: 'Employee', kind: 'text' },
+      { header: 'Team', kind: 'text' },
+      { header: 'Type', kind: 'text' },
+      { header: 'Project', kind: 'text' },
+      { header: 'Skill', kind: 'text' },
+      { header: 'Description', kind: 'text' },
+      { header: 'Start', kind: 'text' },
+      { header: 'End', kind: 'text' },
+      { header: 'Hours', kind: 'hours' },
+      { header: 'Status', kind: 'text' },
+      { header: 'Notes', kind: 'text' },
+    ],
+    rows: rows.map((row) => [
+      row.date,
+      row.employee,
+      row.team,
+      ENTRY_TYPE_LABELS[row.entryType],
+      row.project,
+      row.skill,
+      row.description,
+      row.startTime,
+      row.endTime,
+      row.hours,
+      ENTRY_STATUS_LABELS[row.status],
+      row.notes,
+    ]),
+  };
+}

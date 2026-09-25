@@ -31,6 +31,10 @@ export class TestClock implements Clock {
   advance(ms: number): void {
     this.current = new Date(this.current.getTime() + ms);
   }
+
+  set(instant: Date): void {
+    this.current = new Date(instant);
+  }
 }
 
 /** Keeps sent emails in memory, and can simulate an SMTP failure (ERR11). */

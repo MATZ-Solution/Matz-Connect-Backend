@@ -15,6 +15,11 @@ export interface AuditLog {
   /** Only the fields that changed, before and after (D11). */
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
+  /**
+   * How the target read when the change was made, e.g. "Ali Raza · 2026-09-22 09:00–10:30",
+   * so the log stays readable after an entry is deleted.
+   */
+  targetLabel: string | null;
   createdAt: Date;
 }
 
@@ -26,6 +31,7 @@ const auditLogSchema = new Schema<AuditLog>(
     targetId: { type: Schema.Types.ObjectId, required: true },
     before: { type: Schema.Types.Mixed, default: null },
     after: { type: Schema.Types.Mixed, default: null },
+    targetLabel: { type: String, default: null },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
@@ -36,6 +42,7 @@ const auditLogSchema = new Schema<AuditLog>(
 
 // 17.3: audit records are looked up by date and by target.
 auditLogSchema.index({ createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
 auditLogSchema.index({ targetType: 1, targetId: 1, createdAt: -1 });
 
 // D11, NFR11: records cannot be edited or deleted through the application.

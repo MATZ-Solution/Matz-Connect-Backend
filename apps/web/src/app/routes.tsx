@@ -61,6 +61,51 @@ export const appRoutes: RouteObject[] = [
                 Component: (await import('../features/profile/ProfilePage')).ProfilePage,
               })),
               guarded(
+                PERMISSIONS.TEAM_DASHBOARD_VIEW,
+                onDemand('/team/dashboard', async () => ({
+                  Component: (await import('../features/reports/TeamDashboardPage'))
+                    .TeamDashboardPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.TEAM_ENTRIES_VIEW,
+                onDemand('/team/members', async () => ({
+                  Component: (await import('../features/team/TeamMembersPage')).TeamMembersPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.TEAM_ENTRIES_VIEW,
+                onDemand('/team/members/:memberId', async () => ({
+                  Component: (await import('../features/team/MemberHistoryPage')).MemberHistoryPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.COMPANY_DASHBOARD_VIEW,
+                onDemand('/admin/dashboard', async () => ({
+                  Component: (await import('../features/reports/CompanyDashboardPage'))
+                    .CompanyDashboardPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.COMPANY_DASHBOARD_VIEW,
+                onDemand('/admin/reports', async () => ({
+                  Component: (await import('../features/reports/ReportsPage')).ReportsPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.EMPLOYEES_MANAGE,
+                onDemand('/admin/employees/:employeeId/entries', async () => ({
+                  Component: (await import('../features/admin/employees/EmployeeEntriesPage'))
+                    .EmployeeEntriesPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.AUDIT_LOG_VIEW,
+                onDemand('/admin/audit-log', async () => ({
+                  Component: (await import('../features/admin/audit/AuditLogPage')).AuditLogPage,
+                })),
+              ),
+              guarded(
                 PERMISSIONS.EMPLOYEES_MANAGE,
                 onDemand('/admin/employees', async () => ({
                   Component: (await import('../features/admin/employees/EmployeesPage'))

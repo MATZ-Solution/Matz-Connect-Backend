@@ -1,13 +1,14 @@
 import AddRounded from '@mui/icons-material/AddRounded';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
 import {
   EMPLOYEE_STATUSES,
   EMPLOYEE_STATUS_LABELS,
@@ -19,6 +20,7 @@ import {
   type EmployeeStatus,
 } from '@matz/shared';
 import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router';
 import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
@@ -47,7 +49,10 @@ const COLUMNS: Column<EmployeeDto>[] = [
     sortField: 'name',
     render: (employee) => (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography sx={{ fontWeight: 600 }}>{employee.name}</Typography>
+        {/* ADM04: selecting an employee opens their full entry history. */}
+        <Link component={RouterLink} to={employeeEntriesPath(employee.id)} sx={{ fontWeight: 600 }}>
+          {employee.name}
+        </Link>
         {employee.invitationPending && isCurrentEmployee(employee.status) && (
           <Chip size="small" label="Invitation pending" color="secondary" variant="outlined" />
         )}
@@ -82,10 +87,13 @@ const COLUMNS: Column<EmployeeDto>[] = [
   },
 ];
 
-/** Manage Employees (ADM05–ADM08). */
+export const employeeEntriesPath = (id: string) => `/admin/employees/${id}/entries`;
+
+/** Manage Employees (ADM04–ADM08). */
 export function EmployeesPage() {
   const currentUser = useCurrentUser();
   const notify = useNotify();
+  const navigate = useNavigate();
   const list = useListParams(FILTERS, { sort: 'name' });
   const employees = employeeResource.useList(list.query);
   const teams = useTeamOptions();
@@ -180,6 +188,11 @@ export function EmployeesPage() {
               <RowActionsMenu
                 label={`Actions for ${employee.name}`}
                 actions={[
+                  {
+                    label: 'View entries',
+                    icon: <HistoryRounded fontSize="small" />,
+                    onClick: () => void navigate(employeeEntriesPath(employee.id)),
+                  },
                   {
                     label: 'Edit',
                     icon: <EditOutlined fontSize="small" />,

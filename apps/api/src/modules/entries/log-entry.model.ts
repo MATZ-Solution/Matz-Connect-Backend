@@ -82,5 +82,11 @@ logEntrySchema.index(
   { partialFilterExpression: { skillId: { $type: 'objectId' } } },
 );
 
+// D02 learning efficiency: each employee's first Completed entry per skill, found in date order.
+logEntrySchema.index(
+  { date: 1, startTime: 1 },
+  { partialFilterExpression: { entryType: 'learning', status: 'completed' } },
+);
+
 export const LogEntryModel = model<LogEntry>('LogEntry', logEntrySchema);
 export type LogEntryDocument = HydratedDocument<LogEntry>;

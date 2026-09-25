@@ -4,6 +4,7 @@ import {
   type CreateTeamData,
   type EntityRef,
   type TeamDto,
+  type TeamMemberDto,
   type TeamListQuery,
   type UpdateTeamData,
 } from '@matz/shared';
@@ -62,6 +63,21 @@ export class TeamsService {
       .collation(LIST_COLLATION)
       .lean();
     return teams.map((team) => ({ id: team._id.toString(), name: team.name }));
+  }
+
+  /** TL03: everyone currently in the team, whatever their status, read-only. */
+  async members(teamId: string): Promise<TeamMemberDto[]> {
+    const members = await EmployeeModel.find({ teamId })
+      .select('name role status')
+      .sort({ name: 1, _id: 1 })
+      .collation(LIST_COLLATION)
+      .lean();
+    return members.map((member) => ({
+      id: member._id.toString(),
+      name: member.name,
+      role: member.role,
+      status: member.status,
+    }));
   }
 
   async create(input: CreateTeamData): Promise<TeamDto> {

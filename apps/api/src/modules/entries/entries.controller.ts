@@ -1,4 +1,9 @@
-import type { EntryData, EntryListQuery, SaveEntryResponse } from '@matz/shared';
+import type {
+  EntryData,
+  EntryListQuery,
+  SaveEntryResponse,
+  TeamEntryListQuery,
+} from '@matz/shared';
 import type { Response } from 'express';
 import type { AuthContext } from '../../core/auth-context.js';
 import { sendData, sendNoContent, sendPage } from '../../core/http/respond.js';
@@ -36,6 +41,39 @@ export class EntriesController {
 
   async remove(auth: AuthContext, id: string, res: Response): Promise<void> {
     await this.entries.deleteOwn(auth, id);
+    sendNoContent(res);
+  }
+
+  async listForTeamMember(
+    auth: AuthContext,
+    memberId: string,
+    query: TeamEntryListQuery,
+    res: Response,
+  ): Promise<void> {
+    sendPage(res, await this.entries.listForTeamMember(auth, memberId, query));
+  }
+
+  async listForEmployee(employeeId: string, query: EntryListQuery, res: Response): Promise<void> {
+    sendPage(res, await this.entries.listForEmployee(employeeId, query));
+  }
+
+  async correct(
+    actor: AuthContext,
+    employeeId: string,
+    entryId: string,
+    input: EntryData,
+    res: Response,
+  ): Promise<void> {
+    res.json(toResponse(await this.entries.correct(actor, employeeId, entryId, input)));
+  }
+
+  async removeAsAdmin(
+    actor: AuthContext,
+    employeeId: string,
+    entryId: string,
+    res: Response,
+  ): Promise<void> {
+    await this.entries.removeAsAdmin(actor, employeeId, entryId);
     sendNoContent(res);
   }
 }

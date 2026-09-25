@@ -45,6 +45,11 @@ export function requiredReference(type: EntryType): 'project' | 'skill' | null {
   return null;
 }
 
+/** D17: Leave/Off is not worked time; every other type, including Bench, is. */
+export function isWorkedTime(type: EntryType): boolean {
+  return type !== 'leave_off';
+}
+
 /**
  * EMP11 hint shown under Status for learning entries, worded for D02 as adopted: an employee
  * completes a skill once, with their first entry for it marked Completed.
