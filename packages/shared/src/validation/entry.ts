@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { ENTRY_STATUSES, ENTRY_TYPES, requiredReference } from '../domain/entry.js';
+import { isValidClockTime } from '../lib/clock-time.js';
+import { FIELD_LIMITS } from '../policy.js';
+import {
+  calendarDateSchema,
+  createListQuerySchema,
+  objectIdSchema,
+  passwordSchema,
+} from './common.js';
+
+export const clockTimeSchema = z.string().refine(isValidClockTime, 'Enter a time as HH:mm');
+
+/**
+ * A log entry as submitted from New Log Entry or an edit (EMP06, D15). The date window (D04),
+ * overlaps (D03) and project/skill availability (D14) need the database and are checked by
+ * the server. Unknown fields, including any "hours" the browser sends, are dropped (EMP09).
+ */
+export const entrySchema = z
+  .object({
+    date: calendarDateSchema,
+    entryType: z.enum(ENTRY_TYPES),
+    projectId: objectIdSchema.nullish(),
+    skillId: objectIdSchema.nullish(),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Required')
+      .max(
+        FIELD_LIMITS.descriptionMaxLength,
+        `Use at most ${FIELD_LIMITS.descriptionMaxLength} characters`,
+      ),
+    startTime: clockTimeSchema,
+    endTime: clockTimeSchema,
+    status: z.enum(ENTRY_STATUSES),
+    notes: z
+      .string()
+      .trim()
+      .max(FIELD_LIMITS.notesMaxLength, `Use at most ${FIELD_LIMITS.notesMaxLength} characters`)
+      .nullish(),
+  })
+  .superRefine((entry, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+
+    // D03: also rules out entries that cross midnight.
+    if (isValidClockTime(entry.startTime) && isValidClockTime(entry.endTime)) {
+      if (entry.endTime <= entry.startTime)
+        issue('endTime', 'End time must be later than start time');
+    }
+    const needs = requiredReference(entry.entryType);
+    if (needs === 'project' && !entry.projectId) issue('projectId', 'Choose a project');
+    if (needs === 'skill' && !entry.skillId) issue('skillId', 'Choose a skill');
+  })
+  .transform((entry) => {
+    const needs = requiredReference(entry.entryType);
+    return {
+      ...entry,
+      // Section 6: a project or skill the entry type does not use is not stored.
+      projectId: needs === 'project' ? (entry.projectId ?? null) : null,
+      skillId: needs === 'skill' ? (entry.skillId ?? null) : null,
+      notes: entry.notes || null,
+    };
+  });
+
+export const ENTRY_SORT_FIELDS = ['date'] as const;
+
+export const entryListQuerySchema = createListQuerySchema(ENTRY_SORT_FIELDS)
+  .extend({
+    from: calendarDateSchema.optional(),
+    to: calendarDateSchema.optional(),
+    projectId: objectIdSchema.optional(),
+    skillId: objectIdSchema.optional(),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    path: ['to'],
+    message: 'End date must be on or after the start date',
+  });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password').max(1024),
+  newPassword: passwordSchema,
+});
+
+export type EntryInput = z.input<typeof entrySchema>;
+export type EntryData = z.output<typeof entrySchema>;
+export type EntryListQuery = z.output<typeof entryListQuerySchema>;
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+export type ChangePasswordData = z.output<typeof changePasswordSchema>;

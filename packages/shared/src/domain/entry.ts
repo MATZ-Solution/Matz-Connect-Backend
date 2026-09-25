@@ -1,0 +1,53 @@
+/** D16: stored codes; screens show the labels, which can change without touching stored entries. */
+export const ENTRY_TYPES = [
+  'project_work',
+  'learning',
+  'meeting',
+  'admin_documentation',
+  'leave_off',
+  'bench',
+] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+
+export const ENTRY_TYPE_LABELS: Readonly<Record<EntryType, string>> = {
+  project_work: 'Project Work',
+  learning: 'Learning/Upskilling',
+  meeting: 'Meeting',
+  admin_documentation: 'Admin/Documentation',
+  leave_off: 'Leave/Off',
+  bench: 'Bench',
+};
+
+export const ENTRY_STATUSES = [
+  'completed',
+  'in_progress',
+  'blocked',
+  'ongoing',
+  'not_started',
+] as const;
+export type EntryStatus = (typeof ENTRY_STATUSES)[number];
+
+export const ENTRY_STATUS_LABELS: Readonly<Record<EntryStatus, string>> = {
+  completed: 'Completed',
+  in_progress: 'In Progress',
+  blocked: 'Blocked',
+  ongoing: 'Ongoing',
+  not_started: 'Not Started',
+};
+
+/**
+ * Section 6 conditional fields: Project Work needs a project and Learning/Upskilling a skill;
+ * every other type uses neither.
+ */
+export function requiredReference(type: EntryType): 'project' | 'skill' | null {
+  if (type === 'project_work') return 'project';
+  if (type === 'learning') return 'skill';
+  return null;
+}
+
+/**
+ * EMP11 hint shown under Status for learning entries, worded for D02 as adopted: an employee
+ * completes a skill once, with their first entry for it marked Completed.
+ */
+export const LEARNING_COMPLETED_HINT =
+  'Choose Completed only when you have finished learning this skill. Your first Completed entry closes the skill, and its learning time is measured up to that entry.';

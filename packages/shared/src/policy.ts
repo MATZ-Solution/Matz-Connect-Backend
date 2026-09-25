@@ -19,7 +19,16 @@ export const PAGINATION = {
   maxPageSize: 100,
 } as const;
 
+export const ENTRY_POLICY = {
+  /** D04: entries can be dated today or up to this many days earlier. */
+  maxDaysBack: 7,
+  /** D03: saving is allowed above this daily total, with a warning. */
+  dailyHoursWarning: 12,
+} as const;
+
 export const FIELD_LIMITS = {
+  descriptionMaxLength: 500,
+  notesMaxLength: 1000,
   nameMaxLength: 100,
   /** RFC 5321 limit for a full email address. */
   emailMaxLength: 254,

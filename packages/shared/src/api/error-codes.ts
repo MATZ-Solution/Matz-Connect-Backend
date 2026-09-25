@@ -18,6 +18,8 @@ export const ERROR_CODES = {
   LAST_ADMIN: 'LAST_ADMIN',
   CANNOT_DEACTIVATE_SELF: 'CANNOT_DEACTIVATE_SELF',
   EMPLOYEE_DEACTIVATED: 'EMPLOYEE_DEACTIVATED',
+  /** ERR09: the same-day edit window for an entry has closed. */
+  ENTRY_LOCKED: 'ENTRY_LOCKED',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   /** Produced by the web app when a request cannot reach the server (ERR13). */
