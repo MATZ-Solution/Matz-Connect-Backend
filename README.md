@@ -68,9 +68,12 @@ replaceable in tests.
     2. In PowerShell **as Administrator**, run `scripts\windows\enable-mongodb-replica-set.ps1`.
     3. Then run `npm run db:init-replica-set -w @matz/api` (not as Administrator).
 
-  MongoDB officially needs an Intel Haswell (2013) or newer CPU. On older CPUs it can crash
-  while recovering from a power cut. If that happens, move the files in its `data` folder
-  aside, start the service, and run `npm run db:init-replica-set -w @matz/api` again.
+  MongoDB officially needs an Intel Haswell (2013), AMD Bulldozer or newer CPU. On an older
+  CPU it can stop with error `0xC000001D` (illegal instruction), most often under heavy writes,
+  and then fail on every start. To recover, run `scripts\windows\repair-local-mongodb.ps1` as
+  Administrator: it moves the data files aside (never deleting them) and starts the service
+  empty. Then run `npm run db:init-replica-set -w @matz/api` and `npm run setup:admin`. On such
+  a machine, Atlas avoids the problem.
 
 ### 2. Install and configure
 
@@ -125,6 +128,8 @@ forwards `/api` requests to the API. Open the invitation link, choose a password
 | `npm start`                                | Start the built API (which can also serve the web app) |
 | `npm run setup:admin`                      | Create the first Admin                                 |
 | `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set               |
+| `npm run load:seed -w @matz/api`           | Seed a load-test database (see Load testing)           |
+| `npm run load:run -w @matz/api`            | Run the NFR01 load test against a running API          |
 
 ## Testing
 
@@ -148,6 +153,31 @@ npm test
 The API tests use `TEST_MONGODB_URI` from `apps/api/.env.test` when it is set (for example
 `mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
 Without it, they start a throwaway in-memory MongoDB, as CI does.
+
+## Load testing (NFR01, NFR03)
+
+NFR01 asks that 95% of API requests finish within 500 ms and 99% within 1 s with 100 users;
+NFR03 asks that this still holds with five years of entries (about 625,000). VA07 requires the
+test on staging before go-live, because only the real hosting shows real performance.
+
+1. Point `LOAD_TEST_MONGODB_URI` at a **separate** database whose name ends in `load_test` (for
+   example the staging cluster's `matz_load_test`), and set `LOAD_TEST_PASSWORD` to a random
+   password of 12 or more characters. Both can go in `apps/api/.env.load-test`, which git
+   ignores.
+2. `npm run load:seed -w @matz/api` creates 100 synthetic users on `load-test.matz.invalid` and
+   five years of entries. It refuses any other database, a database that already has data
+   (unless you add `-- --reset`) and `NODE_ENV=production`.
+3. Run the API against that database with `AUTH_RATE_LIMIT_MAX=1000`, because every simulated
+   user signs in from the same address.
+4. `npm run load:run -w @matz/api` signs each user in, spread over a 20-second ramp-up, then for
+   two minutes repeats what their role does in the app: Today, New entry, My history, the
+   dashboards, members, the audit log and exports. It prints latency per request type and
+   exits with an error if the NFR01 targets are missed. `LOAD_TEST_BASE_URL`,
+   `LOAD_TEST_DURATION_SECONDS`, `LOAD_TEST_RAMP_UP_SECONDS` and `LOAD_TEST_THINK_TIME_MS`
+   change the defaults.
+
+Drop the load-test database afterwards. Do not run the seed on a machine below MongoDB's CPU
+minimum: the heavy writes make the crash described in Getting started almost certain.
 
 ## Security design (Section 8, D06–D08)
 
