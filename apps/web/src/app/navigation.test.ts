@@ -9,8 +9,10 @@ const labels = (role: Parameters<typeof permissionsFor>[0]) =>
   }));
 
 describe('visibleNavigation (Section 4, UI01)', () => {
-  it('shows an employee only their own area', () => {
-    expect(labels('employee')).toEqual([{ title: undefined, items: ['Today'] }]);
+  it('shows an employee only their own area (Section 4)', () => {
+    expect(labels('employee')).toEqual([
+      { title: undefined, items: ['Today', 'New entry', 'My history', 'My profile'] },
+    ]);
   });
 
   it('adds the Admin section with the roster screens for an Admin', () => {

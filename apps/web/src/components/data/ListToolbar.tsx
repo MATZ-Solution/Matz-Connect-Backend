@@ -86,6 +86,31 @@ export function FilterSelect({
   );
 }
 
+/** A date filter; an empty value means "no limit". */
+export function DateFilter({
+  label,
+  value,
+  onChange,
+  min,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+}) {
+  return (
+    <TextField
+      type="date"
+      size="small"
+      label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 } }}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min } }}
+    />
+  );
+}
+
 export function ListToolbar({ children }: { children: ReactNode }) {
   return (
     <Stack

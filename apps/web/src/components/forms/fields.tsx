@@ -1,3 +1,4 @@
+import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import TextField, { type TextFieldProps } from '@mui/material/TextField';
 import type { Option } from '@matz/shared';
@@ -31,6 +32,23 @@ export function FormTextField<T extends FieldValues>({
   );
 }
 
+/** A dropdown choice; options that share a `group` are listed under that heading. */
+export type SelectOption = Option & { group?: string };
+
+function renderOptions(options: readonly SelectOption[]) {
+  return options.flatMap((option, index) => {
+    const item = (
+      <MenuItem key={option.value} value={option.value}>
+        {option.label}
+      </MenuItem>
+    );
+    const startsGroup = option.group && option.group !== options[index - 1]?.group;
+    return startsGroup
+      ? [<ListSubheader key={`group:${option.group}`}>{option.group}</ListSubheader>, item]
+      : [item];
+  });
+}
+
 /**
  * A dropdown bound to a form field. With `emptyOption`, an empty choice stores null,
  * for optional references such as an Admin's team.
@@ -42,7 +60,7 @@ export function FormSelectField<T extends FieldValues>({
   emptyOption,
   helperText,
   ...props
-}: BaseProps<T> & { options: readonly Option[]; emptyOption?: string }) {
+}: BaseProps<T> & { options: readonly SelectOption[]; emptyOption?: string }) {
   const { field, fieldState } = useController({ control, name });
   return (
     <TextField
@@ -62,11 +80,7 @@ export function FormSelectField<T extends FieldValues>({
           <em>{emptyOption}</em>
         </MenuItem>
       )}
-      {options.map((option) => (
-        <MenuItem key={option.value} value={option.value}>
-          {option.label}
-        </MenuItem>
-      ))}
+      {renderOptions(options)}
     </TextField>
   );
 }

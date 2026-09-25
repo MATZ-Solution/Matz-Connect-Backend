@@ -8,18 +8,20 @@ import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SetPasswordPage } from '../features/auth/SetPasswordPage';
 import { NotFoundPage, RouteErrorPage } from '../features/errors/ErrorPages';
+import { NewEntryPage } from '../features/entries/NewEntryPage';
 import { HomePage } from '../features/home/HomePage';
 
-/** Admin screens load on demand, so employees never download them. */
-function adminRoute(
-  permission: Permission,
-  path: string,
-  load: () => Promise<{ Component: ComponentType }>,
-): RouteObject {
-  return {
-    element: <RequirePermission permission={permission} />,
-    children: [{ path, lazy: load }],
-  };
+/** A screen behind a permission check; the API enforces the same permission (Section 8). */
+function guarded(permission: Permission, route: RouteObject): RouteObject {
+  return { element: <RequirePermission permission={permission} />, children: [route] };
+}
+
+/**
+ * A screen loaded on demand. Admin screens are split out so employees never download them;
+ * New Log Entry is not, so it opens fast on a phone (NFR02).
+ */
+function onDemand(path: string, load: () => Promise<{ Component: ComponentType }>): RouteObject {
+  return { path, lazy: load };
 }
 
 /** Section 4 site map. Shared by the browser router and the tests' memory router. */
@@ -45,19 +47,44 @@ export const appRoutes: RouteObject[] = [
             element: <AppShell />,
             children: [
               { path: '/', element: <HomePage /> },
-              adminRoute(PERMISSIONS.EMPLOYEES_MANAGE, '/admin/employees', async () => ({
-                Component: (await import('../features/admin/employees/EmployeesPage'))
-                  .EmployeesPage,
+              guarded(PERMISSIONS.ENTRIES_LOG_OWN, {
+                path: '/entries/new',
+                element: <NewEntryPage />,
+              }),
+              guarded(
+                PERMISSIONS.ENTRIES_VIEW_OWN,
+                onDemand('/history', async () => ({
+                  Component: (await import('../features/entries/HistoryPage')).HistoryPage,
+                })),
+              ),
+              onDemand('/profile', async () => ({
+                Component: (await import('../features/profile/ProfilePage')).ProfilePage,
               })),
-              adminRoute(PERMISSIONS.TEAMS_MANAGE, '/admin/teams', async () => ({
-                Component: (await import('../features/admin/teams/TeamsPage')).TeamsPage,
-              })),
-              adminRoute(PERMISSIONS.PROJECTS_MANAGE, '/admin/projects', async () => ({
-                Component: (await import('../features/admin/projects/ProjectsPage')).ProjectsPage,
-              })),
-              adminRoute(PERMISSIONS.SKILLS_MANAGE, '/admin/skills', async () => ({
-                Component: (await import('../features/admin/skills/SkillsPage')).SkillsPage,
-              })),
+              guarded(
+                PERMISSIONS.EMPLOYEES_MANAGE,
+                onDemand('/admin/employees', async () => ({
+                  Component: (await import('../features/admin/employees/EmployeesPage'))
+                    .EmployeesPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.TEAMS_MANAGE,
+                onDemand('/admin/teams', async () => ({
+                  Component: (await import('../features/admin/teams/TeamsPage')).TeamsPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.PROJECTS_MANAGE,
+                onDemand('/admin/projects', async () => ({
+                  Component: (await import('../features/admin/projects/ProjectsPage')).ProjectsPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.SKILLS_MANAGE,
+                onDemand('/admin/skills', async () => ({
+                  Component: (await import('../features/admin/skills/SkillsPage')).SkillsPage,
+                })),
+              ),
               { path: '*', element: <NotFoundPage /> },
             ],
           },
