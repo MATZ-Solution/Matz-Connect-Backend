@@ -1,7 +1,7 @@
 import type { AuthSessionDto } from '@matz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api-error';
-import { apiRequest, refreshSession } from './client';
+import { apiDownload, apiRequest, refreshSession } from './client';
 import { sessionStore } from './session-store';
 
 const user: AuthSessionDto['user'] = {
@@ -124,5 +124,50 @@ describe('refreshSession', () => {
     expect(results).toEqual([true, true, true]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sessionStore.getUser()).toEqual(user);
+  });
+});
+
+describe('apiDownload (D19 exports)', () => {
+  const csv = (fileName: string) =>
+    new Response('Employee\r\n', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${fileName}"`,
+      },
+    });
+
+  it("returns the file with the server's file name", async () => {
+    sessionStore.set({ accessToken: 'a1', expiresIn: 900, user });
+    fetchMock.mockResolvedValueOnce(csv('matz-skills-2026-09-01-to-2026-09-30.csv'));
+
+    const file = await apiDownload('/reports/skills/export', { format: 'csv', teamId: undefined });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/reports/skills/export?format=csv',
+      expect.objectContaining({ method: 'GET' }),
+    );
+    expect(file.fileName).toBe('matz-skills-2026-09-01-to-2026-09-30.csv');
+    expect(await file.blob.text()).toBe('Employee\r\n');
+  });
+
+  it('renews an expired access token like any other request', async () => {
+    sessionStore.set({ accessToken: 'old', expiresIn: 900, user });
+    fetchMock
+      .mockResolvedValueOnce(problem(401, 'TOKEN_EXPIRED', 'Your session expired.'))
+      .mockResolvedValueOnce(session('new'))
+      .mockResolvedValueOnce(csv('matz-entries.csv'));
+
+    const file = await apiDownload('/reports/entries/export', { format: 'csv' });
+
+    expect(file.fileName).toBe('matz-entries.csv');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('turns a refused export into an ApiError', async () => {
+    sessionStore.set({ accessToken: 'a1', expiresIn: 900, user });
+    fetchMock.mockResolvedValueOnce(problem(403, 'FORBIDDEN', "You don't have access to this."));
+
+    await expect(apiDownload('/reports/skills/export')).rejects.toBeInstanceOf(ApiError);
   });
 });

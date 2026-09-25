@@ -81,12 +81,15 @@ export function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-/** Calls the API and returns the parsed JSON body, or undefined for 204 No Content. */
-export async function apiRequest<T>(
+/**
+ * Sends a request with the access token, renewing the token once if it has expired (D07), and
+ * turns any error response into an ApiError.
+ */
+async function authorisedFetch(
   method: HttpMethod,
   path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+  options: RequestOptions,
+): Promise<Response> {
   let response = await send(method, path, options);
 
   if (response.status === 401 && options.auth !== false) {
@@ -101,6 +104,36 @@ export async function apiRequest<T>(
     if (response.status === 401 && options.auth !== false) sessionStore.clear();
     throw error;
   }
+  return response;
+}
+
+/** Calls the API and returns the parsed JSON body, or undefined for 204 No Content. */
+export async function apiRequest<T>(
+  method: HttpMethod,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await authorisedFetch(method, path, options);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+const FALLBACK_FILE_NAME = 'download';
+
+function attachmentFileName(disposition: string | null): string {
+  return /filename="([^"]+)"/.exec(disposition ?? '')?.[1] ?? FALLBACK_FILE_NAME;
+}
+
+/** Fetches a file the API sends as an attachment, such as a report export (D19). */
+export async function apiDownload(path: string, query?: QueryParams): Promise<DownloadedFile> {
+  const response = await authorisedFetch('GET', path, { query });
+  return {
+    blob: await response.blob(),
+    fileName: attachmentFileName(response.headers.get('Content-Disposition')),
+  };
 }
