@@ -1,4 +1,9 @@
-import type { ForgotPasswordData, LoginData, SetPasswordData } from '@matz/shared';
+import type {
+  ChangePasswordData,
+  ForgotPasswordData,
+  LoginData,
+  SetPasswordData,
+} from '@matz/shared';
 import type { Request, Response } from 'express';
 import type { AuthContext } from '../../core/auth-context.js';
 import { AppError } from '../../core/errors.js';
@@ -56,6 +61,11 @@ export class AuthController {
 
   async setPassword(input: SetPasswordData, res: Response): Promise<void> {
     await this.auth.setPassword(input);
+    sendNoContent(res);
+  }
+
+  async changePassword(auth: AuthContext, input: ChangePasswordData, res: Response): Promise<void> {
+    await this.auth.changePassword(auth, input);
     sendNoContent(res);
   }
 }

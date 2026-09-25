@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
-import { StatusChip } from '../../../components/data/StatusChip';
+import { STATUS_TONES, StatusChip } from '../../../components/data/StatusChip';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { useListParams } from '../../../core/hooks/useListParams';
 import { teamChoices } from '../teams/team-options';
@@ -31,7 +31,10 @@ const COLUMNS: Column<ProjectDto>[] = [
     id: 'status',
     header: 'Status',
     render: (project) => (
-      <StatusChip status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
+      <StatusChip
+        tone={STATUS_TONES.project[project.status]}
+        label={PROJECT_STATUS_LABELS[project.status]}
+      />
     ),
   },
 ];

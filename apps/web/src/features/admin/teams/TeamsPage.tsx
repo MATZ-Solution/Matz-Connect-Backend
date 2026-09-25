@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
-import { StatusChip } from '../../../components/data/StatusChip';
+import { STATUS_TONES, StatusChip } from '../../../components/data/StatusChip';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { useListParams } from '../../../core/hooks/useListParams';
@@ -38,7 +38,9 @@ const COLUMNS: Column<TeamDto>[] = [
   {
     id: 'status',
     header: 'Status',
-    render: (team) => <StatusChip status={team.status} label={TEAM_STATUS_LABELS[team.status]} />,
+    render: (team) => (
+      <StatusChip tone={STATUS_TONES.team[team.status]} label={TEAM_STATUS_LABELS[team.status]} />
+    ),
   },
 ];
 

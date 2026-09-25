@@ -1,4 +1,9 @@
-import { forgotPasswordSchema, loginSchema, setPasswordSchema } from '@matz/shared';
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  setPasswordSchema,
+} from '@matz/shared';
 import type { RequestHandler } from 'express';
 import { defineRoute, type RouteDefinition } from '../../core/http/route.js';
 import type { AuthController } from './auth.controller.js';
@@ -51,6 +56,14 @@ export function authRoutes(
       middleware: limited,
       schemas: { body: setPasswordSchema },
       handle: ({ body, res }) => controller.setPassword(body, res),
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/me/password',
+      access: 'authenticated',
+      middleware: limited,
+      schemas: { body: changePasswordSchema },
+      handle: ({ auth, body, res }) => controller.changePassword(auth, body, res),
     }),
   ];
 }

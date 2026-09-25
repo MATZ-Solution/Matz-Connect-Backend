@@ -1,6 +1,9 @@
+import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
+import AddCircleOutlineRounded from '@mui/icons-material/AddCircleOutlineRounded';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import TodayOutlined from '@mui/icons-material/TodayOutlined';
 import type { SvgIconComponent } from '@mui/icons-material';
@@ -19,12 +22,26 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/**
- * Section 4 site map. The Team area (Phase 3) and the rest of the Employee area (Phase 2)
- * are added here as they are built.
- */
+/** Section 4 site map. The Team area (Phase 3) is added here when it is built. */
 export const NAV_SECTIONS: readonly NavSection[] = [
-  { items: [{ label: 'Today', path: '/', icon: TodayOutlined }] },
+  {
+    items: [
+      { label: 'Today', path: '/', icon: TodayOutlined },
+      {
+        label: 'New entry',
+        path: '/entries/new',
+        icon: AddCircleOutlineRounded,
+        permission: PERMISSIONS.ENTRIES_LOG_OWN,
+      },
+      {
+        label: 'My history',
+        path: '/history',
+        icon: HistoryRounded,
+        permission: PERMISSIONS.ENTRIES_VIEW_OWN,
+      },
+      { label: 'My profile', path: '/profile', icon: AccountCircleOutlined },
+    ],
+  },
   {
     title: 'Admin',
     items: [

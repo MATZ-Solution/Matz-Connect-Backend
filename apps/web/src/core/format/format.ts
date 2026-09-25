@@ -27,6 +27,16 @@ export function formatLongDate(instant: Date, timeZone: string): string {
   return `${part('weekday')}, ${part('day')} ${month} ${part('year')}`;
 }
 
+/** Hours always with two decimal places, e.g. "1.50" (UI09). */
+export function formatHours(hours: number): string {
+  return hours.toFixed(2);
+}
+
+/** "09:00–10:30". */
+export function formatTimeRange(startTime: string, endTime: string): string {
+  return `${startTime}–${endTime}`;
+}
+
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }

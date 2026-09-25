@@ -14,6 +14,12 @@ export function isValidCalendarDate(text: string): boolean {
   );
 }
 
+/** The calendar date a number of days before (negative) or after (positive) the given one. */
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
 /** Today's calendar date in the given IANA timezone, for example "Asia/Karachi" (D05). */
 export function todayIn(timeZone: string, now: Date = new Date()): CalendarDate {
   // The en-CA locale formats dates as YYYY-MM-DD.

@@ -136,10 +136,17 @@ export class SessionService {
     );
   }
 
-  /** Ends every session of an employee, for deactivation and password changes. */
-  async endAllFor(employeeId: Types.ObjectId | string, session?: ClientSession): Promise<void> {
+  /**
+   * Ends every session of an employee, for deactivation and password changes. `exceptSessionId`
+   * keeps the device that made the change signed in.
+   */
+  async endAllFor(
+    employeeId: Types.ObjectId | string,
+    session?: ClientSession,
+    exceptSessionId?: string,
+  ): Promise<void> {
     await SessionModel.updateMany(
-      { employeeId, revokedAt: null },
+      { employeeId, revokedAt: null, ...(exceptSessionId && { _id: { $ne: exceptSessionId } }) },
       { revokedAt: this.clock.now() },
       { session },
     );

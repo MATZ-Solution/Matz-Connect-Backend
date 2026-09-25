@@ -22,7 +22,7 @@ import { useState } from 'react';
 import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
-import { StatusChip } from '../../../components/data/StatusChip';
+import { STATUS_TONES, StatusChip } from '../../../components/data/StatusChip';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useNotify } from '../../../components/feedback/Notifier';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -67,7 +67,10 @@ const COLUMNS: Column<EmployeeDto>[] = [
     id: 'status',
     header: 'Status',
     render: (employee) => (
-      <StatusChip status={employee.status} label={EMPLOYEE_STATUS_LABELS[employee.status]} />
+      <StatusChip
+        tone={STATUS_TONES.employee[employee.status]}
+        label={EMPLOYEE_STATUS_LABELS[employee.status]}
+      />
     ),
   },
   {

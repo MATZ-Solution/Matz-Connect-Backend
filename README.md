@@ -10,11 +10,14 @@ IDs such as `EMP01`, `D07` and `NFR06` in the code and tests refer to that docum
 | Phase (SRS §10)   | Scope                                                                        | State    |
 | ----------------- | ---------------------------------------------------------------------------- | -------- |
 | 1 — Foundation    | Sign-in, sessions, password links, Admin screens for the roster, audit trail | **Done** |
-| 2 — Daily logging | New Log Entry, Home/Today, My History, My Profile                            | Next     |
-| 3 — Reporting     | Team and Company dashboards, reports, CSV/Excel export, Audit Log page       | Later    |
+| 2 — Daily logging | New Log Entry, Home/Today, My History, My Profile                            | **Done** |
+| 3 — Reporting     | Team and Company dashboards, reports, CSV/Excel export, Audit Log page       | Next     |
 
-Phase 1 user stories: EMP01, EMP02, EMP16, ADM05–ADM11, ADM14, ADM15. Open decisions that
-affect later phases are in SRS Appendix C (OI01 team on each entry, OI02 skill completion).
+- Phase 1 stories: EMP01, EMP02, EMP16, ADM05–ADM11, ADM14, ADM15.
+- Phase 2 stories: EMP03–EMP15, EMP17.
+
+The open issues OI01 and OI02 were closed by adopting the SRS recommendations D01 and D02. These
+and other design decisions are recorded in [docs/decisions.md](docs/decisions.md).
 
 ## Tech stack
 
