@@ -1,4 +1,5 @@
 import type { AccountLinkPurpose } from '../domain/account.js';
+import type { AuditAction, AuditTargetType } from '../domain/audit.js';
 import type { EmployeeStatus } from '../domain/employee.js';
 import type { EntryStatus, EntryType } from '../domain/entry.js';
 import type { Permission } from '../domain/permissions.js';
@@ -110,6 +111,96 @@ export interface EntryOptionsDto {
 export interface EntryFiltersDto {
   projects: EntityRef[];
   skills: EntityRef[];
+}
+
+export interface DateRangeDto {
+  from: CalendarDate;
+  to: CalendarDate;
+}
+
+/** Stat tiles that lead every dashboard (Section 7, TL01, ADM01). Hours exclude Leave/Off (D17). */
+export interface DashboardTilesDto {
+  hoursThisWeek: number;
+  hoursThisMonth: number;
+  /** Projects with status Active, Starting or Reviving (D14). */
+  activeProjects: number;
+  entriesThisWeek: number;
+  week: DateRangeDto;
+  month: DateRangeDto;
+}
+
+/** Employee Hours Summary row (Section 7, D17). */
+export interface EmployeeHoursRow {
+  employee: EntityRef;
+  /** Worked hours: every type except Leave/Off. */
+  workedHours: number;
+  hoursByType: Record<EntryType, number>;
+  /** Learning hours as a share of worked hours, from 0 to 1. */
+  learningShare: number;
+}
+
+/** Project Hours Summary row (Section 7). */
+export interface ProjectHoursRow {
+  project: EntityRef;
+  team: EntityRef;
+  hours: number;
+  entries: number;
+}
+
+/** Employee Learning Summary row (Section 7, D02). */
+export interface EmployeeLearningRow {
+  employee: EntityRef;
+  learningHours: number;
+  sessions: number;
+  /** Skills this employee completed within the range (D02). */
+  completedSkills: number;
+  /** Average hours it took to complete those skills; null when none were completed. */
+  averageHoursPerCompletedSkill: number | null;
+}
+
+/** Skill Summary row (Section 7, D02): the same measures company-wide per skill. */
+export interface SkillSummaryRow {
+  skill: EntityRef;
+  category: string;
+  learningHours: number;
+  sessions: number;
+  /** Employees who completed this skill within the range. */
+  completions: number;
+  /** Average of those employees' hours to complete it; null when nobody did. */
+  averageHoursPerCompletedSkill: number | null;
+}
+
+export interface ReportsDto {
+  employeeHours: EmployeeHoursRow[];
+  projectHours: ProjectHoursRow[];
+  learning: EmployeeLearningRow[];
+  skills: SkillSummaryRow[];
+}
+
+export interface DashboardDto extends ReportsDto {
+  /** The team shown, or null for the whole company. */
+  team: EntityRef | null;
+  range: DateRangeDto;
+  tiles: DashboardTilesDto;
+}
+
+/** Team Members (TL03). */
+export interface TeamMemberDto {
+  id: string;
+  name: string;
+  role: Role;
+  status: EmployeeStatus;
+}
+
+/** Audit Log (ADM13). `before` and `after` hold only the fields that changed. */
+export interface AuditRecordDto {
+  id: string;
+  action: AuditAction;
+  actor: EntityRef;
+  target: { type: AuditTargetType; id: string; label: string };
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  createdAt: Timestamp;
 }
 
 export interface CurrentUserDto {

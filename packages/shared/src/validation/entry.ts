@@ -65,17 +65,27 @@ export const entrySchema = z
 
 export const ENTRY_SORT_FIELDS = ['date'] as const;
 
-export const entryListQuerySchema = createListQuerySchema(ENTRY_SORT_FIELDS)
-  .extend({
-    from: calendarDateSchema.optional(),
-    to: calendarDateSchema.optional(),
-    projectId: objectIdSchema.optional(),
-    skillId: objectIdSchema.optional(),
-  })
-  .refine((query) => !query.from || !query.to || query.from <= query.to, {
-    path: ['to'],
-    message: 'End date must be on or after the start date',
-  });
+const entryListFields = createListQuerySchema(ENTRY_SORT_FIELDS).extend({
+  from: calendarDateSchema.optional(),
+  to: calendarDateSchema.optional(),
+  projectId: objectIdSchema.optional(),
+  skillId: objectIdSchema.optional(),
+});
+
+const rangeInOrder = (query: { from?: string | undefined; to?: string | undefined }) =>
+  !query.from || !query.to || query.from <= query.to;
+const RANGE_ORDER = { path: ['to'], message: 'End date must be on or after the start date' };
+
+/** My History and the other entry lists (EMP13, EMP14, TL04, ADM04). */
+export const entryListQuerySchema = entryListFields.refine(rangeInOrder, RANGE_ORDER);
+
+/** A team member's history (TL04). Admins pass the team they are viewing (D20). */
+export const teamEntryListQuerySchema = entryListFields
+  .extend({ teamId: objectIdSchema.optional() })
+  .refine(rangeInOrder, RANGE_ORDER);
+
+/** Routes that address one employee's entry (ADM12). */
+export const employeeEntryParamsSchema = z.object({ id: objectIdSchema, entryId: objectIdSchema });
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Enter your current password').max(1024),
@@ -85,5 +95,6 @@ export const changePasswordSchema = z.object({
 export type EntryInput = z.input<typeof entrySchema>;
 export type EntryData = z.output<typeof entrySchema>;
 export type EntryListQuery = z.output<typeof entryListQuerySchema>;
+export type TeamEntryListQuery = z.output<typeof teamEntryListQuerySchema>;
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 export type ChangePasswordData = z.output<typeof changePasswordSchema>;
