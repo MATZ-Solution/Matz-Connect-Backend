@@ -1,0 +1,99 @@
+import type {
+  AuthSessionDto,
+  CurrentUserDto,
+  ItemResponse,
+  LoginInput,
+  Permission,
+} from '@matz/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { apiRequest, refreshSession } from '../api/client';
+import { sessionStore } from '../api/session-store';
+
+export type AuthStatus = 'checking' | 'signedIn' | 'signedOut';
+
+export interface AuthContextValue {
+  status: AuthStatus;
+  user: CurrentUserDto | null;
+  signIn: (credentials: LoginInput) => Promise<void>;
+  signOut: () => Promise<void>;
+  /** For showing or hiding UI only; the server checks every request itself (Section 8). */
+  can: (permission: Permission) => boolean;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState(() => sessionStore.getUser());
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => sessionStore.subscribe(setUser), []);
+
+  // Restore the session from the refresh cookie when the app opens.
+  useEffect(() => {
+    let active = true;
+    void refreshSession().finally(() => {
+      if (active) setChecked(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signIn = useCallback(async (credentials: LoginInput) => {
+    const { data } = await apiRequest<ItemResponse<AuthSessionDto>>('POST', '/auth/login', {
+      body: credentials,
+      auth: false,
+    });
+    sessionStore.set(data);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      await apiRequest<void>('POST', '/auth/logout', { auth: false });
+    } finally {
+      sessionStore.clear();
+      queryClient.clear();
+    }
+  }, [queryClient]);
+
+  const can = useCallback(
+    (permission: Permission) => user?.permissions.includes(permission) ?? false,
+    [user],
+  );
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status: user ? 'signedIn' : checked ? 'signedOut' : 'checking',
+      user,
+      signIn,
+      signOut,
+      can,
+    }),
+    [user, checked, signIn, signOut, can],
+  );
+
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>');
+  return context;
+}
+
+/** The signed-in user, for components rendered only behind <RequireAuth>. */
+export function useCurrentUser(): CurrentUserDto {
+  const { user } = useAuth();
+  if (!user) throw new Error('useCurrentUser needs a signed-in user');
+  return user;
+}

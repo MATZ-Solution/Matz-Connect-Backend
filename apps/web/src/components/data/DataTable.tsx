@@ -1,0 +1,190 @@
+import Box from '@mui/material/Box';
+import LinearProgress from '@mui/material/LinearProgress';
+import Skeleton from '@mui/material/Skeleton';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TablePagination from '@mui/material/TablePagination';
+import TableRow from '@mui/material/TableRow';
+import TableSortLabel from '@mui/material/TableSortLabel';
+import type { ReactNode } from 'react';
+import { EmptyState } from '../feedback/EmptyState';
+import { ErrorState } from '../feedback/ErrorState';
+
+export interface Column<T> {
+  id: string;
+  header: string;
+  render: (row: T) => ReactNode;
+  /** Field name the API sorts by; omit for columns that cannot be sorted. */
+  sortField?: string;
+  align?: 'left' | 'right';
+  /** Hides the column on narrow screens to avoid horizontal scrolling. */
+  hideBelow?: 'sm' | 'md';
+  width?: number | string;
+}
+
+export interface DataTableProps<T> {
+  caption: string;
+  columns: readonly Column<T>[];
+  rows: readonly T[] | undefined;
+  getRowId: (row: T) => string;
+  emptyMessage: ReactNode;
+  isLoading?: boolean;
+  /** True while a newer page loads over the current rows. */
+  isFetching?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
+  sort?: string;
+  onSortChange?: (sort: string) => void;
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  rowActions?: (row: T) => ReactNode;
+}
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+const SKELETON_ROWS = 5;
+
+function responsiveDisplay(hideBelow: Column<unknown>['hideBelow']) {
+  return hideBelow ? { display: { xs: 'none', [hideBelow]: 'table-cell' } } : undefined;
+}
+
+/**
+ * Server-paginated, sortable table with loading, empty and error states (UI06, UI07).
+ * Sorting is announced to screen readers through aria-sort on the header cell.
+ */
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  getRowId,
+  emptyMessage,
+  isLoading = false,
+  isFetching = false,
+  error,
+  onRetry,
+  sort,
+  onSortChange,
+  page,
+  pageSize,
+  totalItems,
+  onPageChange,
+  onPageSizeChange,
+  rowActions,
+}: DataTableProps<T>) {
+  const sortField = sort?.replace(/^-/, '');
+  const sortDirection = sort?.startsWith('-') ? 'desc' : 'asc';
+  const columnCount = columns.length + (rowActions ? 1 : 0);
+
+  if (error && !rows) return <ErrorState error={error} onRetry={onRetry} />;
+
+  return (
+    <Box sx={{ position: 'relative' }}>
+      {isFetching && !isLoading && (
+        <LinearProgress sx={{ position: 'absolute', top: 0, left: 0, right: 0 }} aria-hidden />
+      )}
+      <TableContainer>
+        <Table aria-label={caption} size="medium">
+          <TableHead>
+            <TableRow>
+              {columns.map((column) => {
+                const active = column.sortField !== undefined && column.sortField === sortField;
+                return (
+                  <TableCell
+                    key={column.id}
+                    align={column.align}
+                    sortDirection={active ? sortDirection : false}
+                    sx={{ width: column.width, ...responsiveDisplay(column.hideBelow) }}
+                  >
+                    {column.sortField && onSortChange ? (
+                      <TableSortLabel
+                        active={active}
+                        direction={active ? sortDirection : 'asc'}
+                        onClick={() => {
+                          const field = column.sortField ?? column.id;
+                          onSortChange(active && sortDirection === 'asc' ? `-${field}` : field);
+                        }}
+                      >
+                        {column.header}
+                      </TableSortLabel>
+                    ) : (
+                      column.header
+                    )}
+                  </TableCell>
+                );
+              })}
+              {rowActions && (
+                <TableCell align="right" sx={{ width: 64 }}>
+                  <Box component="span" sx={visuallyHidden}>
+                    Actions
+                  </Box>
+                </TableCell>
+              )}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {isLoading && !rows ? (
+              <TableRow>
+                <TableCell colSpan={columnCount} sx={{ p: 0 }}>
+                  <Box role="status" aria-label="Loading" sx={{ px: 2, py: 1 }}>
+                    {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                      <Skeleton key={index} height={40} />
+                    ))}
+                  </Box>
+                </TableCell>
+              </TableRow>
+            ) : rows && rows.length > 0 ? (
+              rows.map((row) => (
+                <TableRow key={getRowId(row)} hover>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.id}
+                      align={column.align}
+                      sx={responsiveDisplay(column.hideBelow)}
+                    >
+                      {column.render(row)}
+                    </TableCell>
+                  ))}
+                  {rowActions && <TableCell align="right">{rowActions(row)}</TableCell>}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columnCount} sx={{ borderBottom: 0 }}>
+                  <EmptyState title={emptyMessage} />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      {totalItems > 0 && (
+        <TablePagination
+          component="div"
+          count={totalItems}
+          page={page - 1}
+          rowsPerPage={pageSize}
+          rowsPerPageOptions={PAGE_SIZE_OPTIONS}
+          onPageChange={(_event, nextPage) => onPageChange(nextPage + 1)}
+          onRowsPerPageChange={(event) => onPageSizeChange(Number(event.target.value))}
+        />
+      )}
+    </Box>
+  );
+}
+
+const visuallyHidden = {
+  border: 0,
+  clip: 'rect(0 0 0 0)',
+  height: 1,
+  margin: -1,
+  overflow: 'hidden',
+  padding: 0,
+  position: 'absolute',
+  whiteSpace: 'nowrap',
+  width: 1,
+} as const;
