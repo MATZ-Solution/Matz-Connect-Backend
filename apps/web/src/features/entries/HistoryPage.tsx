@@ -1,22 +1,14 @@
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
-import {
-  ENTRY_STATUS_LABELS,
-  ENTRY_TYPE_LABELS,
-  type EntityRef,
-  type LogEntryDto,
-} from '@matz/shared';
-import { DataTable, type Column } from '../../components/data/DataTable';
+import type { EntityRef } from '@matz/shared';
 import { DateFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../components/data/RowActionsMenu';
-import { STATUS_TONES, StatusChip } from '../../components/data/StatusChip';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { formatCalendarDate, formatHours, formatTimeRange } from '../../core/format/format';
 import { useListParams } from '../../core/hooks/useListParams';
 import { useAppSettings } from '../../core/settings/useAppSettings';
-import { useEntryFilters, useMyEntries } from './entries.api';
+import { EntryTable, entryLabel } from './EntryTable';
+import { OWN_ENTRIES, useEntries, useEntryFilters } from './entries.api';
 import { useEntryEditing } from './useEntryEditing';
 
 const FILTERS = ['from', 'to', 'projectId', 'skillId'] as const;
@@ -26,49 +18,11 @@ const LOCKED_HINT =
 const toOptions = (refs: readonly EntityRef[] | undefined) =>
   (refs ?? []).map((ref) => ({ value: ref.id, label: ref.name }));
 
-const COLUMNS: Column<LogEntryDto>[] = [
-  {
-    id: 'date',
-    header: 'Date',
-    sortField: 'date',
-    render: (entry) => (
-      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-        {formatCalendarDate(entry.date)}
-      </Typography>
-    ),
-  },
-  {
-    id: 'time',
-    header: 'Time',
-    hideBelow: 'sm',
-    render: (entry) => formatTimeRange(entry.startTime, entry.endTime),
-  },
-  { id: 'type', header: 'Type', render: (entry) => ENTRY_TYPE_LABELS[entry.entryType] },
-  {
-    id: 'reference',
-    header: 'Project / skill',
-    hideBelow: 'md',
-    render: (entry) => entry.project?.name ?? entry.skill?.name ?? '—',
-  },
-  { id: 'hours', header: 'Hours', align: 'right', render: (entry) => formatHours(entry.hours) },
-  {
-    id: 'status',
-    header: 'Status',
-    hideBelow: 'sm',
-    render: (entry) => (
-      <StatusChip
-        tone={STATUS_TONES.entry[entry.status]}
-        label={ENTRY_STATUS_LABELS[entry.status]}
-      />
-    ),
-  },
-];
-
 /** My History (EMP13–EMP15): only the caller's own entries, filterable, 25 per page (UI07). */
 export function HistoryPage() {
   const settings = useAppSettings();
   const list = useListParams(FILTERS, { sort: '-date' });
-  const entries = useMyEntries(list.query);
+  const entries = useEntries(OWN_ENTRIES, list.query);
   const filters = useEntryFilters();
   const editing = useEntryEditing(settings.data?.companyTimezone);
   const { from, to, projectId, skillId } = list.filters;
@@ -106,29 +60,17 @@ export function HistoryPage() {
             onChange={(value) => list.setFilter('skillId', value)}
           />
         </ListToolbar>
-        <DataTable
+        <EntryTable
           caption="My entries"
-          columns={COLUMNS}
-          rows={entries.data?.data}
-          getRowId={(entry) => entry.id}
-          isLoading={entries.isPending}
-          isFetching={entries.isFetching}
-          error={entries.error}
-          onRetry={() => void entries.refetch()}
+          list={list}
+          entries={entries}
           emptyMessage={
             isFiltered ? 'No entries match these filters.' : 'You have not logged any entries yet.'
           }
-          sort={list.sort}
-          onSortChange={list.setSort}
-          page={list.page}
-          pageSize={list.pageSize}
-          totalItems={entries.data?.meta.totalItems ?? 0}
-          onPageChange={list.setPage}
-          onPageSizeChange={list.setPageSize}
           rowActions={(entry) =>
             entry.editable ? (
               <RowActionsMenu
-                label={`Actions for the ${formatCalendarDate(entry.date)} ${formatTimeRange(entry.startTime, entry.endTime)} entry`}
+                label={`Actions for ${entryLabel(entry)}`}
                 actions={editing.actionsFor(entry)}
               />
             ) : (

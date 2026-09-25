@@ -11,13 +11,52 @@ import type {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, type QueryParams } from '../../core/api/client';
 
-const ENTRIES_KEY = 'my-entries';
+const ENTRIES_KEY = 'entries';
+/** Cached data that any entry change makes stale: dashboards, reports and the audit log. */
+const DEPENDENT_KEYS = ['reports', 'audit-log'] as const;
 
-/** The caller's own entries (EMP05, EMP13), newest first unless `sort` says otherwise. */
-export function useMyEntries(query: QueryParams, options: { enabled?: boolean } = {}) {
+/**
+ * Whose entries a screen works with. The API path it maps to decides which Section 8 scope the
+ * server applies: the caller's own entries, a member of the caller's team (read-only, TL04), or
+ * any employee's entries for an Admin (ADM04, ADM12).
+ */
+export type EntryScope =
+  | { kind: 'own' }
+  | { kind: 'team-member'; memberId: string; teamId?: string }
+  | { kind: 'employee'; employeeId: string };
+
+/** Scopes whose entries can be changed: one's own, and any employee's by an Admin. */
+export type EditableEntryScope = Exclude<EntryScope, { kind: 'team-member' }>;
+
+export const OWN_ENTRIES: EditableEntryScope = { kind: 'own' };
+
+function entriesPath(scope: EntryScope): string {
+  switch (scope.kind) {
+    case 'own':
+      return '/me/entries';
+    case 'team-member':
+      return `/team/members/${scope.memberId}/entries`;
+    case 'employee':
+      return `/employees/${scope.employeeId}/entries`;
+  }
+}
+
+function scopeQuery(scope: EntryScope): QueryParams {
+  return scope.kind === 'team-member' ? { teamId: scope.teamId } : {};
+}
+
+/** Entries in a scope, newest first unless `sort` says otherwise (EMP05, EMP13, TL04, ADM04). */
+export function useEntries(
+  scope: EntryScope,
+  query: QueryParams,
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
-    queryKey: [ENTRIES_KEY, 'list', query],
-    queryFn: () => apiRequest<ListResponse<LogEntryDto>>('GET', '/me/entries', { query }),
+    queryKey: [ENTRIES_KEY, scope, 'list', query],
+    queryFn: () =>
+      apiRequest<ListResponse<LogEntryDto>>('GET', entriesPath(scope), {
+        query: { ...scopeQuery(scope), ...query },
+      }),
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   });
@@ -26,7 +65,7 @@ export function useMyEntries(query: QueryParams, options: { enabled?: boolean } 
 /** Projects and skills found in the caller's own entries, for My History filters (EMP14). */
 export function useEntryFilters() {
   return useQuery({
-    queryKey: [ENTRIES_KEY, 'filters'],
+    queryKey: [ENTRIES_KEY, OWN_ENTRIES, 'filters'],
     queryFn: async () =>
       (await apiRequest<ItemResponse<EntryFiltersDto>>('GET', '/me/entries/filters')).data,
   });
@@ -44,24 +83,32 @@ export function useEntryOptions() {
 
 function useInvalidateEntries() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: [ENTRIES_KEY] });
+  return () =>
+    Promise.all(
+      [ENTRIES_KEY, ...DEPENDENT_KEYS].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
 }
 
-export function useSaveEntry(entryId?: string) {
+/** Logs a new entry of one's own, or replaces an existing entry in the scope (EMP15, ADM12). */
+export function useSaveEntry(scope: EditableEntryScope, entryId?: string) {
   const invalidate = useInvalidateEntries();
+  const path = entriesPath(scope);
   return useMutation({
     mutationFn: (entry: EntryInput) =>
       entryId
-        ? apiRequest<SaveEntryResponse>('PUT', `/me/entries/${entryId}`, { body: entry })
-        : apiRequest<SaveEntryResponse>('POST', '/me/entries', { body: entry }),
+        ? apiRequest<SaveEntryResponse>('PUT', `${path}/${entryId}`, { body: entry })
+        : apiRequest<SaveEntryResponse>('POST', path, { body: entry }),
     onSuccess: invalidate,
   });
 }
 
-export function useDeleteEntry() {
+export function useDeleteEntry(scope: EditableEntryScope) {
   const invalidate = useInvalidateEntries();
+  const path = entriesPath(scope);
   return useMutation({
-    mutationFn: (entryId: string) => apiRequest<void>('DELETE', `/me/entries/${entryId}`),
+    mutationFn: (entryId: string) => apiRequest<void>('DELETE', `${path}/${entryId}`),
     onSuccess: invalidate,
   });
 }

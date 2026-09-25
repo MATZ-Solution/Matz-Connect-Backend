@@ -17,7 +17,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
 import { firstName, formatHours, formatLongDate } from '../../core/format/format';
 import { useAppSettings } from '../../core/settings/useAppSettings';
-import { useMyEntries } from '../entries/entries.api';
+import { OWN_ENTRIES, useEntries } from '../entries/entries.api';
 import { EntryList } from '../entries/EntryList';
 import { useEntryEditing } from '../entries/useEntryEditing';
 
@@ -36,7 +36,8 @@ export function HomePage() {
   const settings = useAppSettings();
   const timeZone = settings.data?.companyTimezone;
   const today = timeZone ? todayIn(timeZone) : undefined;
-  const entries = useMyEntries(
+  const entries = useEntries(
+    OWN_ENTRIES,
     { from: today, to: today, sort: 'date', pageSize: PAGINATION.maxPageSize },
     { enabled: today !== undefined },
   );

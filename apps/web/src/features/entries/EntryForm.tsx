@@ -23,6 +23,7 @@ import {
   requiredReference,
   todayIn,
   toOptions,
+  type EntityRef,
   type EntryData,
   type EntryInput,
   type EntryOptionsDto,
@@ -35,7 +36,13 @@ import { FormSelectField, FormTextField, type SelectOption } from '../../compone
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
 import { formatHours } from '../../core/format/format';
-import { useEntryOptions, useMyEntries, useSaveEntry } from './entries.api';
+import {
+  OWN_ENTRIES,
+  useEntries,
+  useEntryOptions,
+  useSaveEntry,
+  type EditableEntryScope,
+} from './entries.api';
 
 const TYPE_OPTIONS = toOptions(ENTRY_TYPES, ENTRY_TYPE_LABELS);
 const STATUS_OPTIONS = toOptions(ENTRY_STATUSES, ENTRY_STATUS_LABELS);
@@ -119,22 +126,38 @@ export interface EntryFormProps {
   /** Present when editing an entry; absent for New Log Entry. */
   entry?: LogEntryDto;
   timeZone: string;
+  /**
+   * Whose entry an Admin is correcting (ADM12). Absent for the caller's own entries. A correction
+   * may use any past date: the 7-day window applies to owners only (D10).
+   */
+  owner?: EntityRef;
   submitLabel: string;
   onSaved: (result: SaveEntryResponse) => void;
   onCancel?: () => void;
 }
 
 /**
- * New Log Entry and entry editing (EMP06–EMP12, EMP15, EMP17). The browser checks are for
- * convenience; the server repeats every rule and computes the hours itself (UI03, DR03).
+ * New Log Entry, entry editing and Admin corrections (EMP06–EMP12, EMP15, EMP17, ADM12). The
+ * browser checks are for convenience; the server repeats every rule and computes the hours
+ * itself (UI03, DR03).
  */
-export function EntryForm({ entry, timeZone, submitLabel, onSaved, onCancel }: EntryFormProps) {
+export function EntryForm({
+  entry,
+  timeZone,
+  owner,
+  submitLabel,
+  onSaved,
+  onCancel,
+}: EntryFormProps) {
   const user = useCurrentUser();
   const options = useEntryOptions();
-  const save = useSaveEntry(entry?.id);
+  const scope: EditableEntryScope = owner
+    ? { kind: 'employee', employeeId: owner.id }
+    : OWN_ENTRIES;
+  const save = useSaveEntry(scope, entry?.id);
   const [formError, setFormError] = useState<string | null>(null);
   const today = todayIn(timeZone);
-  const earliest = addDays(today, -ENTRY_POLICY.maxDaysBack);
+  const earliest = owner ? undefined : addDays(today, -ENTRY_POLICY.maxDaysBack);
 
   const {
     control,
@@ -158,7 +181,8 @@ export function EntryForm({ entry, timeZone, submitLabel, onSaved, onCancel }: E
       : null;
 
   // D03 preview: the day's other entries plus this one. The server gives the final word.
-  const dayEntries = useMyEntries(
+  const dayEntries = useEntries(
+    scope,
     { from: date, to: date, pageSize: PAGINATION.maxPageSize },
     { enabled: isValidCalendarDate(date) },
   );
@@ -190,15 +214,23 @@ export function EntryForm({ entry, timeZone, submitLabel, onSaved, onCancel }: E
           name="date"
           label="Date"
           type="date"
-          helperText={`Today or up to ${ENTRY_POLICY.maxDaysBack} days back`}
+          helperText={
+            owner
+              ? 'Corrections can use any past date.'
+              : `Today or up to ${ENTRY_POLICY.maxDaysBack} days back`
+          }
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: earliest, max: today } }}
         />
         <TextField
           label="Employee"
-          value={user.name}
+          value={owner?.name ?? user.name}
           disabled
           fullWidth
-          helperText="Entries are always logged for you."
+          helperText={
+            owner
+              ? 'The change is recorded in the audit log.'
+              : 'Entries are always logged for you.'
+          }
         />
       </Box>
 
@@ -266,8 +298,8 @@ export function EntryForm({ entry, timeZone, submitLabel, onSaved, onCancel }: E
       </Typography>
       {overDailyLimit && (
         <Alert severity="warning">
-          This brings your total for the day to {formatHours(projectedHours)} hours, more than{' '}
-          {ENTRY_POLICY.dailyHoursWarning}. You can still save it.
+          This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}
+          hours, more than {ENTRY_POLICY.dailyHoursWarning}. You can still save it.
         </Alert>
       )}
 
