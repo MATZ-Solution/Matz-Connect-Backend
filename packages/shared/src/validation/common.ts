@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { isValidCalendarDate } from '../lib/calendar-date.js';
+import { utf8ByteLength } from '../lib/utf8.js';
+import { FIELD_LIMITS, PAGINATION, PASSWORD_POLICY } from '../policy.js';
+
+export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid id');
+
+export const idParamsSchema = z.object({ id: objectIdSchema });
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Required')
+  .max(FIELD_LIMITS.nameMaxLength, `Use at most ${FIELD_LIMITS.nameMaxLength} characters`);
+
+/** Trimmed and lower-cased so that uniqueness and sign-in ignore letter case (D08). */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(
+    z
+      .email('Enter a valid email address')
+      .max(FIELD_LIMITS.emailMaxLength, 'Email address is too long'),
+  );
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_POLICY.minLength, `Use at least ${PASSWORD_POLICY.minLength} characters`)
+  .refine(
+    (password) => utf8ByteLength(password) <= PASSWORD_POLICY.maxBytes,
+    'Password is too long',
+  );
+
+export const calendarDateSchema = z
+  .string()
+  .refine(isValidCalendarDate, 'Enter a valid date (YYYY-MM-DD)');
+
+/** Validation for PATCH bodies: at least one field must be present. */
+export function hasAnyField(value: Record<string, unknown>): boolean {
+  return Object.values(value).some((field) => field !== undefined);
+}
+
+export const NO_CHANGES_MESSAGE = 'Change at least one field';
+
+const searchTextSchema = z
+  .string()
+  .trim()
+  .max(FIELD_LIMITS.searchMaxLength)
+  .transform((text) => text || undefined)
+  .optional();
+
+export type SortParam<TField extends string> = TField | `-${TField}`;
+
+/**
+ * Query-string schema shared by every paginated list endpoint (UI07).
+ * `sort` accepts only the listed fields; a leading "-" sorts in descending order.
+ */
+export function createListQuerySchema<const TField extends string>(
+  sortFields: readonly [TField, ...TField[]],
+) {
+  const sortValues = sortFields.flatMap((field) => [field, `-${field}`]) as [
+    SortParam<TField>,
+    ...SortParam<TField>[],
+  ];
+  return z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(PAGINATION.maxPageSize)
+      .default(PAGINATION.defaultPageSize),
+    sort: z.enum(sortValues).optional(),
+    q: searchTextSchema,
+  });
+}
+
+export type ListQuery<TField extends string> = z.output<
+  ReturnType<typeof createListQuerySchema<TField>>
+>;
