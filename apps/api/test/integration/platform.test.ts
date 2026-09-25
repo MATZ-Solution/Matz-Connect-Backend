@@ -1,0 +1,145 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { api, signInAs } from '../support/http.js';
+import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
+
+const WEB_DIST_FIXTURE = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../fixtures/web-dist',
+);
+
+useTestDatabase();
+
+let t: TestApp;
+beforeEach(() => {
+  t = buildTestApp();
+});
+
+describe('health check (NFR17)', () => {
+  it('reports that the API and database are up', async () => {
+    const response = await request(t.app).get(api('/health'));
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok', database: 'up' });
+  });
+});
+
+describe('error format (CI03, Section 18)', () => {
+  it('answers an unknown API route with a 404 problem document', async () => {
+    const response = await request(t.app).get(api('/no-such-route'));
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
+    expect(response.body).toMatchObject({
+      type: 'urn:matz-daily-log:problem:not-found',
+      title: 'Not Found',
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('answers malformed JSON with a validation error, not a crash', async () => {
+    const response = await request(t.app)
+      .post(api('/auth/login'))
+      .set('Content-Type', 'application/json')
+      .send('{"email": ');
+
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('refuses an oversized request body', async () => {
+    const response = await request(t.app)
+      .post(api('/auth/login'))
+      .send({ email: 'a@matz.test', password: 'x'.repeat(200_000) });
+
+    expect(response.status).toBe(413);
+    expect(response.body.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  it('lists every invalid field with a message (ERR01)', async () => {
+    const { headers } = await signInAs(t, 'admin');
+
+    const response = await request(t.app)
+      .post(api('/employees'))
+      .set(headers)
+      .send({ name: '', email: 'nope', role: 'boss' });
+
+    expect(response.status).toBe(400);
+    const fields = (response.body.errors as { field: string }[]).map((error) => error.field);
+    expect(fields).toEqual(expect.arrayContaining(['name', 'email', 'role', 'status']));
+  });
+});
+
+describe('HTTP security (D23, NFR08)', () => {
+  it('sets standard security headers and hides the framework', async () => {
+    const response = await request(t.app).get(api('/health'));
+
+    expect(response.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(response.headers['referrer-policy']).toBe('no-referrer');
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it("accepts cross-origin requests only from the app's own address", async () => {
+    const allowed = await request(t.app).get(api('/health')).set('Origin', t.config.app.origin);
+    const other = await request(t.app).get(api('/health')).set('Origin', 'https://evil.example');
+
+    expect(allowed.headers['access-control-allow-origin']).toBe(t.config.app.origin);
+    expect(allowed.headers['access-control-allow-credentials']).toBe('true');
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('tags every response with a request id for tracing (NFR17)', async () => {
+    const response = await request(t.app).get(api('/health'));
+    expect(response.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('redirects plain HTTP to HTTPS when enforcement is on, except the health check (CI01)', async () => {
+    const secured = buildTestApp({
+      ENFORCE_HTTPS: 'true',
+      TRUST_PROXY: '1',
+      APP_ORIGIN: 'https://dailylog.matz.example',
+    });
+
+    const page = await request(secured.app)
+      .get('/login?next=%2Fhome')
+      .set('X-Forwarded-Proto', 'http');
+    const spoofedHost = await request(secured.app)
+      .get('/login')
+      .set('Host', 'evil.example')
+      .set('X-Forwarded-Proto', 'http');
+    const health = await request(secured.app).get(api('/health')).set('X-Forwarded-Proto', 'http');
+
+    expect(page.status).toBe(301);
+    expect(page.headers.location).toBe('https://dailylog.matz.example/login?next=%2Fhome');
+    // The redirect target comes from configuration, never from the request's Host header.
+    expect(spoofedHost.headers.location).toBe('https://dailylog.matz.example/login');
+    expect(health.status).toBe(200);
+  });
+});
+
+describe('serving the web app', () => {
+  it('serves the single-page app for browser routes but keeps unknown API routes as JSON 404s', async () => {
+    const withWeb = buildTestApp({ WEB_DIST_DIR: WEB_DIST_FIXTURE });
+
+    const page = await request(withWeb.app).get('/admin/employees');
+    const missingApi = await request(withWeb.app).get(api('/nothing-here'));
+
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('MATZ Daily Log test page');
+    expect(missingApi.status).toBe(404);
+    expect(missingApi.body.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('GET /settings', () => {
+  it('gives signed-in users the company timezone (D05)', async () => {
+    const { headers } = await signInAs(t, 'employee');
+    const response = await request(t.app).get(api('/settings')).set(headers);
+    expect(response.body).toEqual({ data: { companyTimezone: 'Asia/Karachi' } });
+  });
+});
