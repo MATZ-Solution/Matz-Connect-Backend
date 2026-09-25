@@ -1,0 +1,39 @@
+{
+  "name": "matz-daily-log",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MATZ Daily Log: internal daily time and learning log for MATZ Solutions (SRS v0.9).",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @matz/shared",
+    "build": "npm run build:shared && npm run build -w @matz/api && npm run build -w @matz/web",
+    "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,cyan,magenta \"npm run dev -w @matz/shared\" \"npm run dev -w @matz/api\" \"npm run dev -w @matz/web\"",
+    "setup:admin": "npm run build:shared && npm run build -w @matz/api && npm run setup:admin -w @matz/api",
+    "start": "npm run start -w @matz/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:shared && npm run test --workspaces --if-present",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.4",
+    "concurrently": "^10.0.5",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.9",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.70.1"
+  }
+}

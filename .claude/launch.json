@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "matz-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@matz/api"],
+      "port": 4000
+    },
+    {
+      "name": "matz-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@matz/web"],
+      "port": 5173
+    }
+  ]
+}
