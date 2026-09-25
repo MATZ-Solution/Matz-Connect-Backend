@@ -1,10 +1,8 @@
-import { devices, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { signIn } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
 
-const { defaultBrowserType: _browser, ...pixel7 } = devices['Pixel 7'];
-test.use(pixel7);
-
+// Runs on the mobile-chrome project (a Pixel 7): throttling needs Chromium's DevTools protocol.
 /** NFR02: New Log Entry is ready within 2.5 s (Largest Contentful Paint). */
 const LCP_TARGET_MS = 2500;
 /** Lighthouse's mobile profile: a slow 4G connection and a mid-range phone's CPU. */

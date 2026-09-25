@@ -185,6 +185,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       WEB_DIST_DIR: WEB_DIST,
       JWT_ACCESS_SECRET: randomSecret(48),
       MAIL_TRANSPORT: 'console',
+      // Every browser project signs in from the same address, many times per run.
+      AUTH_RATE_LIMIT_MAX: '1000',
       // Expected refusals (a signed-out page load, a wrong password) would drown the test output.
       LOG_LEVEL: 'error',
     },

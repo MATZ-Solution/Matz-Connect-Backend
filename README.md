@@ -153,8 +153,11 @@ npm test
   reach Largest Contentful Paint within 2.5 s. It seeds its own database and starts the
   production build of the API on port 4180. `npm run e2e` builds and runs it; CI runs it on
   every pull request.
-  - Browser: run `npm run e2e:install -w @matz/e2e` once to download Playwright's Chromium into
-    `node_modules`, or set `E2E_BROWSER_CHANNEL=msedge` to use the installed Microsoft Edge.
+  - Browsers (D23, NFR15): the desktop tests run in Chromium, Firefox and WebKit (Safari's
+    engine), and the phone test on a Pixel 7 and an iPhone 13 profile. CI runs them all. Locally,
+    `npm run e2e:install -w @matz/e2e` downloads the three browsers into `node_modules`; or set
+    `E2E_BROWSER_CHANNEL=msedge` and run only the Chromium projects in the installed Microsoft
+    Edge: `npm run e2e -w @matz/e2e -- --project=chromium --project=mobile-chrome`.
   - Database: a throwaway in-memory MongoDB, or set `E2E_MONGODB_URI` to a replica-set database
     whose name ends in `e2e`, for example `mongodb://127.0.0.1:27017/matz_e2e?replicaSet=rs0`.
 - **Accessibility (NFR14):** axe checks every screen, as the role that uses it and with data on

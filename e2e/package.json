@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "e2e": "node run-playwright.mjs test",
-    "e2e:install": "node run-playwright.mjs install chromium",
+    "e2e:install": "node run-playwright.mjs install chromium firefox webkit",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
