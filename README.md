@@ -1,0 +1,186 @@
+# MATZ Daily Log
+
+Internal web app for MATZ Solutions: every employee logs their daily work and learning, and Team
+Leads and Admins get role-based dashboards and reports. The requirements are in
+[`MATZ Daily Log — App Concept.docx`](./MATZ%20Daily%20Log%20—%20App%20Concept.docx) (SRS v0.9).
+IDs such as `EMP01`, `D07` and `NFR06` in the code and tests refer to that document.
+
+## Status
+
+| Phase (SRS §10)   | Scope                                                                        | State    |
+| ----------------- | ---------------------------------------------------------------------------- | -------- |
+| 1 — Foundation    | Sign-in, sessions, password links, Admin screens for the roster, audit trail | **Done** |
+| 2 — Daily logging | New Log Entry, Home/Today, My History, My Profile                            | Next     |
+| 3 — Reporting     | Team and Company dashboards, reports, CSV/Excel export, Audit Log page       | Later    |
+
+Phase 1 user stories: EMP01, EMP02, EMP16, ADM05–ADM11, ADM14, ADM15. Open decisions that
+affect later phases are in SRS Appendix C (OI01 team on each entry, OI02 skill completion).
+
+## Tech stack
+
+Fixed by constraint C01: **MongoDB, Express, React, Node.js** (MERN), in TypeScript.
+
+| Part     | Choice                                                                            |
+| -------- | --------------------------------------------------------------------------------- |
+| Web app  | React 19, MUI 9, React Router 7, TanStack Query 5, React Hook Form, Vite 8        |
+| API      | Node.js 22, Express 5, Mongoose 9, Zod 4, jose (JWT), bcrypt, Nodemailer, pino    |
+| Database | MongoDB 8.0 as a replica set (transactions need one); MongoDB Atlas in production |
+| Tests    | Vitest, Supertest, Testing Library, mongodb-memory-server                         |
+| Tooling  | npm workspaces, TypeScript 6.0, ESLint 10, Prettier, GitHub Actions               |
+
+TypeScript is pinned to 6.0 because typescript-eslint does not support TypeScript 7 yet.
+
+## Repository layout
+
+```
+apps/api          REST API under /api/v1 (MVC: models, services, controllers, routes, presenters)
+apps/web          React single-page app
+packages/shared   Code both apps import: roles and permissions, statuses, validation schemas,
+                  API types, error codes. One definition of every rule the two sides must share.
+scripts/windows   Local MongoDB set-up helper
+.github/workflows CI: format, lint, typecheck, test and build on every pull request
+```
+
+Inside `apps/api/src`, each feature module (`auth`, `employees`, `teams`, `projects`, `skills`,
+`audit`, `mail`, `setup`, `system`) holds its model, service, controller and routes. `core/`
+holds what they share: configuration, errors, the route table with its access rules, database
+helpers and HTTP middleware. `container.ts` wires everything together, which keeps each part
+replaceable in tests.
+
+## Getting started
+
+### 1. Prerequisites
+
+- **Node.js 22** (see `.nvmrc`) and npm 10.
+- **MongoDB 8.0 running as a replica set.** Either:
+  - **MongoDB Atlas** (recommended; the free tier is enough for development). Paste its
+    connection string into `MONGODB_URI`.
+  - **A local install on Windows**:
+    1. Install MongoDB Community Server **8.0.x** (`winget install --id MongoDB.Server -e --version 8.0.23`).
+       Newer 8.x releases may need a newer Windows than Windows 10.
+    2. In PowerShell **as Administrator**, run `scripts\windows\enable-mongodb-replica-set.ps1`.
+    3. Then run `npm run db:init-replica-set -w @matz/api` (not as Administrator).
+
+  MongoDB officially needs an Intel Haswell (2013) or newer CPU. On older CPUs it can crash
+  while recovering from a power cut. If that happens, move the files in its `data` folder
+  aside, start the service, and run `npm run db:init-replica-set -w @matz/api` again.
+
+### 2. Install and configure
+
+```bash
+npm install
+cp apps/api/.env.example apps/api/.env
+```
+
+Edit `apps/api/.env`: set `MONGODB_URI`, and set `JWT_ACCESS_SECRET` to a new random value:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Every setting, with its SRS default, is documented in
+[`apps/api/.env.example`](apps/api/.env.example). The API refuses to start if a setting is missing
+or unsafe, and lists every problem at once.
+
+### 3. Create the first Admin (ADM15)
+
+Set `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` in `apps/api/.env`, then:
+
+```bash
+npm run setup:admin
+```
+
+It creates the Admin and emails an invitation link. With `MAIL_TRANSPORT=console` (the
+development default), the email, and so the link, is printed in the terminal instead.
+Running it again never creates a second Admin; it re-sends the invitation only while the first
+Admin has not set a password. Everything else (teams, projects, skills, employees) is then
+entered in the app.
+
+### 4. Run
+
+```bash
+npm run dev
+```
+
+This starts the API on http://localhost:4000 and the web app on http://localhost:5173, which
+forwards `/api` requests to the API. Open the invitation link, choose a password and sign in.
+
+## Scripts
+
+| Command                                    | What it does                                           |
+| ------------------------------------------ | ------------------------------------------------------ |
+| `npm run dev`                              | Shared package (watch), API and web app together       |
+| `npm test`                                 | All test suites                                        |
+| `npm run lint` / `npm run format`          | ESLint / Prettier                                      |
+| `npm run typecheck`                        | TypeScript across all workspaces                       |
+| `npm run check`                            | Everything CI runs, in the same order                  |
+| `npm run build`                            | Production build of all workspaces                     |
+| `npm start`                                | Start the built API (which can also serve the web app) |
+| `npm run setup:admin`                      | Create the first Admin                                 |
+| `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set               |
+
+## Testing
+
+```bash
+npm test
+```
+
+- **Shared:** permission matrix (Section 2) and validation rules.
+- **API:** integration tests against a real MongoDB for every Phase 1 story. They include
+  the access matrix, which calls every route as a signed-out user and as each role (VA03,
+  NFR07). They also cover lockout, token rotation and reuse detection, the D21 safety rules
+  (including two Admins acting at once) and the audit trail.
+- **Web:** API client (token refresh, offline errors), navigation by role, redirects, tables
+  and the sign-in flow.
+
+The API tests use `TEST_MONGODB_URI` from `apps/api/.env.test` when it is set (for example
+`mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
+Without it, they start a throwaway in-memory MongoDB, as CI does.
+
+## Security design (Section 8, D06–D08)
+
+- Passwords are bcrypt-hashed (cost 12). Admins never set or see a password: new employees
+  and resets get a single-use emailed link (72 h and 1 h), stored only as a hash.
+- Access tokens last 15 minutes and live only in memory. Refresh tokens last 7 days, sit in an
+  HttpOnly, SameSite=Strict cookie, and are replaced on every use. Replaying an old refresh
+  token ends the session.
+- Account status and role are re-read on every request, so deactivation and role changes apply
+  at once.
+- Every route declares its access rule in one table. Requests are validated with the shared Zod
+  schemas, so MongoDB operators such as `{"$gt": ""}` never reach a query.
+- Sign-in locks for 15 minutes after 5 failures, and answers the same whether or not the email
+  is registered. The sign-in and password routes are also rate-limited per address.
+- Helmet security headers, a CORS allowlist containing only the app's address, HTTPS redirect and
+  HSTS in production, and request logs that never contain tokens or passwords.
+
+## Deployment (Render or Railway + MongoDB Atlas, D24)
+
+The API serves the built web app from the same address, so the refresh cookie can stay
+`SameSite=Strict` and no cross-origin access is needed.
+
+- **Build command:** `npm ci && npm run build`
+- **Start command:** `npm start`
+- **Health check path:** `/api/v1/health`
+- **Environment:** `NODE_ENV=production`, `MONGODB_URI` (Atlas), `APP_ORIGIN=https://<your address>`,
+  `JWT_ACCESS_SECRET`, `TRUST_PROXY=1`, `WEB_DIST_DIR=../web/dist`, `MAIL_TRANSPORT=smtp`,
+  `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. The platform sets `PORT`.
+- After the first deploy, run `npm run setup:admin` once in the service shell, with
+  `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` set.
+
+Production start-up refuses a bcrypt cost below 12, a non-HTTPS `APP_ORIGIN`, and console email.
+
+## Backups and restore (NFR05)
+
+Use an Atlas tier with automated backups, kept for at least 7 days (RPO 24 h, RTO 4 h).
+To restore: in Atlas, open **Backup → Snapshots**, restore the chosen snapshot to a new
+cluster, then point `MONGODB_URI` at it and restart the app. Before go-live, do this once on
+staging and record how long it took (VA07).
+
+For a manual copy, use `mongodump --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`, and
+restore it with `mongorestore --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`.
+
+## Contributing
+
+Work on a branch and open a pull request. CI must pass, and a colleague reviews the change
+before it is merged (C07). Commit messages follow Conventional Commits (`feat:`, `fix:`,
+`docs:` and so on).
