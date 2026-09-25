@@ -20,6 +20,9 @@ IDs such as `EMP01`, `D07` and `NFR06` in the code and tests refer to that docum
 The open issues OI01 and OI02 were closed by adopting the SRS recommendations D01 and D02. These
 and other design decisions are recorded in [docs/decisions.md](docs/decisions.md).
 
+Admins: see the [Admin guide](docs/admin-guide.md) (UD02) for people, teams, projects and skills,
+corrections, reports and exports, and the audit log.
+
 ## Tech stack
 
 Fixed by constraint C01: **MongoDB, Express, React, Node.js** (MERN), in TypeScript.
