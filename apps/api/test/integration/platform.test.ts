@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
@@ -133,6 +134,61 @@ describe('serving the web app', () => {
     expect(page.text).toContain('MATZ Daily Log test page');
     expect(missingApi.status).toBe(404);
     expect(missingApi.body.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('compressed web app files (NFR02)', () => {
+  const ORIGINAL = readFileSync(path.join(WEB_DIST_FIXTURE, 'assets/app-test.js'), 'utf8');
+
+  /** The body as bytes. Supertest decodes br and gzip itself, failing if they are not valid. */
+  const raw = (
+    response: request.Response,
+    callback: (error: Error | null, body: Buffer) => void,
+  ) => {
+    const chunks: Buffer[] = [];
+    response.on('data', (chunk: Buffer) => chunks.push(chunk));
+    response.on('end', () => callback(null, Buffer.concat(chunks)));
+  };
+  const fetchAsset = (assetPath: string, acceptEncoding?: string) => {
+    const app = buildTestApp({ WEB_DIST_DIR: WEB_DIST_FIXTURE }).app;
+    const call = request(app).get(assetPath).buffer(true).parse(raw);
+    return acceptEncoding === undefined ? call : call.set('Accept-Encoding', acceptEncoding);
+  };
+
+  it('sends the Brotli copy to browsers that accept it, cached for good', async () => {
+    const response = await fetchAsset('/assets/app-test.js', 'gzip, deflate, br');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-encoding']).toBe('br');
+    expect(response.headers['content-type']).toMatch(/javascript/);
+    expect(response.headers.vary).toMatch(/Accept-Encoding/);
+    expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect((response.body as Buffer).toString('utf8')).toBe(ORIGINAL);
+  });
+
+  it('falls back to gzip, then to the plain file', async () => {
+    const gzip = await fetchAsset('/assets/app-test.js', 'gzip');
+    const plain = await fetchAsset('/assets/app-test.js', 'identity');
+
+    expect(gzip.headers['content-encoding']).toBe('gzip');
+    expect((gzip.body as Buffer).toString('utf8')).toBe(ORIGINAL);
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    expect((plain.body as Buffer).toString('utf8')).toBe(ORIGINAL);
+  });
+
+  it('serves a file without compressed copies as it is', async () => {
+    const response = await fetchAsset('/assets/plain-test.css', 'br');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-encoding']).toBeUndefined();
+    expect((response.body as Buffer).toString('utf8')).toContain('margin: 0;');
+  });
+
+  it('only ever serves compressed copies of files that are in the build', async () => {
+    const response = await fetchAsset('/assets/..%2F..%2F..%2Fpackage.json', 'br');
+
+    expect(response.headers['content-encoding']).toBeUndefined();
+    expect((response.body as Buffer).toString('utf8')).not.toContain('"name"');
   });
 });
 
