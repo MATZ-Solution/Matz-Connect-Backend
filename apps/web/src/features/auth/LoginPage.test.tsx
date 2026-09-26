@@ -103,4 +103,14 @@ describe('Login screen (EMP01)', () => {
     renderAppAt('/admin/employees');
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
+
+  it('offers "Forgot password?", which opens the reset request (EMP02)', async () => {
+    renderAppAt('/login');
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Forgot your password?' }),
+    ).toBeInTheDocument();
+  });
 });

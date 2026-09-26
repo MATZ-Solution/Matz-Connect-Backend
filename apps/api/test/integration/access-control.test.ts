@@ -44,6 +44,19 @@ describe('route access policy', () => {
     expect(publicRoutes.map(label).sort()).toEqual([...PUBLIC_ROUTES].sort());
   });
 
+  it('offers no way to change or delete audit records (ADM13, NFR11)', async () => {
+    const auditRoutes = t.container.routes.filter((route) => route.path.startsWith('/audit-log'));
+    expect(auditRoutes.map(label)).toEqual(['GET /audit-log']);
+
+    const { headers } = await signInAs(t, 'admin');
+    for (const method of ['put', 'patch', 'delete'] as const) {
+      const response = await request(t.app)
+        [method](`${API_BASE_PATH}/audit-log/${SOME_ID}`)
+        .set(headers);
+      expect(response.status, method).toBe(404);
+    }
+  });
+
   it('refuses a signed-out caller on every non-public route', async () => {
     for (const route of t.container.routes.filter(isProtected)) {
       const response = await call(route);

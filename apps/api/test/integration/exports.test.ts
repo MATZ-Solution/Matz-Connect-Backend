@@ -1,4 +1,4 @@
-import { addDays } from '@matz/shared';
+import { EXPORT_FORMATS, REPORT_KINDS, addDays } from '@matz/shared';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -116,6 +116,25 @@ describe('Excel export (D19)', () => {
     expect(sheet.getCell('A1').value).toBe('Employee');
     expect(sheet.getCell('A2').value).toBe(`'${FORMULA}`);
     expect(sheet.getCell('B2').value).toBe(2.25);
+  });
+});
+
+describe('every report view can be exported (TL05, ADM03)', () => {
+  const views = REPORT_KINDS.flatMap((kind) =>
+    EXPORT_FORMATS.map((format) => [kind, format] as const),
+  );
+
+  it.each(views)('exports the %s view as %s', async (kind, format) => {
+    const ali = await createEmployee({ name: 'Ali Raza' });
+    await createEntry(ali, { date: '2026-09-22' });
+
+    const response = await download(kind, { format });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-disposition']).toBe(
+      `attachment; filename="matz-${kind}-2026-09-01-to-2026-09-30.${format}"`,
+    );
+    expect((response.body as Buffer).length).toBeGreaterThan(0);
   });
 });
 

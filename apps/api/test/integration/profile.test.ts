@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { EmployeeModel } from '../../src/modules/employees/employee.model.js';
 import { DEFAULT_PASSWORD, createEmployee } from '../support/factories.js';
 import { api, bearer, signIn } from '../support/http.js';
 import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
@@ -79,6 +80,20 @@ describe('changing my password (EMP04)', () => {
     const me = (token: string) => request(t.app).get(api('/auth/me')).set(bearer(token));
     expect((await me(thisDevice.accessToken)).status).toBe(200);
     expect((await me(otherDevice.accessToken)).status).toBe(401);
+  });
+
+  it('stores the new password only as a bcrypt hash, never as text (EMP04, NFR06)', async () => {
+    const employee = await createEmployee();
+    const session = await signIn(t, employee.email);
+
+    await changePassword(session.accessToken, {
+      currentPassword: DEFAULT_PASSWORD,
+      newPassword: 'a-brand-new-password',
+    });
+
+    const stored = await EmployeeModel.findById(employee._id).select('+passwordHash').lean();
+    expect(stored?.passwordHash).toMatch(/^\$2[aby]\$\d{2}\$.{53}$/);
+    expect(stored?.passwordHash).not.toContain('a-brand-new-password');
   });
 
   it('locks further attempts after repeated wrong current passwords (D08)', async () => {
