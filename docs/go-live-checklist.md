@@ -35,16 +35,16 @@ owner.
 
 ## Verification rules (Section 19)
 
-| ID   | Rule                                                       | Status  | Evidence or next step                                                                                |
-| ---- | ---------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| VA01 | Each story's acceptance criteria pass on staging           | Staging | Walk through the Appendix B.2 stories on staging.                                                    |
-| VA02 | Each NFR verified by its method                            | —       | The table above.                                                                                     |
-| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests (174), including the access matrix.                                            |
-| VA04 | E2E: sign in, log an entry on a phone, view a dashboard    | Done    | Playwright suite in `e2e/`, run by CI.                                                               |
-| VA05 | Tests on every PR; merge only when they pass               | Done    | CI on every PR. Branch protection makes it enforced (below).                                         |
-| VA06 | Each phase's stories carried out on staging by all roles   | Owner   | One Employee, one Team Lead and one Admin run the Appendix B.2 stories; the project owner signs off. |
-| VA07 | Before go-live: restore drill, security scan, load test    | Staging | The three checks below.                                                                              |
-| VA08 | Definition of done: reviewed PR, tests, staging, docs      | Done    | Pull requests with CI; Admin guide (UD02) and README (UD03) up to date.                              |
+| ID   | Rule                                                       | Status  | Evidence or next step                                                                                                                                           |
+| ---- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VA01 | Each story's acceptance criteria pass on staging           | Staging | Walk through the Appendix B.2 stories on staging. Each criterion and its automated test are listed in [acceptance-traceability.md](acceptance-traceability.md). |
+| VA02 | Each NFR verified by its method                            | —       | The table above.                                                                                                                                                |
+| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests (174), including the access matrix.                                                                                                       |
+| VA04 | E2E: sign in, log an entry on a phone, view a dashboard    | Done    | Playwright suite in `e2e/`, run by CI.                                                                                                                          |
+| VA05 | Tests on every PR; merge only when they pass               | Done    | CI on every PR. Branch protection makes it enforced (below).                                                                                                    |
+| VA06 | Each phase's stories carried out on staging by all roles   | Owner   | One Employee, one Team Lead and one Admin run the Appendix B.2 stories; the project owner signs off.                                                            |
+| VA07 | Before go-live: restore drill, security scan, load test    | Staging | The three checks below.                                                                                                                                         |
+| VA08 | Definition of done: reviewed PR, tests, staging, docs      | Done    | Pull requests with CI; Admin guide (UD02) and README (UD03) up to date.                                                                                         |
 
 ## Go-live steps
 

@@ -1,0 +1,66 @@
+import { todayIn, type LogEntryDto } from '@matz/shared';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page, respond, stubApi, TEST_TIMEZONE } from '../../test/api-stub';
+import { MERN, entryFixture } from '../../test/fixtures';
+import { renderAppAt } from '../../test/render';
+
+const today = todayIn(TEST_TIMEZONE);
+const todaysEntries: LogEntryDto[] = [
+  { ...entryFixture, id: '64b7f0c2a1b2c3d4e5f60a01', date: today, minutes: 90, hours: 1.5 },
+  {
+    ...entryFixture,
+    id: '64b7f0c2a1b2c3d4e5f60a02',
+    date: today,
+    entryType: 'meeting',
+    project: null,
+    description: 'Stand-up',
+    startTime: '11:00',
+    endTime: '12:15',
+    minutes: 75,
+    hours: 1.25,
+  },
+];
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function stubToday() {
+  return stubApi({ role: 'employee', name: 'Ayesha Khan', team: MERN }, (request) => {
+    if (request.path === '/me/entries') return respond(200, page(todaysEntries));
+    if (request.path === '/me/entry-options') {
+      return respond(200, { data: { projects: [], skills: [] } });
+    }
+    return undefined;
+  });
+}
+
+describe('Home / Today (EMP05)', () => {
+  it("lists today's entries, in the company timezone, with a running total of their hours", async () => {
+    const requests = stubToday();
+
+    renderAppAt('/');
+
+    const list = await screen.findByRole('list', { name: "Today's entries" });
+    expect(within(list).getByText('09:00–10:30')).toBeInTheDocument();
+    expect(within(list).getByText('11:00–12:15')).toBeInTheDocument();
+    expect(screen.getByText('2.75 hours')).toBeInTheDocument();
+    const todayRequest = requests.find((request) => request.path === '/me/entries');
+    expect(todayRequest?.query.get('from')).toBe(today);
+    expect(todayRequest?.query.get('to')).toBe(today);
+  });
+
+  it('opens New Log Entry from the "New entry" button', async () => {
+    stubToday();
+    renderAppAt('/');
+
+    const main = await screen.findByRole('main');
+    await userEvent.click(await within(main).findByRole('link', { name: 'New entry' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'New log entry' }),
+    ).toBeInTheDocument();
+  });
+});

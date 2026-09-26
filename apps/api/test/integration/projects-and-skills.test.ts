@@ -52,6 +52,22 @@ describe('Manage Projects (ADM10)', () => {
     expect(response.body.errors).toEqual([{ field: 'teamId', message: 'Choose an active team' }]);
   });
 
+  it("edits a project's name and moves it to another team", async () => {
+    const project = await createProject(await createTeam(), { name: 'Old name' });
+    const research = await createTeam({ name: 'Research' });
+
+    const response = await request(t.app)
+      .patch(api(`/projects/${project.id}`))
+      .set(admin.headers)
+      .send({ name: 'Daily Log v2', teamId: research.id });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      name: 'Daily Log v2',
+      team: { id: research.id, name: 'Research' },
+    });
+  });
+
   it('changes a project status, keeping the project (soft delete, Section 6)', async () => {
     const project = await createProject(await createTeam());
 
@@ -100,6 +116,18 @@ describe('Manage Skills (ADM11)', () => {
     await createSkill({ name: 'Prompt Engineering' });
     const response = await addSkill({ name: 'prompt engineering', category: 'AI / ML' });
     expect(response.status).toBe(409);
+  });
+
+  it("edits a skill's name and category", async () => {
+    const skill = await createSkill({ name: 'React', category: 'Frontend' });
+
+    const response = await request(t.app)
+      .patch(api(`/skills/${skill.id}`))
+      .set(admin.headers)
+      .send({ name: 'React 19', category: 'MERN / Dev' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ name: 'React 19', category: 'MERN / Dev' });
   });
 
   it('deactivates and reactivates a skill (D14)', async () => {
