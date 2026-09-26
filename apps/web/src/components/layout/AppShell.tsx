@@ -1,3 +1,4 @@
+import AddRounded from '@mui/icons-material/AddRounded';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
@@ -8,6 +9,7 @@ import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
+import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -22,7 +24,7 @@ import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 import { ROLE_LABELS } from '@matz/shared';
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate, useNavigation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
 import { useAuth, useCurrentUser } from '../../core/auth/AuthProvider';
 import { COMPANY_NAME } from '../../core/branding';
@@ -31,6 +33,7 @@ import { BrandMark } from './BrandMark';
 
 const SIDEBAR_WIDTH = 240;
 const MAIN_CONTENT_ID = 'main-content';
+const NEW_ENTRY_PATH = '/entries/new';
 
 const COLOR_MODES = [
   { mode: 'light', label: 'Light theme', icon: <LightModeOutlined fontSize="small" /> },
@@ -168,6 +171,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isNavigating = useNavigation().state !== 'idle';
+  const user = useCurrentUser();
+  const { pathname } = useLocation();
+  // Logging time is what the app is used for most, so phones keep a button for it in reach.
+  const showNewEntryButton =
+    pathname !== NEW_ENTRY_PATH &&
+    visibleNavigation(user.permissions).some((section) =>
+      section.items.some((item) => item.path === NEW_ENTRY_PATH),
+    );
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
@@ -247,7 +258,8 @@ export function AppShell() {
           minWidth: 0,
           px: { xs: 2, sm: 3, lg: 4 },
           pt: { xs: 10, md: 4 },
-          pb: 6,
+          // Room below the content for the phone's New entry button.
+          pb: { xs: showNewEntryButton ? 12 : 6, md: 6 },
           outline: 'none',
         }}
       >
@@ -255,6 +267,25 @@ export function AppShell() {
           <Outlet />
         </Box>
       </Box>
+
+      {showNewEntryButton && (
+        <Fab
+          variant="extended"
+          color="primary"
+          component={NavLink}
+          to={NEW_ENTRY_PATH}
+          sx={{
+            display: { md: 'none' },
+            position: 'fixed',
+            right: 16,
+            bottom: 'calc(16px + env(safe-area-inset-bottom))',
+            gap: 1,
+          }}
+        >
+          <AddRounded />
+          New entry
+        </Fab>
+      )}
     </Box>
   );
 }

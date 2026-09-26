@@ -74,3 +74,13 @@ export function formatTimeRange(startTime: string, endTime: string): string {
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }
+
+/** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening", in the timezone. */
+export function greeting(timeZone: string, now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now),
+  );
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}

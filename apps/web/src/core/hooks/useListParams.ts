@@ -70,5 +70,7 @@ export function useListParams<const TFilter extends string>(
     setSort: (value: string) => update({ sort: value }),
     setSearch: (value: string) => update({ q: value }),
     setFilter: (key: TFilter, value: string) => update({ [key]: value }),
+    /** Removes every filter at once, in one URL change. */
+    clearFilters: () => update(Object.fromEntries(filterKeys.map((key) => [key, undefined]))),
   };
 }

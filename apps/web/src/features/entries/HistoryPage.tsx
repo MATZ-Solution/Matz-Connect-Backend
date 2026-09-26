@@ -1,4 +1,6 @@
+import FilterAltOffOutlined from '@mui/icons-material/FilterAltOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import type { EntityRef } from '@matz/shared';
@@ -59,6 +61,11 @@ export function HistoryPage() {
             options={toOptions(filters.data?.skills)}
             onChange={(value) => list.setFilter('skillId', value)}
           />
+          {isFiltered && (
+            <Button startIcon={<FilterAltOffOutlined />} onClick={list.clearFilters}>
+              Clear filters
+            </Button>
+          )}
         </ListToolbar>
         <EntryTable
           caption="My entries"

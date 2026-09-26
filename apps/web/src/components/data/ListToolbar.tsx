@@ -125,7 +125,14 @@ export function ListToolbar({ children }: { children: ReactNode }) {
   return (
     <Stack
       direction="row"
-      sx={{ flexWrap: 'wrap', gap: 2, p: 2, borderBottom: 1, borderColor: 'divider' }}
+      sx={{
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 2,
+        p: 2,
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
     >
       {children}
     </Stack>

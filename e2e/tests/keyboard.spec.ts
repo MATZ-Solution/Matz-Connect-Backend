@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
-import { chooseWithKeyboard, nextKey, tabTo } from '../support/keyboard.js';
+import { chooseRadioWithKeyboard, nextKey, tabTo } from '../support/keyboard.js';
 import { hourFor, twoDigits } from '../support/time-slots.js';
 
 test('signs in and logs an entry with the keyboard alone (NFR14)', async ({
@@ -26,8 +26,9 @@ test('signs in and logs an entry with the keyboard alone (NFR14)', async ({
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'New log entry' })).toBeVisible();
 
-  await tabTo(page, page.getByRole('combobox', { name: /^Entry type/ }), next);
-  await chooseWithKeyboard(page, 'Admin/Documentation');
+  // Tab stops on the first entry type; the arrow keys move to the others.
+  await tabTo(page, page.getByRole('radio', { name: 'Project Work', exact: true }), next);
+  await chooseRadioWithKeyboard(page, 'Admin/Documentation');
   await tabTo(page, page.getByLabel('Description'), next);
   await page.keyboard.type(`Wrote the Admin guide (${testInfo.project.name})`);
   await tabTo(page, page.getByLabel('Start time'), next);
@@ -35,8 +36,8 @@ test('signs in and logs an entry with the keyboard alone (NFR14)', async ({
   await tabTo(page, page.getByLabel('End time'), next);
   await typeTime(page, browserName, hour, '30');
   await expect(page.getByText('0.50 hours')).toBeVisible();
-  await tabTo(page, page.getByRole('combobox', { name: /^Status/ }), next);
-  await chooseWithKeyboard(page, 'Completed');
+  await tabTo(page, page.getByRole('radio', { name: 'Completed', exact: true }), next);
+  await chooseRadioWithKeyboard(page, 'Completed');
   await tabTo(page, page.getByRole('button', { name: 'Save entry' }), next);
   await page.keyboard.press('Enter');
 

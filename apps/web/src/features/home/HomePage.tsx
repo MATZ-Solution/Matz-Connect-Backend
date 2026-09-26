@@ -1,6 +1,7 @@
 import AddRounded from '@mui/icons-material/AddRounded';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import EditCalendarOutlined from '@mui/icons-material/EditCalendarOutlined';
+import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -9,17 +10,20 @@ import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { PAGINATION, minutesToHours, todayIn } from '@matz/shared';
+import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
-import { firstName, formatHours, formatLongDate } from '../../core/format/format';
+import { firstName, formatHours, formatLongDate, greeting } from '../../core/format/format';
 import { useAppSettings } from '../../core/settings/useAppSettings';
 import { OWN_ENTRIES, useEntries } from '../entries/entries.api';
+import { latestEndTime } from '../entries/entry-times';
 import { EntryList } from '../entries/EntryList';
 import { useEntryEditing } from '../entries/useEntryEditing';
+import { DayTimeline } from './DayTimeline';
 
 const newEntryButton = (label: string) => (
   <Button variant="contained" startIcon={<AddRounded />} component={RouterLink} to="/entries/new">
@@ -27,9 +31,36 @@ const newEntryButton = (label: string) => (
   </Button>
 );
 
+/** One figure at the top of Today. */
+function SummaryTile({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
+  return (
+    <Box
+      sx={{
+        gridColumn: wide ? { xs: '1 / -1', sm: 'auto' } : undefined,
+        p: 1.5,
+        borderRadius: 1,
+        bgcolor: 'action.hover',
+        minWidth: 0,
+      }}
+    >
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {label}
+      </Typography>
+      <Typography
+        variant="h2"
+        component="p"
+        sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, fontVariantNumeric: 'tabular-nums' }}
+      >
+        {value}
+      </Typography>
+    </Box>
+  );
+}
+
 /**
  * Home / Today (EMP05): where every role lands after signing in. Shows today's date and entries
- * in the company timezone (D05), with a running total of hours.
+ * in the company timezone (D05), with a running total of hours, a timeline of the day, and a
+ * shortcut to log the next entry from where the last one ended.
  */
 export function HomePage() {
   const user = useCurrentUser();
@@ -44,6 +75,8 @@ export function HomePage() {
   const editing = useEntryEditing(timeZone);
   const todays = entries.data?.data ?? [];
   const totalHours = minutesToHours(todays.reduce((total, entry) => total + entry.minutes, 0));
+  const nextStart = latestEndTime(todays);
+  const loaded = entries.data !== undefined;
   const shortcuts = visibleNavigation(user.permissions).flatMap((section) =>
     section.title ? section.items : [],
   );
@@ -52,55 +85,73 @@ export function HomePage() {
     <>
       <PageHeader
         title="Today"
-        description={timeZone ? formatLongDate(new Date(), timeZone) : undefined}
+        description={
+          timeZone
+            ? `${greeting(timeZone)}, ${firstName(user.name)} · ${formatLongDate(new Date(), timeZone)}`
+            : undefined
+        }
         action={newEntryButton('New entry')}
       />
 
       <Paper variant="outlined">
-        <Box
-          sx={{
-            p: 2.5,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 3,
-            borderBottom: 1,
-            borderColor: 'divider',
-          }}
-        >
-          <Box>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Logged today
-            </Typography>
-            <Typography variant="h2" component="p">
-              {entries.data ? `${formatHours(totalHours)} hours` : <Skeleton width={120} />}
-            </Typography>
+        <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gap: 2.5 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 1.5,
+              gridTemplateColumns: {
+                xs: 'repeat(2, minmax(0, 1fr))',
+                sm: 'repeat(3, minmax(0, 1fr))',
+              },
+            }}
+          >
+            <SummaryTile
+              wide
+              label="Logged today"
+              value={loaded ? `${formatHours(totalHours)} hours` : <Skeleton width={120} />}
+            />
+            <SummaryTile label="Entries" value={loaded ? todays.length : <Skeleton width={40} />} />
+            <SummaryTile
+              label="Next entry starts"
+              value={loaded ? (nextStart ?? '—') : <Skeleton width={60} />}
+            />
           </Box>
-          <Box>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              Entries
-            </Typography>
-            <Typography variant="h2" component="p">
-              {entries.data ? todays.length : <Skeleton width={40} />}
-            </Typography>
-          </Box>
+          {todays.length > 0 && <DayTimeline entries={todays} />}
         </Box>
 
-        {entries.error && !entries.data ? (
-          <ErrorState error={entries.error} onRetry={() => void entries.refetch()} />
-        ) : !entries.data ? (
-          <Box role="status" aria-label="Loading" sx={{ p: 2 }}>
-            <Skeleton height={56} />
-            <Skeleton height={56} />
-          </Box>
-        ) : todays.length === 0 ? (
-          <EmptyState
-            icon={<EditCalendarOutlined />}
-            title={`Nothing logged yet today, ${firstName(user.name)}.`}
-            action={newEntryButton('Log your first entry')}
-          />
-        ) : (
-          <EntryList entries={todays} actionsFor={editing.actionsFor} />
-        )}
+        <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+          {entries.error && !entries.data ? (
+            <ErrorState error={entries.error} onRetry={() => void entries.refetch()} />
+          ) : !loaded ? (
+            <Box role="status" aria-label="Loading" sx={{ p: 2 }}>
+              <Skeleton height={56} />
+              <Skeleton height={56} />
+            </Box>
+          ) : todays.length === 0 ? (
+            <EmptyState
+              icon={<EditCalendarOutlined />}
+              title={`Nothing logged yet today, ${firstName(user.name)}.`}
+              action={newEntryButton('Log your first entry')}
+            />
+          ) : (
+            <>
+              <EntryList entries={todays} actionsFor={editing.actionsFor} />
+              {nextStart && (
+                <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<PlayArrowRounded />}
+                    component={RouterLink}
+                    to="/entries/new"
+                  >
+                    Log the next entry from {nextStart}
+                  </Button>
+                </Box>
+              )}
+            </>
+          )}
+        </Box>
       </Paper>
       {editing.dialogs}
 
