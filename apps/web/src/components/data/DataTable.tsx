@@ -87,7 +87,9 @@ export function DataTable<T>({
       {isFetching && !isLoading && (
         <LinearProgress sx={{ position: 'absolute', top: 0, left: 0, right: 0 }} aria-hidden />
       )}
-      <TableContainer>
+      {/* A wide table scrolls inside its card on phones. Positioned, so that the screen-reader-only
+          header text (absolutely placed) is clipped here too instead of widening the page. */}
+      <TableContainer sx={{ position: 'relative' }}>
         <Table aria-label={caption} size="medium">
           <TableHead>
             <TableRow>
@@ -177,14 +179,16 @@ export function DataTable<T>({
   );
 }
 
+// Text for screen readers only. Sizes are strings on purpose: in `sx`, a number from 0 to 1 means a
+// percentage, so `width: 1` would be 100% wide and push the page sideways on phones (NFR15).
 const visuallyHidden = {
   border: 0,
   clip: 'rect(0 0 0 0)',
-  height: 1,
-  margin: -1,
+  height: '1px',
+  margin: '-1px',
   overflow: 'hidden',
   padding: 0,
   position: 'absolute',
   whiteSpace: 'nowrap',
-  width: 1,
+  width: '1px',
 } as const;

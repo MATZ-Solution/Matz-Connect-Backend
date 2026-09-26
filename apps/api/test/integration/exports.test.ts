@@ -1,6 +1,8 @@
+import { addDays } from '@matz/shared';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LogEntryModel } from '../../src/modules/entries/log-entry.model.js';
 import { createEmployee, createEntry, createTeam } from '../support/factories.js';
 import { api, bearer, signIn, type SignedInEmployee } from '../support/http.js';
 import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
@@ -141,5 +143,70 @@ describe('export scope (D19: only data the user may see)', () => {
     const response = await download('employee-hours', { format: 'csv', teamId: other.id }, lead);
 
     expect(response.status).toBe(403);
+  });
+});
+
+describe('large exports (NFR03: five years of entries)', () => {
+  const ENTRIES = 2_500;
+  const PER_DAY = 10;
+
+  async function seedManyEntries() {
+    const team = await createTeam({ name: 'MERN' });
+    const ali = await createEmployee({ name: 'Ali Raza', team });
+    await LogEntryModel.insertMany(
+      Array.from({ length: ENTRIES }, (_, index) => {
+        const slot = index % PER_DAY;
+        const start = 8 * 60 + slot * 30;
+        const time = (minutes: number) =>
+          `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+        return {
+          employeeId: ali._id,
+          teamId: team._id,
+          date: addDays('2026-01-01', Math.floor(index / PER_DAY)),
+          entryType: 'meeting',
+          description: `Entry ${index}`,
+          startTime: time(start),
+          endTime: time(start + 30),
+          minutes: 30,
+          status: 'completed',
+          notes: null,
+        };
+      }),
+    );
+  }
+
+  it('streams every raw entry to CSV, in date and time order', async () => {
+    await seedManyEntries();
+
+    const response = await download('entries', {
+      format: 'csv',
+      from: '2026-01-01',
+      to: '2026-12-31',
+    });
+
+    const lines = (response.body as Buffer)
+      .toString('utf8')
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
+    expect(lines).toHaveLength(ENTRIES + 1);
+    expect(lines[1]).toBe('2026-01-01,Ali Raza,MERN,Meeting,,,Entry 0,08:00,08:30,0.50,Completed,');
+    expect(lines.at(-1)).toContain(`Entry ${ENTRIES - 1}`);
+  });
+
+  it('streams every raw entry to Excel', async () => {
+    await seedManyEntries();
+
+    const response = await download('entries', {
+      format: 'xlsx',
+      from: '2026-01-01',
+      to: '2026-12-31',
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(new Uint8Array(response.body as Buffer).buffer);
+    const sheet = workbook.worksheets[0]!;
+    expect(sheet.rowCount).toBe(ENTRIES + 1);
+    expect(sheet.getCell('J2').value).toBe(0.5);
   });
 });

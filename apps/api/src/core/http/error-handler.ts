@@ -57,6 +57,13 @@ export function createErrorHandler(): ErrorRequestHandler {
     const appError = toAppError(error, referenceId);
     logFailure(req, error, appError);
 
+    // A streamed download that fails part-way has already sent its headers and some bytes. A
+    // second response is impossible, so end the connection: the client sees the download fail.
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+
     res
       .status(appError.status)
       .set(appError.headers ?? {})

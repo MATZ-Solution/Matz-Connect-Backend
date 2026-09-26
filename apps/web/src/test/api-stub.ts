@@ -29,15 +29,16 @@ export interface StubRequest {
 export type StubHandler = (request: StubRequest) => Response | undefined;
 
 /**
- * Replaces fetch with a fake API: a signed-in user of the given role, the app settings, then
- * `handler` for everything else (404 when it returns nothing). Returns the requests it saw.
+ * Replaces fetch with a fake API: a signed-in user of the given role (or nobody, for `null`), the
+ * app settings, then `handler` for everything else (404 when it returns nothing). Returns the
+ * requests it saw.
  */
 export function stubApi(
-  user: { role: Role; name?: string; team?: EntityRef | null },
+  user: { role: Role; name?: string; team?: EntityRef | null } | null,
   handler: StubHandler = () => undefined,
 ): StubRequest[] {
   const requests: StubRequest[] = [];
-  const session = {
+  const session = user && {
     data: {
       accessToken: 'token',
       expiresIn: 900,
@@ -66,7 +67,13 @@ export function stubApi(
         query: url.searchParams,
         body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
       };
-      if (request.path === '/auth/refresh') return Promise.resolve(respond(200, session));
+      if (request.path === '/auth/refresh') {
+        return Promise.resolve(
+          session
+            ? respond(200, session)
+            : respond(401, { status: 401, code: 'UNAUTHENTICATED', detail: 'Please sign in.' }),
+        );
+      }
       if (request.path === '/settings') {
         return Promise.resolve(respond(200, { data: { companyTimezone: TEST_TIMEZONE } }));
       }

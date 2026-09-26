@@ -1,0 +1,4 @@
+/* Test fixture: an asset without pre-compressed copies, served as it is. */
+body {
+  margin: 0;
+}

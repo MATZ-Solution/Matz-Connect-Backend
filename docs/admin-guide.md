@@ -1,0 +1,239 @@
+# MATZ Daily Log — Admin guide
+
+This guide is for Admins. It covers the Admin area: people, teams, projects and skills, account
+access, correcting entries, reports and exports, and the audit log. Employees and Team Leads need
+no guide; the app explains itself as they use it.
+
+You log your own time like everyone else, from **Today**, **New entry** and **My history**.
+
+## Contents
+
+- [Employees](#employees)
+- [Teams](#teams)
+- [Projects](#projects)
+- [Skills](#skills)
+- [Correcting or removing an entry](#correcting-or-removing-an-entry)
+- [Dashboards](#dashboards)
+- [Reports and exports](#reports-and-exports)
+- [The Team area](#the-team-area)
+- [Audit log](#audit-log)
+- [When something goes wrong](#when-something-goes-wrong)
+
+## Employees
+
+**Admin → Employees** lists everyone with their email, team, role and status. Search by name or
+email, or filter by team, role or status.
+
+### Add someone
+
+1. Select **Add employee**.
+2. Enter their full name and work email. The email is their username and must be unique.
+3. Choose a role:
+   - **Employee** logs their own time.
+   - **Team Lead** also sees their team's dashboard and members.
+   - **Admin** can do everything in this guide.
+4. Choose their team. Every Employee and Team Lead needs one; for an Admin it is optional.
+5. Choose **Onboarding** or **Active**. Both use the app in the same way; the status only
+   describes where they are in joining.
+6. Select **Add and invite**.
+
+They receive an email with a link to set their own password. The link works once and expires
+after 72 hours. You never see or set anyone's password.
+
+If the email could not be sent, you are told so. Use **Resend invitation** from the row's menu (⋮).
+An "Invitation pending" label shows who has not set a password yet.
+
+### Change someone's details, team or role
+
+Select **Edit** from the row's menu. Changes apply on the person's next action; they do not need to
+sign out.
+
+- **Changing team** does not move their past entries. Hours already logged stay with the team
+  they were logged in, so each team's history stays accurate.
+- **Making someone a Team Lead** is a role change. A team can have any number of Team Leads.
+- Role and team changes are recorded in the audit log.
+
+### Reset a forgotten password
+
+Select **Send password reset link**. The employee receives a link that works once and expires
+after 1 hour. The reset is recorded in the audit log.
+
+People can also reset their own password with **Forgot password?** on the sign-in page.
+
+### Someone who leaves
+
+Select **Deactivate**, then confirm. They are signed out at once and cannot sign in again. All the
+time they logged stays in reports, and they no longer appear in dropdowns.
+
+**Reactivate** gives them access again. Both changes are recorded in the audit log.
+
+Two safety rules apply:
+
+- You cannot deactivate your own account.
+- The last active Admin cannot be deactivated or changed to another role, so the app always has
+  an Admin.
+
+### See someone's entries
+
+Select a person's name, or **View entries** from the row's menu, to open their full history,
+whatever their team. From there you can correct entries (see
+[Correcting or removing an entry](#correcting-or-removing-an-entry)).
+
+## Teams
+
+**Admin → Teams** lists each team with its number of members.
+
+- **Add team** creates one. It can be chosen for employees and projects straight away.
+- **Rename** changes the name everywhere, including past reports.
+- **Deactivate** hides a team from new choices. Its history stays in reports.
+
+A team that still has active members cannot be deactivated. Move them to another team first.
+
+## Projects
+
+**Admin → Projects** lists each project with its team and status. New projects can be chosen on
+**New entry** straight away.
+
+| Status    | Accepts new time? |
+| --------- | ----------------- |
+| Active    | Yes               |
+| Starting  | Yes               |
+| Reviving  | Yes               |
+| Dormant   | No                |
+| Completed | No                |
+
+Setting a project to **Dormant** or **Completed** asks you to confirm. Time already logged against it
+stays in reports, and you can set it back to Active at any time.
+
+Employees can log time against any open project, not only their own team's. Their own team's
+projects are listed first. Help given to other teams therefore counts on the right project.
+
+## Skills
+
+**Admin → Skills** lists the skills people log learning time against, grouped by category, for
+example "AI / ML" or "MERN / Dev". Keep one spelling per category, so reports group skills
+correctly.
+
+**Deactivate** hides a skill from new learning entries. Time already logged against it stays in
+reports.
+
+### How a completed skill is counted
+
+A skill counts as completed for an employee at their **first** learning entry for it marked
+**Completed**. "Average hours per completed skill" adds up everything they logged on that skill
+until then. The New entry form explains this under the Status field.
+
+## Correcting or removing an entry
+
+Employees can change their own entries only on the day they logged them. After that, only an
+Admin can correct them.
+
+1. Open the person's history: **Admin → Employees**, then select their name.
+2. Open the entry's menu (⋮) and choose **Edit** or **Delete**.
+3. **Edit** opens the same form the employee uses:
+   - You may use any past date.
+   - Hours are recalculated from the start and end times.
+   - The usual checks still apply: no future dates, no end time before the start, no overlapping
+     entries.
+4. **Delete** asks you to confirm first.
+
+Every correction and deletion is recorded in the audit log with the values before and after. The
+entry's owner is not notified, so tell them when you change their records.
+
+## Dashboards
+
+Every dashboard starts with four figures for **this week** (Monday to Sunday) and **this month**:
+
+- worked hours this week;
+- worked hours this month;
+- active projects (Active, Starting or Reviving);
+- entries this week.
+
+These four figures always cover this week and this month. The date filter changes the sections
+below them.
+
+- **Admin → Company dashboard** covers every team. You can narrow it to one team.
+- **Team → Team dashboard** covers one team. Choose the team at the top.
+
+Each dashboard shows:
+
+- **Hours per member:**
+  - Worked hours per person, split by type.
+  - **Leave/Off** is shown in its own column and not counted as worked. **Bench** counts as
+    worked.
+  - "Learning share" is the part of their worked hours spent learning.
+- **Hours per project:** hours and number of entries per project, including other teams'
+  projects that members helped on.
+- **Learning per member:** learning hours, sessions, completed skills and average hours per
+  completed skill.
+- **Skills** (Company dashboard and Reports): the same measures for each skill, showing which take
+  longest to learn.
+
+Every chart has a table under it with the same figures, which you can sort and page through.
+
+### Date filter
+
+The **Period** menu offers This month (the default), Last month, This week, Last week and This
+year. You can also type your own **From** and **To** dates.
+
+Figures follow the team an entry was logged in. Someone who changed team keeps their earlier hours
+in their old team's figures.
+
+## Reports and exports
+
+**Admin → Reports & export** shows the four summary reports for any date range, across every team.
+
+Every report view has an **Export** button, and so does each view on the dashboards. Each export
+offers two formats:
+
+- **CSV (.csv)**
+- **Excel (.xlsx)**
+
+The export contains exactly the view on screen, with the same dates and team.
+
+**Raw log entries** exports every entry in the period, one row per entry, for your own analysis.
+
+File names say what they contain and for which dates, for example
+`matz-employee-hours-2026-09-01-to-2026-09-30.xlsx`.
+
+Text that a spreadsheet could run as a formula is prefixed with an apostrophe (`'`). This is
+deliberate: it stops a name or description such as `=HYPERLINK(...)` from running when the file is
+opened.
+
+Team Leads can export their own team's views from the Team dashboard. Their exports never include
+other teams.
+
+## The Team area
+
+The Team area is what Team Leads see for their team. As an Admin you can open it for any team:
+choose the team at the top of the page.
+
+- **Team dashboard** is described under [Dashboards](#dashboards).
+- **Team members** lists the team with each person's status. Select a name to see their history,
+  read-only. To correct an entry, use **Admin → Employees** instead.
+
+## Audit log
+
+**Admin → Audit log** records every change an Admin makes that affects other people:
+
+- role and team changes;
+- deactivations and reactivations;
+- password reset links and re-sent invitations;
+- corrections and deletions of other people's entries.
+
+Each record shows when it happened, who made the change, what changed, and the values before and
+after. Filter by the kind of change and by date.
+
+Nobody can edit or delete audit records, including Admins. They are kept for the life of the
+system.
+
+## When something goes wrong
+
+- **"Something went wrong. Reference: …"** The error has been logged. Send the reference to the
+  developer, who can find the details from it.
+- **"You appear to be offline."** Nothing was sent. What you entered is still on screen, so try
+  again when you are back online.
+- **Someone is locked out.** After 5 wrong passwords in a row, sign-in is paused for 15 minutes.
+  They can wait, or reset their password with **Forgot password?**.
+- **Someone did not get their invitation or reset email.** Check the address in **Edit**, then use
+  **Resend invitation** or **Send password reset link**.

@@ -30,6 +30,13 @@ import { SkillModel } from '../skills/skill.model.js';
 import { TeamModel } from '../teams/team.model.js';
 
 const WORKED_TYPES = ENTRY_TYPES.filter(isWorkedTime);
+const RAW_EXPORT_BATCH_SIZE = 1000;
+
+type NameLookup = ReadonlyMap<string, string>;
+
+function toNameLookup(records: readonly { _id: Types.ObjectId; name: string }[]): NameLookup {
+  return new Map(records.map((record) => [record._id.toString(), record.name]));
+}
 /** Shown if a referenced record has gone, which the app's rules should never allow. */
 const UNKNOWN_NAME = 'Unknown';
 const byName = new Intl.Collator('en', { sensitivity: 'base' }).compare;
@@ -101,29 +108,41 @@ export class ReportsService {
     return { employeeHours, projectHours, ...learning };
   }
 
-  /** ADM03: every entry in the scope, for export. */
-  async rawEntries(scope: ReportScope): Promise<RawEntryRow[]> {
-    const entries = await LogEntryModel.find(entryMatch(scope))
-      .populate<{ employeeId: { name: string } | null }>('employeeId', 'name')
-      .populate<{ teamId: { name: string } | null }>('teamId', 'name')
-      .populate<{ projectId: { name: string } | null }>('projectId', 'name')
-      .populate<{ skillId: { name: string } | null }>('skillId', 'name')
+  /**
+   * ADM03: every entry in the scope, in date and time order, streamed from a cursor so an export
+   * of any size (NFR03: five years) runs in flat memory. Names come from lookup tables loaded
+   * once; the rosters are small next to the entries.
+   */
+  async *rawEntries(scope: ReportScope): AsyncGenerator<RawEntryRow> {
+    const [employees, teams, projects, skills] = await Promise.all([
+      EmployeeModel.find().select('name').lean(),
+      TeamModel.find().select('name').lean(),
+      ProjectModel.find().select('name').lean(),
+      SkillModel.find().select('name').lean(),
+    ]).then((lists) => lists.map(toNameLookup));
+    const nameOf = (lookup: NameLookup | undefined, id: Types.ObjectId | null) =>
+      (id && lookup?.get(id.toString())) ?? '';
+
+    const cursor = LogEntryModel.find(entryMatch(scope))
       .sort({ date: 1, startTime: 1, _id: 1 })
-      .lean();
-    return entries.map((entry) => ({
-      date: entry.date,
-      employee: entry.employeeId?.name ?? '',
-      team: entry.teamId?.name ?? '',
-      entryType: entry.entryType,
-      project: entry.projectId?.name ?? '',
-      skill: entry.skillId?.name ?? '',
-      description: entry.description,
-      startTime: entry.startTime,
-      endTime: entry.endTime,
-      hours: minutesToHours(entry.minutes),
-      status: entry.status,
-      notes: entry.notes ?? '',
-    }));
+      .lean()
+      .cursor({ batchSize: RAW_EXPORT_BATCH_SIZE });
+    for await (const entry of cursor) {
+      yield {
+        date: entry.date,
+        employee: nameOf(employees, entry.employeeId),
+        team: nameOf(teams, entry.teamId),
+        entryType: entry.entryType,
+        project: nameOf(projects, entry.projectId),
+        skill: nameOf(skills, entry.skillId),
+        description: entry.description,
+        startTime: entry.startTime,
+        endTime: entry.endTime,
+        hours: minutesToHours(entry.minutes),
+        status: entry.status,
+        notes: entry.notes ?? '',
+      };
+    }
   }
 
   /** TL01, ADM01: this week and month are fixed periods, whatever the range filter says. */

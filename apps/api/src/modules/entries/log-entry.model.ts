@@ -82,6 +82,10 @@ logEntrySchema.index(
   { partialFilterExpression: { skillId: { $type: 'objectId' } } },
 );
 
+// Company-wide date ranges: the Company Dashboard, reports and exports (NFR03), in date and time
+// order with a stable tie-break.
+logEntrySchema.index({ date: 1, startTime: 1, _id: 1 });
+
 // D02 learning efficiency: each employee's first Completed entry per skill, found in date order.
 logEntrySchema.index(
   { date: 1, startTime: 1 },

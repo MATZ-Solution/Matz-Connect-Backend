@@ -33,3 +33,7 @@ Thumbs.db
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Playwright output (VA04)
+e2e/test-results/
+e2e/playwright-report/

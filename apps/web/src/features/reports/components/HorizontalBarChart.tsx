@@ -13,6 +13,7 @@ import {
   type TooltipContentProps,
 } from 'recharts';
 import { useThemeVars } from '../../../app/useThemeVars';
+import { axisTicks } from '../chart-scale';
 
 export interface ChartSeries {
   key: string;
@@ -97,7 +98,9 @@ function ChartTooltip({
  * whole). Marks follow the dataviz specs: bars at most 24px thick with a 4px rounded end, a 2px
  * surface gap between stacked segments, hairline gridlines and a legend for two or more series.
  * The chart pictures the table that always sits beside it (UI08), so it shows at most `maxBars`
- * rows, the largest first.
+ * rows, the largest first. A single bar compares nothing, so a one-series chart needs at least two
+ * rows to appear; the table then carries the figure alone. A stacked bar still shows one row's
+ * split by type.
  */
 export function HorizontalBarChart({
   title,
@@ -117,12 +120,13 @@ export function HorizontalBarChart({
 }) {
   const vars = useThemeVars();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const plotted = data.filter((datum) => total(datum, series) > 0);
-  if (plotted.length === 0) return null;
-
   const stacked = series.length > 1;
+  const plotted = data.filter((datum) => total(datum, series) > 0);
+  if (plotted.length < (stacked ? 1 : 2)) return null;
+
   const bars = [...plotted].sort((a, b) => total(b, series) - total(a, series)).slice(0, maxBars);
   const height = bars.length * ROW_HEIGHT + AXIS_BAND;
+  const ticks = axisTicks(Math.max(...bars.map((datum) => total(datum, series))));
   const muted = vars.palette.text.secondary;
   const hairline = vars.palette.divider;
 
@@ -161,6 +165,9 @@ export function HorizontalBarChart({
             tick={{ fill: muted, fontSize: 12 }}
             tickLine={false}
             axisLine={false}
+            // Whole, round hours read cleanly; exact figures are in the table and the tooltip.
+            ticks={ticks}
+            domain={[0, ticks.at(-1) ?? 1]}
           />
           <YAxis
             type="category"

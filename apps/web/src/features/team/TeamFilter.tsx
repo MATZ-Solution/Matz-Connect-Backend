@@ -1,5 +1,6 @@
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
+import { SHOW_ALL_CHOICE } from '../../components/data/ListToolbar';
 import { useTeamOptions } from '../admin/teams/teams.api';
 
 /**
@@ -26,6 +27,7 @@ export function TeamFilter({
       onChange={(event) => onChange(event.target.value)}
       required={required}
       disabled={!teams.data}
+      slotProps={required ? undefined : SHOW_ALL_CHOICE}
       sx={{ minWidth: { xs: '100%', sm: 200 } }}
     >
       {!required && <MenuItem value="">All teams</MenuItem>}

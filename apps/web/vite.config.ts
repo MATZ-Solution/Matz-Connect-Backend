@@ -1,5 +1,50 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+const brotli = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
+
+/** Text files worth compressing; images and fonts are compressed already. */
+const COMPRESSIBLE = /\.(?:js|css|html|svg|json)$/;
+/** Below this size the saving is smaller than the cost of an extra file. */
+const MIN_COMPRESS_BYTES = 1024;
+
+/**
+ * NFR02: writes a Brotli (.br) and a gzip (.gz) copy beside each text file of the build, at the
+ * strongest settings, once. The API sends them to browsers that accept them, so a first visit
+ * transfers about a quarter of the bytes and the server spends no CPU compressing.
+ */
+function precompress(): Plugin {
+  return {
+    name: 'matz:precompress',
+    apply: 'build',
+    async writeBundle(options, bundle) {
+      const outDir = options.dir ?? 'dist';
+      const files = Object.keys(bundle).filter((fileName) => COMPRESSIBLE.test(fileName));
+      await Promise.all(
+        files.map(async (fileName) => {
+          const filePath = path.join(outDir, fileName);
+          const content = await readFile(filePath);
+          if (content.length < MIN_COMPRESS_BYTES) return;
+          const [br, gz] = await Promise.all([
+            brotli(content, {
+              params: {
+                [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY,
+                [constants.BROTLI_PARAM_SIZE_HINT]: content.length,
+              },
+            }),
+            gzipAsync(content, { level: constants.Z_BEST_COMPRESSION }),
+          ]);
+          await Promise.all([writeFile(`${filePath}.br`, br), writeFile(`${filePath}.gz`, gz)]);
+        }),
+      );
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   // API_PROXY_TARGET lets the dev server reach an API on another port or machine.
@@ -7,7 +52,7 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.API_PROXY_TARGET ?? 'http://localhost:4000';
 
   return {
-    plugins: [react()],
+    plugins: [react(), precompress()],
     server: {
       port: 5173,
       strictPort: true,

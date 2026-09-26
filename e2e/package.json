@@ -1,0 +1,20 @@
+{
+  "name": "@matz/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests (VA04): the built app in a real browser.",
+  "type": "module",
+  "scripts": {
+    "e2e": "node run-playwright.mjs test",
+    "e2e:install": "node run-playwright.mjs install chromium firefox webkit",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@matz/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "mongodb-memory-server": "^11.3.0",
+    "mongoose": "^9.10.2"
+  }
+}

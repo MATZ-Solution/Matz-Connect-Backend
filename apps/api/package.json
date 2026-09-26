@@ -12,7 +12,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:init-replica-set": "tsx --env-file-if-exists=.env scripts/init-replica-set.ts",
-    "setup:admin": "node --env-file-if-exists=.env dist/scripts/create-first-admin.js"
+    "setup:admin": "node --env-file-if-exists=.env dist/scripts/create-first-admin.js",
+    "load:seed": "tsx --env-file-if-exists=.env.load-test scripts/load-test/seed.ts",
+    "load:run": "tsx --env-file-if-exists=.env.load-test scripts/load-test/run.ts"
   },
   "config": {
     "mongodbMemoryServer": {

@@ -55,6 +55,15 @@ export function SearchField({
   );
 }
 
+/**
+ * Shows "All" in an unfiltered dropdown instead of an empty-looking box, so it is clear that
+ * nothing is being filtered out.
+ */
+export const SHOW_ALL_CHOICE = {
+  select: { displayEmpty: true },
+  inputLabel: { shrink: true },
+} as const;
+
 /** A filter dropdown with an "All" choice. */
 export function FilterSelect({
   label,
@@ -74,6 +83,7 @@ export function FilterSelect({
       label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
+      slotProps={SHOW_ALL_CHOICE}
       sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 } }}
     >
       <MenuItem value="">All</MenuItem>
