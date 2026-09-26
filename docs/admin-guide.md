@@ -173,8 +173,9 @@ Every chart has a table under it with the same figures, which you can sort and p
 
 ### Date filter
 
-The **Period** menu offers This month (the default), Last month, This week, Last week and This
-year. You can also type your own **From** and **To** dates.
+Choose the period with the buttons above the figures: This month (the default), Last month, This
+week, Last week or This year. For your own dates, choose **Custom range**; the **From** and **To**
+fields then appear, already filled with the range you were looking at.
 
 Figures follow the team an entry was logged in. Someone who changed team keeps their earlier hours
 in their old team's figures.

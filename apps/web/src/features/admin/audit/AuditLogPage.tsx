@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
@@ -11,7 +10,9 @@ import {
 } from '@matz/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DataTable, type Column } from '../../../components/data/DataTable';
-import { DateFilter, FilterSelect, ListToolbar } from '../../../components/data/ListToolbar';
+import { DateRangeFilter, FilterSelect, ListToolbar } from '../../../components/data/ListToolbar';
+import { AUDIT_TONES, StatusChip } from '../../../components/data/StatusChip';
+import { PersonCell } from '../../../components/data/UserAvatar';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { apiRequest, type QueryParams } from '../../../core/api/client';
 import { formatDateTime } from '../../../core/format/format';
@@ -65,12 +66,22 @@ function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
         </Typography>
       ),
     },
-    { id: 'actor', header: 'Who', render: (record) => record.actor.name },
+    {
+      id: 'actor',
+      header: 'Who',
+      render: (record) => (
+        <PersonCell name={record.actor.name}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {record.actor.name}
+          </Typography>
+        </PersonCell>
+      ),
+    },
     {
       id: 'action',
       header: 'What',
       render: (record) => (
-        <Chip size="small" variant="outlined" label={AUDIT_ACTION_LABELS[record.action]} />
+        <StatusChip tone={AUDIT_TONES[record.action]} label={AUDIT_ACTION_LABELS[record.action]} />
       ),
     },
     {
@@ -116,16 +127,11 @@ export function AuditLogPage() {
             options={ACTION_OPTIONS}
             onChange={(value) => list.setFilter('action', value)}
           />
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
         </ListToolbar>
         <DataTable

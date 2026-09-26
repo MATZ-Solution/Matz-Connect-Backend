@@ -5,7 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
 import { PERMISSIONS, ROLE_LABELS, type EmployeeDto } from '@matz/shared';
 import { Link as RouterLink, useParams } from 'react-router';
-import { DateFilter, ListToolbar } from '../../../components/data/ListToolbar';
+import { DateRangeFilter, ListToolbar } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -49,16 +49,11 @@ function EmployeeEntries({ employee }: { employee: EmployeeDto }) {
       />
       <Paper variant="outlined">
         <ListToolbar>
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
         </ListToolbar>
         <EntryTable

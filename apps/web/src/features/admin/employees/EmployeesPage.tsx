@@ -4,7 +4,6 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
@@ -25,6 +24,7 @@ import { DataTable, type Column } from '../../../components/data/DataTable';
 import { FilterSelect, ListToolbar, SearchField } from '../../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
 import { STATUS_TONES, StatusChip } from '../../../components/data/StatusChip';
+import { PersonCell } from '../../../components/data/UserAvatar';
 import { ConfirmDialog } from '../../../components/feedback/ConfirmDialog';
 import { useNotify } from '../../../components/feedback/Notifier';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -48,7 +48,7 @@ const COLUMNS: Column<EmployeeDto>[] = [
     header: 'Name',
     sortField: 'name',
     render: (employee) => (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <PersonCell name={employee.name}>
         {/* ADM04: selecting an employee opens their full entry history. */}
         <Link component={RouterLink} to={employeeEntriesPath(employee.id)} sx={{ fontWeight: 600 }}>
           {employee.name}
@@ -56,7 +56,7 @@ const COLUMNS: Column<EmployeeDto>[] = [
         {employee.invitationPending && isCurrentEmployee(employee.status) && (
           <Chip size="small" label="Invitation pending" color="secondary" variant="outlined" />
         )}
-      </Box>
+      </PersonCell>
     ),
   },
   {

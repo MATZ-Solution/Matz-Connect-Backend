@@ -1,5 +1,6 @@
 import Chip, { type ChipProps } from '@mui/material/Chip';
 import type {
+  AuditAction,
   EmployeeStatus,
   EntryStatus,
   ProjectStatus,
@@ -45,6 +46,21 @@ export const STATUS_TONES = {
   skill: Record<SkillStatus, StatusTone>;
   entry: Record<EntryStatus, StatusTone>;
 };
+
+/**
+ * How much each audit-log change deserves a second look (D11): what removes or changes someone's
+ * access or record stands out, what only restores or informs stays quiet. The label says it too.
+ */
+export const AUDIT_TONES = {
+  'employee.role_changed': 'attention',
+  'employee.team_changed': 'progress',
+  'employee.deactivated': 'attention',
+  'employee.reactivated': 'positive',
+  'employee.password_reset_sent': 'neutral',
+  'employee.invitation_resent': 'neutral',
+  'entry.corrected': 'progress',
+  'entry.deleted': 'attention',
+} as const satisfies Record<AuditAction, StatusTone>;
 
 export function StatusChip({ label, tone }: { label: string; tone: StatusTone }) {
   return <Chip size="small" label={label} {...TONE_STYLES[tone]} />;

@@ -121,6 +121,26 @@ export function DateFilter({
   );
 }
 
+/** The From and To dates of a filter, where "To" cannot be set before "From". */
+export function DateRangeFilter({
+  from,
+  to,
+  onFromChange,
+  onToChange,
+}: {
+  from: string;
+  to: string;
+  onFromChange: (value: string) => void;
+  onToChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <DateFilter label="From" value={from} onChange={onFromChange} />
+      <DateFilter label="To" value={to} min={from || undefined} onChange={onToChange} />
+    </>
+  );
+}
+
 export function ListToolbar({ children }: { children: ReactNode }) {
   return (
     <Stack

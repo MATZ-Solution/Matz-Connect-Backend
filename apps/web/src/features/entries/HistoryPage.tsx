@@ -4,7 +4,7 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import type { EntityRef } from '@matz/shared';
-import { DateFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
+import { DateRangeFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../components/data/RowActionsMenu';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useListParams } from '../../core/hooks/useListParams';
@@ -38,16 +38,11 @@ export function HistoryPage() {
       />
       <Paper variant="outlined">
         <ListToolbar>
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
           <FilterSelect
             label="Project"

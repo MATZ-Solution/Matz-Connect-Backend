@@ -2,7 +2,7 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
-import { DateFilter, ListToolbar } from '../../components/data/ListToolbar';
+import { DateRangeFilter, ListToolbar } from '../../components/data/ListToolbar';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useListParams } from '../../core/hooks/useListParams';
 import { EntryTable } from '../entries/EntryTable';
@@ -43,16 +43,11 @@ export function MemberHistoryPage() {
       />
       <Paper variant="outlined">
         <ListToolbar>
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
         </ListToolbar>
         <EntryTable
