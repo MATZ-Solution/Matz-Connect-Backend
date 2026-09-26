@@ -15,6 +15,7 @@ import {
   ERROR_CODES,
   EXPORT_FORMATS,
   todayIn,
+  type AppSettingsDto,
   type AuthSessionDto,
   type ItemResponse,
   type ListResponse,
@@ -26,6 +27,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   LOAD_PROFILE,
   loadTestPassword,
+  loadUser,
   loadUsers,
   seededRandom,
   type LoadUser,
@@ -321,12 +323,39 @@ function summarise(elapsedMs: number): boolean {
   return passed;
 }
 
+/**
+ * Today's date in the company timezone. The settings need a signed-in user, so the first load-test
+ * account reads them once before the run; these requests are not part of the measurements.
+ */
+async function companyToday(password: string): Promise<string> {
+  const api = `${settings.baseUrl}${API_BASE_PATH}`;
+  const health = await fetch(`${api}/health`).catch(() => null);
+  if (!health?.ok) throw new Error(`The API at ${settings.baseUrl} is not answering.`);
+
+  const { email } = loadUser(0);
+  const login = await fetch(`${api}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!login.ok) {
+    throw new Error(
+      `Signing in as ${email} failed (HTTP ${login.status}). Was this database seeded with the ` +
+        'same LOAD_TEST_PASSWORD?',
+    );
+  }
+  const { data: session } = (await login.json()) as ItemResponse<AuthSessionDto>;
+  const response = await fetch(`${api}/settings`, {
+    headers: { Authorization: `Bearer ${session.accessToken}` },
+  });
+  if (!response.ok) throw new Error(`Reading the settings failed (HTTP ${response.status}).`);
+  const { data } = (await response.json()) as ItemResponse<AppSettingsDto>;
+  return todayIn(data.companyTimezone);
+}
+
 async function main(): Promise<void> {
   const password = loadTestPassword();
-  const settingsResponse = await fetch(`${settings.baseUrl}${API_BASE_PATH}/settings`);
-  if (!settingsResponse.ok) throw new Error(`The API at ${settings.baseUrl} is not answering.`);
-  const { data } = (await settingsResponse.json()) as ItemResponse<{ companyTimezone: string }>;
-  const today = todayIn(data.companyTimezone);
+  const today = await companyToday(password);
 
   const users = loadUsers().slice(0, settings.users);
   const started = performance.now();
