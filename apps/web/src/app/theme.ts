@@ -26,6 +26,14 @@ declare module '@mui/material/styles' {
  * Design tokens from the UX prototype (R01): teal accent, warm neutral surfaces,
  * Sora for headings and Source Sans 3 for text, 12px corners. Light and dark schemes.
  */
+/** The primary colour as a CSS variable, for style values that take no palette key. */
+export const PRIMARY_COLOUR = 'var(--mui-palette-primary-main)';
+
+/** A see-through tint of the primary colour that follows the light or dark scheme. */
+export function primaryTint(opacity: number): string {
+  return `rgba(var(--mui-palette-primary-mainChannel) / ${opacity})`;
+}
+
 const HEADING_FONT = '"Sora", "Segoe UI", system-ui, sans-serif';
 const BODY_FONT = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
 

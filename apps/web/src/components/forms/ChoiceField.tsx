@@ -1,0 +1,141 @@
+import Box from '@mui/material/Box';
+import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
+import FormLabel from '@mui/material/FormLabel';
+import type { Theme } from '@mui/material/styles';
+import type { SystemStyleObject } from '@mui/system';
+import { useId, type ReactNode } from 'react';
+import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
+import { PRIMARY_COLOUR, primaryTint } from '../../app/theme';
+
+export interface Choice {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+}
+
+type Variant = 'tiles' | 'chips';
+
+const LAYOUT: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
+  // Two columns fit a 360 px phone (UI02); three read at a glance on wider screens.
+  tiles: {
+    display: 'grid',
+    gap: 1,
+    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+  },
+  chips: { display: 'flex', flexWrap: 'wrap', gap: 1 },
+};
+
+const SHAPE: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
+  tiles: { minHeight: 52, px: 1.5, py: 1, borderRadius: 1, fontWeight: 600 },
+  chips: { minHeight: 36, px: 1.75, py: 0.5, borderRadius: 999, fontSize: '0.875rem' },
+};
+
+/**
+ * One choice from a short list, shown as tiles or chips so every option is visible and a single
+ * tap chooses it. Underneath they are native radio buttons: arrow keys move between them, screen
+ * readers announce a radio group, and the validation message appears beside it (UI03, NFR14).
+ */
+export function FormChoiceField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  choices,
+  variant = 'chips',
+  helperText,
+}: {
+  control: Control<T>;
+  name: Path<T>;
+  label: string;
+  choices: readonly Choice[];
+  variant?: Variant;
+  helperText?: ReactNode;
+}) {
+  const { field, fieldState } = useController({ control, name });
+  const id = useId();
+  const labelId = `${id}-label`;
+  const message = fieldState.error?.message ?? helperText;
+
+  return (
+    <FormControl
+      component="fieldset"
+      error={fieldState.invalid}
+      sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
+    >
+      <FormLabel
+        component="legend"
+        id={labelId}
+        sx={{ mb: 1, p: 0, fontWeight: 600, color: 'text.primary' }}
+      >
+        {label}
+      </FormLabel>
+      <Box role="radiogroup" aria-labelledby={labelId} sx={LAYOUT[variant]}>
+        {choices.map((choice, index) => {
+          const checked = field.value === choice.value;
+          return (
+            <Box
+              key={choice.value}
+              component="label"
+              sx={{
+                ...SHAPE[variant],
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                cursor: 'pointer',
+                userSelect: 'none',
+                border: 1,
+                borderColor: fieldState.invalid ? 'error.main' : 'divider',
+                color: 'text.primary',
+                bgcolor: 'background.paper',
+                transition: 'background-color 150ms, border-color 150ms',
+                '& svg': { color: 'text.secondary', flexShrink: 0 },
+                '&:hover': { borderColor: 'primary.main' },
+                '&:has(input:focus-visible)': {
+                  outline: '2px solid',
+                  outlineColor: PRIMARY_COLOUR,
+                  outlineOffset: 2,
+                },
+                ...(checked && {
+                  borderColor: 'primary.main',
+                  boxShadow: `inset 0 0 0 1px ${PRIMARY_COLOUR}`,
+                  bgcolor: primaryTint(0.1),
+                  color: 'primary.main',
+                  '& svg': { color: 'primary.main' },
+                }),
+              }}
+            >
+              {/* The input covers the whole tile, so a tap anywhere on it chooses the option. */}
+              <Box
+                component="input"
+                type="radio"
+                name={`${field.name}-${id}`}
+                value={choice.value}
+                checked={checked}
+                onChange={() => field.onChange(choice.value)}
+                onBlur={field.onBlur}
+                ref={index === 0 ? field.ref : undefined}
+                aria-invalid={fieldState.invalid || undefined}
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  m: 0,
+                  width: '100%',
+                  height: '100%',
+                  opacity: 0,
+                  cursor: 'pointer',
+                  zIndex: 1,
+                }}
+              />
+              {choice.icon}
+              <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {choice.label}
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
+      {message && <FormHelperText sx={{ mx: 0, mt: 1 }}>{message}</FormHelperText>}
+    </FormControl>
+  );
+}
