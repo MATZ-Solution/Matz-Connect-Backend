@@ -1,12 +1,15 @@
 <#
 .SYNOPSIS
-  Gets a local MongoDB service running again after it crashes with 0xC000001D.
+  Gets a local MongoDB service running again when its data files make it crash on every start.
 
 .DESCRIPTION
-  MongoDB 5.0+ officially needs an Intel Haswell (2013) or AMD Bulldozer or newer CPU. On an older
-  Intel Core CPU such as a Sandy Bridge i5-2400, mongod sometimes reaches an instruction the CPU
-  does not have and stops with 0xC000001D ("illegal instruction"), most often under heavy writes.
-  It then crashes the same way on every start, while replaying its journal.
+  A service can crash on every start while replaying its journal, for example after its data files
+  were damaged by a power cut.
+
+  This does NOT cure the CPU problem. On a CPU older than 2013 (such as a Sandy Bridge i5-2400),
+  MongoDB 5.0 and newer stop with 0xC000001D ("illegal instruction") because they run a BMI2
+  instruction the CPU lacks, so an empty data folder crashes again at its first write. There, use
+  MongoDB 4.4 instead (README, "Older CPUs").
 
   This script moves the data files, never deleting them, into a sibling folder named
   "<data>-crashed-<time>", and starts the service with an empty data folder. The data folder keeps

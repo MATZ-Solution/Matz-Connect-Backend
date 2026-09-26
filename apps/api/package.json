@@ -11,11 +11,12 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "db:dev": "tsx --env-file-if-exists=.env.test scripts/dev-mongo.ts",
     "db:init-replica-set": "tsx --env-file-if-exists=.env scripts/init-replica-set.ts",
     "setup:admin": "node --env-file-if-exists=.env dist/scripts/create-first-admin.js",
     "demo:seed": "node --env-file-if-exists=.env.demo dist/scripts/seed-demo.js",
     "demo:start": "node --env-file-if-exists=.env.demo dist/server.js",
-    "demo:local": "tsx scripts/demo-local.ts",
+    "demo:local": "tsx --env-file-if-exists=.env.test scripts/demo-local.ts",
     "load:seed": "tsx --env-file-if-exists=.env.load-test scripts/load-test/seed.ts",
     "load:run": "tsx --env-file-if-exists=.env.load-test scripts/load-test/run.ts"
   },
