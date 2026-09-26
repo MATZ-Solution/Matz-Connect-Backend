@@ -83,7 +83,8 @@ owner.
    stories on staging, including the timed phone walkthrough. The project owner signs off.
 8. **Uptime monitor (NFR04, NFR17).** Use a service such as UptimeRobot or Better Stack to check
    `https://<address>/api/v1/health` every minute and alert the Admin within 5 minutes.
-9. **Protect `main`.** In GitHub, go to **Settings → Branches → Add rule** for `main`. Require a
-   pull request and the `check` status to pass (VA05, C07).
+9. **Protect `main`.** Branch protection on a private repository needs GitHub Pro. With it, go
+   to **Settings → Branches → Add rule** for `main`, and require a pull request and the `check`
+   status to pass (VA05, C07). Dependabot security alerts are already on.
 10. **Go live.** Deploy production the same way as staging, run `npm run setup:admin` once, and
     invite the team.

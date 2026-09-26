@@ -8,8 +8,9 @@ D19, D23, NFR06–NFR11). It complements the ZAP baseline scan that NFR09 requir
 
 ## Summary
 
-No critical, high or medium issues were found. One dependency advisory (not reachable from this
-app) and one low-severity hardening point were fixed. Both fixes have tests.
+No critical, high or medium issues were found. All three findings are fixed, with tests: one
+dependency advisory (not reachable from this app), one low-severity hardening point, and public
+source maps.
 
 | Severity | Found | Fixed |
 | -------- | ----- | ----- |
@@ -17,7 +18,7 @@ app) and one low-severity hardening point were fixed. Both fixes have tests.
 | High     | 0     | —     |
 | Medium   | 0     | —     |
 | Low      | 1     | 1     |
-| Info     | 2     | 1     |
+| Info     | 2     | 2     |
 
 ## Findings
 
@@ -40,14 +41,14 @@ app) and one low-severity hardening point were fixed. Both fixes have tests.
 - **Fix:** paths containing any ASCII control character fall back to the home page, with tests
   (CWE-601).
 
-### SR-03: Public source maps (Info, open for decision)
+### SR-03: Public source maps (Info, fixed)
 
-- **Where:** `apps/web/vite.config.ts` builds source maps, and the API serves them with the app.
-- **Impact:** anyone can read the web app's original source. It contains no secrets (the
-  browser never holds any), and the maps help diagnose production errors. A ZAP scan may list
-  this as informational.
-- **Option:** build with `sourcemap: 'hidden'` and do not serve `.map` files, if the owner
-  prefers.
+- **Where:** `apps/web/vite.config.ts` built source maps, and the API served them with the app.
+- **Impact:** anyone could read the web app's original source. It contains no secrets (the
+  browser never holds any), but a ZAP scan would list it.
+- **Fix:** at the owner's request, maps are now built as `hidden`: the published files no longer
+  point to them, and the API answers 404 for any `.map` file. They stay on the server for
+  reading production stack traces. Tested.
 
 ## What was verified
 
@@ -72,7 +73,8 @@ app) and one low-severity hardening point were fixed. Both fixes have tests.
 ## Recommendations
 
 1. Run the ZAP baseline scan on staging, as the go-live checklist describes (NFR09).
-2. Turn on GitHub branch protection for `main`, and Dependabot security alerts, so new
-   advisories in dependencies are reported.
-3. Decide on SR-03 (public source maps).
-4. Repeat `npm audit` before each release.
+2. Dependabot security alerts were switched on after this review, so new advisories in
+   dependencies are reported. Branch protection for `main` (CI must pass before merging) needs
+   GitHub Pro for a private repository; until the owner decides, every change goes through a pull
+   request that is merged only when CI passes.
+3. Repeat `npm audit` before each release.
