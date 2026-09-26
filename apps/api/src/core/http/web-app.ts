@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Response, type Router } from 'express';
+import { Errors } from '../errors.js';
 
 /** The copies the web build writes beside each text file (NFR02), best first. */
 const ENCODINGS = [
@@ -39,6 +40,11 @@ export function serveWebApp(distDir: string): Router {
   const root = path.resolve(distDir);
   const files = buildFiles(root);
   const router = express.Router();
+
+  // SR-03: source maps stay on the server. They would publish the app's original source.
+  router.use((req, _res, next) => {
+    next(req.path.endsWith('.map') ? Errors.notFound() : undefined);
+  });
 
   router.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
