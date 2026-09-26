@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from '../support/app.js';
+import { open, signIn } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
 
 /** NFR15: every screen works from 360 px wide; the page itself never scrolls sideways (UI02). */
@@ -35,7 +35,7 @@ test('fits every screen on a 360-pixel-wide phone without sideways scrolling (NF
   await signIn(page, e2eUsers().admin);
 
   for (const [path, heading] of SCREENS) {
-    await page.goto(path);
+    await open(page, path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0);
     expect(await horizontalOverflow(page), `${path} scrolls sideways`).toBeLessThanOrEqual(0);

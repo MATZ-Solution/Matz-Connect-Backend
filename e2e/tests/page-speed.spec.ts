@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from '../support/app.js';
+import { open, signIn } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
 
 // Runs on the mobile-chrome project (a Pixel 7): throttling needs Chromium's DevTools protocol.
@@ -28,7 +28,7 @@ test('opens New Log Entry within 2.5 seconds on a phone over 4G (NFR02)', async 
     transferredBytes += event.encodedDataLength;
   });
 
-  await page.goto('/entries/new');
+  await open(page, '/entries/new');
   await expect(page.getByRole('heading', { level: 1, name: 'New log entry' })).toBeVisible();
   await expect(page.getByLabel('Description')).toBeEditable();
 

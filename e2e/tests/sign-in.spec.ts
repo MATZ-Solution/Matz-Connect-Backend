@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from '../support/app.js';
+import { open, signIn } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
 
 test.describe('signing in (VA04, EMP01, EMP02)', () => {
@@ -14,7 +14,7 @@ test.describe('signing in (VA04, EMP01, EMP02)', () => {
   test('refuses a wrong password without saying which part was wrong (D08)', async ({ page }) => {
     const { employee } = e2eUsers();
 
-    await page.goto('/login');
+    await open(page, '/login');
     await page.getByLabel('Email').fill(employee.email);
     await page.getByLabel('Password', { exact: true }).fill(`${employee.password}-wrong`);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -28,7 +28,7 @@ test.describe('signing in (VA04, EMP01, EMP02)', () => {
   }) => {
     const { employee } = e2eUsers();
 
-    await page.goto('/history');
+    await open(page, '/history');
     await expect(page).toHaveURL(/\/login\?next=%2Fhistory/);
     await page.getByLabel('Email').fill(employee.email);
     await page.getByLabel('Password', { exact: true }).fill(employee.password);

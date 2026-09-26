@@ -7,7 +7,15 @@ import tseslint from 'typescript-eslint';
 
 /** Linting for the whole monorepo (NFR16). Formatting is Prettier's job, so style rules are off. */
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/.data/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/coverage/**',
+    '**/node_modules/**',
+    '**/.data/**',
+    // Playwright output (E2E reports and traces).
+    '**/test-results/**',
+    '**/playwright-report/**',
+  ]),
 
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,

@@ -1,9 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 import type { E2eUser } from './environment.js';
 
+/**
+ * Opens a page. It waits only for the HTML to be parsed, not for the browser's `load` event:
+ * Firefox under Playwright sometimes never reports `load` for a page that has fully loaded, and
+ * the assertions that follow wait for what the test needs anyway.
+ */
+export async function open(page: Page, path: string): Promise<void> {
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+}
+
 /** Signs in through the real sign-in page and waits for Home / Today (EMP01, EMP05). */
 export async function signIn(page: Page, user: E2eUser): Promise<void> {
-  await page.goto('/login');
+  await open(page, '/login');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
