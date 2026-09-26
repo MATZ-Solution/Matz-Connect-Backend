@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COMPANY_NAME } from '../../core/branding';
 import { renderAppAt } from '../../test/render';
 
 function respond(status: number, body: unknown): Response {
@@ -102,6 +103,12 @@ describe('Login screen (EMP01)', () => {
   it('sends a signed-out visitor from a protected page to the login screen', async () => {
     renderAppAt('/admin/employees');
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('names the company using this installation (DEC-018)', async () => {
+    renderAppAt('/login');
+
+    expect(await screen.findByText(COMPANY_NAME)).toBeInTheDocument();
   });
 
   it('offers "Forgot password?", which opens the reset request (EMP02)', async () => {

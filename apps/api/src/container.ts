@@ -74,6 +74,7 @@ export function createContainer(deps: ContainerDependencies): Container {
   const accountLinks = new AccountLinkService(
     {
       appOrigin: config.app.origin,
+      companyName: config.app.companyName,
       inviteLinkTtlMs: config.auth.inviteLinkTtlMs,
       resetLinkTtlMs: config.auth.resetLinkTtlMs,
     },

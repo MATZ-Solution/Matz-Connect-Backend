@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 import {
   ERROR_CODES,
   PASSWORD_POLICY,
+  PRODUCT_NAME,
   friendlyErrorMap,
   passwordSchema,
   type AccountLinkPurpose,
@@ -32,7 +33,7 @@ const COPY: Readonly<
 > = {
   invite: {
     title: 'Set your password',
-    description: 'Welcome to MATZ Daily Log. Choose a password to finish setting up your account.',
+    description: `Welcome to ${PRODUCT_NAME}. Choose a password to finish setting up your account.`,
     submit: 'Set password',
   },
   reset: {

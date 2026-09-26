@@ -19,29 +19,33 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;');
 }
 
-const COPY: Readonly<
-  Record<AccountLinkPurpose, { subject: string; intro: string; action: string }>
-> = {
-  invite: {
-    subject: `Welcome to ${PRODUCT_NAME}: set your password`,
-    intro: `An account has been created for you on ${PRODUCT_NAME}. Choose your password to sign in.`,
-    action: 'Set your password',
-  },
-  reset: {
-    subject: `Reset your ${PRODUCT_NAME} password`,
-    intro: `We received a request to reset the password for your ${PRODUCT_NAME} account.`,
-    action: 'Choose a new password',
-  },
-};
+/** The wording names the company, since one product serves many companies (DEC-018). */
+function copyFor(
+  purpose: AccountLinkPurpose,
+  companyName: string,
+): { subject: string; intro: string; action: string } {
+  return purpose === 'invite'
+    ? {
+        subject: `Welcome to ${PRODUCT_NAME}: set your password`,
+        intro: `${companyName} has created an account for you on ${PRODUCT_NAME}. Choose your password to sign in.`,
+        action: 'Set your password',
+      }
+    : {
+        subject: `Reset your ${PRODUCT_NAME} password`,
+        intro: `We received a request to reset the password for your ${PRODUCT_NAME} account at ${companyName}.`,
+        action: 'Choose a new password',
+      };
+}
 
 /** The invitation and password-reset emails (D06). */
 export function accountLinkEmail(input: {
   purpose: AccountLinkPurpose;
+  companyName: string;
   recipientName: string;
   url: string;
   validForMs: number;
 }): Omit<MailMessage, 'to'> {
-  const copy = COPY[input.purpose];
+  const copy = copyFor(input.purpose, input.companyName);
   const expiry = `The link works once and expires in ${describeDuration(input.validForMs)}.`;
   const ignore = "If you weren't expecting this email, you can ignore it.";
 

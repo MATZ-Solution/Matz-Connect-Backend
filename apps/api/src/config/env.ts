@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME, FIELD_LIMITS, PRODUCT_NAME } from '@matz/shared';
 import { z } from 'zod';
 
 const MINUTE_MS = 60_000;
@@ -21,6 +22,8 @@ export interface AppConfig {
   readonly app: {
     /** Public address of the web app: the only allowed CORS origin and the base of emailed links. */
     readonly origin: string;
+    /** The company running this installation, shown in the app and in its emails (DEC-018). */
+    readonly companyName: string;
     readonly companyTimezone: string;
   };
   readonly auth: {
@@ -87,6 +90,7 @@ const envSchema = z
       .string({ error: 'Required' })
       .regex(/^mongodb(\+srv)?:\/\//, 'Must be a mongodb:// or mongodb+srv:// connection string'),
     APP_ORIGIN: z.url({ error: 'Must be a full address such as https://dailylog.example.com' }),
+    COMPANY_NAME: z.string().trim().min(1).max(FIELD_LIMITS.nameMaxLength).optional(),
     COMPANY_TIMEZONE: z
       .string()
       .default('Asia/Karachi')
@@ -105,7 +109,7 @@ const envSchema = z
     BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
     COOKIE_SECURE: booleanText.optional(),
     MAIL_TRANSPORT: z.enum(['smtp', 'console']).default('console'),
-    MAIL_FROM: z.string().min(3).default('MATZ Daily Log <no-reply@localhost>'),
+    MAIL_FROM: z.string().min(3).default(`${PRODUCT_NAME} <no-reply@localhost>`),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(587),
     SMTP_SECURE: booleanText.default(false),
@@ -123,6 +127,9 @@ const envSchema = z
       problem('SMTP_HOST', 'Required when MAIL_TRANSPORT is smtp');
     }
     if (env.NODE_ENV === 'production') {
+      if (!env.COMPANY_NAME) {
+        problem('COMPANY_NAME', 'Required in production: the name of the company using the app');
+      }
       if (env.BCRYPT_COST < 12) problem('BCRYPT_COST', 'Must be at least 12 in production (NFR06)');
       if (!env.APP_ORIGIN.startsWith('https://')) {
         problem('APP_ORIGIN', 'Must use https:// in production (CI01)');
@@ -139,9 +146,11 @@ const envSchema = z
 /** Parses and validates the environment once at start-up, failing fast with every problem listed. */
 export function loadConfig(source: Readonly<Record<string, string | undefined>>): AppConfig {
   // Treat empty values as unset, so "PORT=" in a .env file falls back to the default.
-  const present = Object.fromEntries(
+  const present: Record<string, string | undefined> = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ''),
   );
+  // Render gives every service its public address, so a Render deployment need not repeat it.
+  present.APP_ORIGIN ??= present.RENDER_EXTERNAL_URL;
   const parsed = envSchema.safeParse(present);
   if (!parsed.success) {
     throw new ConfigError(
@@ -160,7 +169,11 @@ export function loadConfig(source: Readonly<Record<string, string | undefined>>)
       webDistDir: env.WEB_DIST_DIR,
     },
     database: { uri: env.MONGODB_URI },
-    app: { origin: new URL(env.APP_ORIGIN).origin, companyTimezone: env.COMPANY_TIMEZONE },
+    app: {
+      origin: new URL(env.APP_ORIGIN).origin,
+      companyName: env.COMPANY_NAME ?? DEFAULT_COMPANY_NAME,
+      companyTimezone: env.COMPANY_TIMEZONE,
+    },
     auth: {
       accessTokenSecret: env.JWT_ACCESS_SECRET,
       accessTokenTtlMs: env.ACCESS_TOKEN_TTL_MINUTES * MINUTE_MS,
