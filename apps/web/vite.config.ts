@@ -59,7 +59,9 @@ export default defineConfig(({ mode }) => {
       // Same-origin requests in development, as in production where the API serves the app.
       proxy: { '/api': { target: apiTarget, changeOrigin: false } },
     },
-    build: { sourcemap: true },
+    // SR-03: maps are built for reading production stack traces, but the published files do not
+    // point to them, and the API does not serve them.
+    build: { sourcemap: 'hidden' },
     test: {
       environment: 'jsdom',
       setupFiles: ['src/test/setup.ts'],

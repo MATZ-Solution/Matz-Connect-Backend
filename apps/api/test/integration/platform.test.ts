@@ -190,6 +190,14 @@ describe('compressed web app files (NFR02)', () => {
     expect(response.headers['content-encoding']).toBeUndefined();
     expect((response.body as Buffer).toString('utf8')).not.toContain('"name"');
   });
+
+  it('never hands out source maps, which would publish the original source (SR-03)', async () => {
+    const response = await fetchAsset('/assets/app-test.js.map');
+
+    expect(response.status).toBe(404);
+    expect((response.body as Buffer).toString('utf8')).not.toContain('sourcesContent');
+    expect((response.body as Buffer).toString('utf8')).not.toContain('test page');
+  });
 });
 
 describe('GET /settings', () => {

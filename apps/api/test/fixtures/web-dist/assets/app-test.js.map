@@ -1,0 +1,1 @@
+{"version":3,"file":"app-test.js","sources":["../src/app-test.ts"],"sourcesContent":["export const message = 'original source';"],"names":[],"mappings":"AAAA"}

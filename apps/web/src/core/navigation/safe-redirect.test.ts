@@ -16,4 +16,12 @@ describe('safeRedirectPath (ERR05: return to the page you were on)', () => {
   ])('falls back to the home page for %j', (value) => {
     expect(safeRedirectPath(value)).toBe('/');
   });
+
+  // Browsers drop tabs and line breaks from URLs, which would turn these into "//evil.example".
+  it.each(['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/\u0000/evil.example'])(
+    'refuses a path with a control character, %j',
+    (value) => {
+      expect(safeRedirectPath(value)).toBe('/');
+    },
+  );
 });
