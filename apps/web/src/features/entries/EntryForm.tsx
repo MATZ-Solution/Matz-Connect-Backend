@@ -3,10 +3,8 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import {
   ENTRY_POLICY,
   ENTRY_STATUSES,
@@ -14,14 +12,11 @@ import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   LEARNING_COMPLETED_HINT,
-  PAGINATION,
   addDays,
   durationMinutes,
   entrySchema,
   friendlyErrorMap,
-  isValidCalendarDate,
   isValidClockTime,
-  minutesToHours,
   requiredReference,
   todayIn,
   toOptions,
@@ -32,23 +27,19 @@ import {
   type LogEntryDto,
   type SaveEntryResponse,
 } from '@matz/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form';
-import { primaryTint } from '../../app/theme';
 import { FormChoiceField, type Choice } from '../../components/forms/ChoiceField';
 import { FormSelectField, FormTextField, type SelectOption } from '../../components/forms/fields';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
 import { formatHours } from '../../core/format/format';
-import {
-  OWN_ENTRIES,
-  useEntries,
-  useEntryOptions,
-  useSaveEntry,
-  type EditableEntryScope,
-} from './entries.api';
-import { QUICK_DURATIONS, durationLabel, endAfter, latestEndTime } from './entry-times';
+import { OWN_ENTRIES, useEntryOptions, useSaveEntry, type EditableEntryScope } from './entries.api';
+import { EntryFormActions } from './EntryFormActions';
 import { ENTRY_TYPE_ICONS } from './entry-type-icons';
+import { TimeRangeFields } from './TimeRangeFields';
+import { useDayProjection } from './useDayProjection';
+import { useStartTimePrefill } from './useStartTimePrefill';
 
 const TYPE_CHOICES: Choice[] = ENTRY_TYPES.map((type) => {
   const Icon = ENTRY_TYPE_ICONS[type];
@@ -195,37 +186,16 @@ export function EntryForm({
       ? durationMinutes(startTime, endTime)
       : null;
 
-  // D03 preview: the day's other entries plus this one. The server gives the final word.
-  const dayEntries = useEntries(
+  const { projectedHours, overDailyLimit, lastEnd } = useDayProjection({
     scope,
-    { from: date, to: date, pageSize: PAGINATION.maxPageSize },
-    { enabled: isValidCalendarDate(date) },
-  );
-  const otherMinutes = (dayEntries.data?.data ?? [])
-    .filter((other) => other.id !== entry?.id)
-    .reduce((total, other) => total + other.minutes, 0);
-  const projectedHours = minutesToHours(otherMinutes + (minutes ?? 0));
-  const overDailyLimit = minutes !== null && projectedHours > ENTRY_POLICY.dailyHoursWarning;
+    date,
+    entryId: entry?.id,
+    minutes,
+  });
+  useStartTimePrefill({ enabled: !entry, lastEnd, getValues, setValue });
 
-  // The next task usually starts when the day's last one ended, so start there. A start time the
-  // person typed, or one carried over after saving (EMP10), is left alone.
-  const lastEnd = latestEndTime(dayEntries.data?.data ?? [], entry?.id);
-  const prefilledStart = useRef<string | null>(null);
-  useEffect(() => {
-    if (entry) return;
-    const current = getValues('startTime');
-    if (current !== '' && current !== prefilledStart.current) return;
-    prefilledStart.current = lastEnd;
-    setValue('startTime', lastEnd ?? '');
-  }, [entry, lastEnd, getValues, setValue]);
-
-  const setEndAfter = (duration: number) => {
-    const end = endAfter(startTime, duration);
-    if (end) setValue('endTime', end, { shouldDirty: true, shouldValidate: isSubmitted });
-  };
-  const quickDurations = QUICK_DURATIONS.filter(
-    (duration) => endAfter(startTime, duration) !== null,
-  );
+  const setEndTime = (end: string) =>
+    setValue('endTime', end, { shouldDirty: true, shouldValidate: isSubmitted });
   const showNotes = notesOpen || Boolean(errors.notes);
 
   const onSubmit = handleSubmit(async (values) => {
@@ -316,63 +286,12 @@ export function EntryForm({
         maxRows={5}
       />
 
-      <Box>
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 2,
-            gridTemplateColumns: { xs: '1fr 1fr', sm: '180px 180px' },
-          }}
-        >
-          <FormTextField
-            control={control}
-            name="startTime"
-            label="Start time"
-            type="time"
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 60 } }}
-          />
-          <FormTextField
-            control={control}
-            name="endTime"
-            label="End time"
-            type="time"
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 60 } }}
-          />
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 1.5 }}>
-          {quickDurations.map((duration) => (
-            <Chip
-              key={duration}
-              label={`+${durationLabel(duration)}`}
-              aria-label={`End ${durationLabel(duration)} after the start`}
-              variant="outlined"
-              onClick={() => setEndAfter(duration)}
-            />
-          ))}
-          <Typography
-            role="status"
-            aria-live="polite"
-            sx={[
-              { ml: { sm: 'auto' } },
-              minutes === null
-                ? { color: 'text.secondary', fontSize: '0.875rem' }
-                : {
-                    px: 1.5,
-                    py: 0.5,
-                    borderRadius: 999,
-                    fontWeight: 700,
-                    color: 'primary.main',
-                    bgcolor: primaryTint(0.1),
-                    fontVariantNumeric: 'tabular-nums',
-                  },
-            ]}
-          >
-            {minutes === null
-              ? 'Hours are calculated from the start and end time.'
-              : `${formatHours(minutesToHours(minutes))} hours`}
-          </Typography>
-        </Box>
-      </Box>
+      <TimeRangeFields
+        control={control}
+        startTime={startTime}
+        minutes={minutes}
+        onPickEnd={setEndTime}
+      />
       {overDailyLimit && (
         <Alert severity="warning">
           This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}
@@ -404,39 +323,12 @@ export function EntryForm({
         </Box>
       )}
 
-      <Stack
-        direction="row"
-        spacing={1.5}
-        sx={[
-          { justifyContent: 'flex-end' },
-          stickyActions && {
-            position: { xs: 'sticky', sm: 'static' },
-            bottom: 0,
-            zIndex: 2,
-            mx: { xs: -2, sm: 0 },
-            px: { xs: 2, sm: 0 },
-            py: { xs: 1.5, sm: 0 },
-            bgcolor: 'background.paper',
-            borderTop: { xs: 1, sm: 0 },
-            borderColor: 'divider',
-          },
-        ]}
-      >
-        {onCancel && (
-          <Button onClick={onCancel} disabled={isSubmitting}>
-            Cancel
-          </Button>
-        )}
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          loading={isSubmitting}
-          sx={{ flex: { xs: stickyActions ? 1 : 'none', sm: 'none' } }}
-        >
-          {submitLabel}
-        </Button>
-      </Stack>
+      <EntryFormActions
+        submitLabel={submitLabel}
+        isSubmitting={isSubmitting}
+        onCancel={onCancel}
+        sticky={stickyActions}
+      />
     </Stack>
   );
 }
