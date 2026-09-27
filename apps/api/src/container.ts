@@ -26,6 +26,9 @@ import type { Mailer } from './modules/mail/mailer.js';
 import { ProjectsController } from './modules/projects/projects.controller.js';
 import { projectRoutes } from './modules/projects/projects.routes.js';
 import { ProjectsService } from './modules/projects/projects.service.js';
+import { ProfileController } from './modules/profile/profile.controller.js';
+import { profileRoutes } from './modules/profile/profile.routes.js';
+import { ProfileService } from './modules/profile/profile.service.js';
 import { ReportsController } from './modules/reports/reports.controller.js';
 import { reportRoutes } from './modules/reports/reports.routes.js';
 import { ReportsService } from './modules/reports/reports.service.js';
@@ -109,6 +112,7 @@ export function createContainer(deps: ContainerDependencies): Container {
   });
   const entries = new EntriesService(clock, config.app.companyTimezone, audit);
   const reports = new ReportsService(clock, config.app.companyTimezone);
+  const profiles = new ProfileService(clock, config.app.companyTimezone);
   const firstAdmin = new FirstAdminService(accountLinks, clock, config.app.companyTimezone);
 
   const routes = [
@@ -126,6 +130,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     ...projectRoutes(new ProjectsController(projects)),
     ...skillRoutes(new SkillsController(skills)),
     ...reportRoutes(new ReportsController(reports)),
+    ...profileRoutes(new ProfileController(profiles)),
     ...auditRoutes(audit),
   ];
 

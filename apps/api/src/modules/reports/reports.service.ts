@@ -21,13 +21,21 @@ import {
   type ReportsDto,
   type SkillSummaryRow,
 } from '@matz/shared';
-import { Types } from 'mongoose';
+import type { Types } from 'mongoose';
 import type { Clock } from '../../core/time/clock.js';
 import { EmployeeModel } from '../employees/employee.model.js';
 import { LogEntryModel } from '../entries/log-entry.model.js';
 import { ProjectModel } from '../projects/project.model.js';
 import { SkillModel } from '../skills/skill.model.js';
 import { TeamModel } from '../teams/team.model.js';
+import {
+  averageHours,
+  completionMinutes,
+  entryMatch,
+  firstCompletions,
+  pairKey,
+} from './learning-efficiency.js';
+import { resolveReportRange } from './report-range.js';
 
 const WORKED_TYPES = ENTRY_TYPES.filter(isWorkedTime);
 const RAW_EXPORT_BATCH_SIZE = 1000;
@@ -65,13 +73,6 @@ export interface RawEntryRow {
 /** Minutes per entry type for one employee, as grouped in MongoDB. */
 type MinutesByType = Record<EntryType, number>;
 
-interface Completion {
-  employeeId: string;
-  skillId: string;
-  date: CalendarDate;
-  startTime: string;
-}
-
 /** Dashboards and the four Section 7 reports, computed in the database. */
 export class ReportsService {
   constructor(
@@ -84,10 +85,7 @@ export class ReportsService {
     from?: CalendarDate | undefined;
     to?: CalendarDate | undefined;
   }): DateRangeDto {
-    const today = todayIn(this.companyTimezone, this.clock.now());
-    const from = query.from ?? startOfMonth(query.to ?? today);
-    const to = query.to ?? endOfMonth(query.from ?? today);
-    return { from, to };
+    return resolveReportRange(query, todayIn(this.companyTimezone, this.clock.now()));
   }
 
   async dashboard(scope: ReportScope): Promise<DashboardDto> {
@@ -324,87 +322,12 @@ export class ReportsService {
   }
 }
 
-function entryMatch(scope: ReportScope) {
-  return {
-    date: { $gte: scope.range.from, $lte: scope.range.to },
-    ...(scope.teamId && { teamId: new Types.ObjectId(scope.teamId) }),
-  };
-}
-
 async function workedMinutes(scope: ReportScope): Promise<number> {
   const [total] = await LogEntryModel.aggregate<{ minutes: number }>([
     { $match: { ...entryMatch(scope), entryType: { $in: WORKED_TYPES } } },
     { $group: { _id: null, minutes: { $sum: '$minutes' } } },
   ]);
   return total?.minutes ?? 0;
-}
-
-/**
- * D02: each employee's first Completed entry per skill, kept if it falls in the scope. Entries
- * after the range cannot change which completion came first, so they are never read.
- */
-async function firstCompletions(scope: ReportScope): Promise<Completion[]> {
-  const rows = await LogEntryModel.aggregate<{
-    _id: { employeeId: Types.ObjectId; skillId: Types.ObjectId };
-    date: CalendarDate;
-    startTime: string;
-  }>([
-    {
-      $match: {
-        entryType: 'learning',
-        status: 'completed',
-        skillId: { $type: 'objectId' },
-        date: { $lte: scope.range.to },
-      },
-    },
-    { $sort: { date: 1, startTime: 1, _id: 1 } },
-    {
-      $group: {
-        _id: { employeeId: '$employeeId', skillId: '$skillId' },
-        date: { $first: '$date' },
-        startTime: { $first: '$startTime' },
-        teamId: { $first: '$teamId' },
-      },
-    },
-    { $match: entryMatch(scope) },
-  ]);
-  return rows.map((row) => ({
-    employeeId: row._id.employeeId.toString(),
-    skillId: row._id.skillId.toString(),
-    date: row.date,
-    startTime: row.startTime,
-  }));
-}
-
-/** Minutes each employee logged on a skill up to and including the entry that closed it (D02). */
-async function completionMinutes(completions: Completion[]): Promise<Map<string, number>> {
-  const result = new Map<string, number>();
-  if (completions.length === 0) return result;
-  const history = await LogEntryModel.find({
-    entryType: 'learning',
-    $or: completions.map((completion) => ({
-      employeeId: completion.employeeId,
-      skillId: completion.skillId,
-      date: { $lte: completion.date },
-    })),
-  })
-    .select('employeeId skillId date startTime minutes')
-    .lean();
-  const byPair = new Map(completions.map((completion) => [pairKey(completion), completion]));
-  for (const entry of history) {
-    if (!entry.skillId) continue;
-    const key = pairKey({
-      employeeId: entry.employeeId.toString(),
-      skillId: entry.skillId.toString(),
-    });
-    const completion = byPair.get(key);
-    if (!completion) continue;
-    const beforeOrAt =
-      entry.date < completion.date ||
-      (entry.date === completion.date && entry.startTime <= completion.startTime);
-    if (beforeOrAt) result.set(key, (result.get(key) ?? 0) + entry.minutes);
-  }
-  return result;
 }
 
 interface LearningTotals {
@@ -434,15 +357,6 @@ function summarise(
   }
   for (const completion of completions) at(completion.key).completions.push(completion.minutes);
   return totals;
-}
-
-function averageHours(minutes: number[]): number | null {
-  if (minutes.length === 0) return null;
-  return minutesToHours(minutes.reduce((sum, value) => sum + value, 0) / minutes.length);
-}
-
-function pairKey(pair: { employeeId: string; skillId: string }): string {
-  return `${pair.employeeId}:${pair.skillId}`;
 }
 
 function round(value: number, decimals: number): number {
