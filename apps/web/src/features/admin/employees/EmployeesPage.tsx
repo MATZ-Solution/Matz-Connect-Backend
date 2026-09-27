@@ -2,6 +2,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
+import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import Button from '@mui/material/Button';
@@ -35,6 +36,7 @@ import { useListParams } from '../../../core/hooks/useListParams';
 import { teamChoices } from '../teams/team-options';
 import { useTeamOptions } from '../teams/teams.api';
 import { useStatusChange } from '../useStatusChange';
+import { employeeOverviewPath } from './employee-links';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
 import { employeeResource, useSendPasswordLink } from './employees.api';
 
@@ -188,6 +190,11 @@ export function EmployeesPage() {
               <RowActionsMenu
                 label={`Actions for ${employee.name}`}
                 actions={[
+                  {
+                    label: 'View overview',
+                    icon: <InsightsOutlined fontSize="small" />,
+                    onClick: () => void navigate(employeeOverviewPath(employee.id)),
+                  },
                   {
                     label: 'View entries',
                     icon: <HistoryRounded fontSize="small" />,

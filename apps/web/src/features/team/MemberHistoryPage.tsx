@@ -7,7 +7,8 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { useListParams } from '../../core/hooks/useListParams';
 import { EntryTable } from '../entries/EntryTable';
 import { useEntries } from '../entries/entries.api';
-import { teamSearch } from './team-links';
+import { RouteTabs } from '../../components/layout/RouteTabs';
+import { memberTabs, teamSearch } from './team-links';
 import { useTeamMembers } from './team.api';
 
 const FILTERS = ['from', 'to'] as const;
@@ -40,6 +41,11 @@ export function MemberHistoryPage() {
             Team members
           </Button>
         }
+      />
+      <RouteTabs
+        label={member?.name ?? 'Team member'}
+        tabs={memberTabs(memberId, teamId)}
+        active="history"
       />
       <Paper variant="outlined">
         <ListToolbar>

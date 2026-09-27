@@ -1,0 +1,82 @@
+import type { SvgIconComponent } from '@mui/icons-material';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
+import { primaryTint } from '../../app/theme';
+
+/**
+ * One figure with its label and a line of context, in the list a dashboard or profile opens with.
+ * The icon is decoration and drops out on phones, where the tiles sit two to a row.
+ */
+export function StatTile({
+  icon: Icon,
+  label,
+  value,
+  detail,
+}: {
+  icon: SvgIconComponent;
+  label: string;
+  value: ReactNode;
+  detail?: ReactNode;
+}) {
+  return (
+    <Paper
+      component="li"
+      variant="outlined"
+      sx={{ p: 2, display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0 }}
+    >
+      <Box
+        sx={{
+          display: { xs: 'none', sm: 'grid' },
+          placeItems: 'center',
+          flexShrink: 0,
+          width: 40,
+          height: 40,
+          borderRadius: 1,
+          color: 'primary.main',
+          bgcolor: primaryTint(0.1),
+        }}
+      >
+        <Icon fontSize="small" />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+          {label}
+        </Typography>
+        <Typography
+          variant="h2"
+          component="p"
+          sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.35 }}
+        >
+          {value}
+        </Typography>
+        {detail && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {detail}
+          </Typography>
+        )}
+      </Box>
+    </Paper>
+  );
+}
+
+/** The grid the tiles sit in: two to a row on a phone, four on a wide screen. */
+export function StatTileGrid({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Box
+      component="ul"
+      aria-label={label}
+      sx={{
+        display: 'grid',
+        gap: 2,
+        gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
+        listStyle: 'none',
+        p: 0,
+        m: 0,
+      }}
+    >
+      {children}
+    </Box>
+  );
+}

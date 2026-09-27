@@ -9,12 +9,14 @@ import { DateRangeFilter, ListToolbar } from '../../../components/data/ListToolb
 import { RowActionsMenu } from '../../../components/data/RowActionsMenu';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { RouteTabs } from '../../../components/layout/RouteTabs';
 import { useAuth } from '../../../core/auth/AuthProvider';
 import { useListParams } from '../../../core/hooks/useListParams';
 import { useAppSettings } from '../../../core/settings/useAppSettings';
 import { EntryTable, entryLabel } from '../../entries/EntryTable';
 import { useEntries } from '../../entries/entries.api';
 import { useEntryEditing } from '../../entries/useEntryEditing';
+import { employeeTabs } from './employee-links';
 import { useEmployee } from './employees.api';
 
 const FILTERS = ['from', 'to'] as const;
@@ -47,6 +49,7 @@ function EmployeeEntries({ employee }: { employee: EmployeeDto }) {
           </Button>
         }
       />
+      <RouteTabs label={employee.name} tabs={employeeTabs(employee.id)} active="history" />
       <Paper variant="outlined">
         <ListToolbar>
           <DateRangeFilter

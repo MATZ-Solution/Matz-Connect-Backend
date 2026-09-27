@@ -38,6 +38,19 @@ function columns(teamId: string | undefined): LocalColumn<TeamMemberDto>[] {
       ),
     },
     {
+      id: 'overview',
+      header: 'Overview',
+      render: (member) => (
+        <Link
+          component={RouterLink}
+          to={`/team/members/${member.id}/overview${teamSearch(teamId)}`}
+          aria-label={`Overview of ${member.name}`}
+        >
+          View
+        </Link>
+      ),
+    },
+    {
       id: 'role',
       header: 'Role',
       sortValue: (member) => ROLE_LABELS[member.role],

@@ -21,7 +21,8 @@ export function ReportCard({
   title: string;
   description?: ReactNode;
   exportKind?: ExportKind;
-  filters: ReportFilters;
+  /** What an export would be limited to; only needed together with `exportKind`. */
+  filters?: ReportFilters;
   chart?: ReactNode;
   children?: ReactNode;
 }) {
@@ -48,7 +49,7 @@ export function ReportCard({
             </Typography>
           )}
         </Box>
-        {exportKind && <ExportMenu kind={exportKind} filters={filters} />}
+        {exportKind && filters && <ExportMenu kind={exportKind} filters={filters} />}
       </Box>
       {chart && <Box sx={{ px: 2.5, pb: 2.5 }}>{chart}</Box>}
       {children}
