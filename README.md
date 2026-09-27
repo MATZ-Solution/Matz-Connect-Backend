@@ -150,7 +150,8 @@ forwards `/api` requests to the API. Open the invitation link, choose a password
 
 ## Demo (sample company)
 
-A made-up company with 4 teams, 14 people and six weeks of entries, for trying the app and
+A made-up company with 4 teams, 17 people and twelve weeks of entries (stand-ups, Friday prayers,
+holidays, leave, two people still onboarding), for trying the app and
 showing it to others (DEC-019). Every demo account shares one password, `DEMO_PASSWORD`:
 
 | Sign in as             | Email                  |
