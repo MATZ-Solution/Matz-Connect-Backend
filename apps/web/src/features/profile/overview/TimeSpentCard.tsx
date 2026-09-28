@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useId } from 'react';
 import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
@@ -20,7 +21,9 @@ import { axisTicks } from '../../reports/chart-scale';
 import {
   ChartLegend,
   ChartTooltip,
+  SeriesGradients,
   Swatch,
+  seriesGradientUrl,
   type ChartDatum,
   type ChartSeries,
 } from '../../reports/components/chart-parts';
@@ -111,6 +114,7 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
   const series = useTypeSeries();
   const vars = useThemeVars();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const gradientId = useId();
   const data: ChartDatum[] = weeks.map((week) => ({
     id: week.weekStart,
     label: `Week of ${shortDate(week.weekStart)}`,
@@ -133,6 +137,7 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
           margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
           barCategoryGap="30%"
         >
+          <SeriesGradients id={gradientId} series={series} direction="vertical" />
           <CartesianGrid vertical={false} stroke={hairline} />
           <XAxis
             dataKey="id"
@@ -167,7 +172,7 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
               key={item.key}
               dataKey={(datum: ChartDatum) => datum.values[item.key] ?? 0}
               name={item.label}
-              fill={item.colour}
+              fill={seriesGradientUrl(gradientId, item.key)}
               stackId="week"
               // The data end is rounded; the baseline end stays square.
               radius={index === series.length - 1 ? [4, 4, 0, 0] : 0}

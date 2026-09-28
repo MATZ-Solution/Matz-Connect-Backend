@@ -16,6 +16,47 @@ export interface ChartDatum {
   values: Readonly<Record<string, number>>;
 }
 
+/**
+ * A subtle sheen along each series' own bars, fading toward the baseline: the same colour as the
+ * legend and tooltip swatch, just a touch more transparent at the base than at the data end, for
+ * depth on an otherwise flat fill. Purely a rendering touch on the mark itself, so identity
+ * recognition still rests on the flat swatch colour, never on the gradient (dataviz's "colour
+ * follows the entity"). `id` scopes it to one chart instance (usually `useId()`), so several
+ * charts on one page never share an SVG gradient id.
+ */
+export function SeriesGradients({
+  id,
+  series,
+  direction,
+}: {
+  id: string;
+  series: readonly ChartSeries[];
+  /** 'horizontal' fades left (base) to right (data end); 'vertical' fades top to bottom. */
+  direction: 'horizontal' | 'vertical';
+}) {
+  const [x2, y2] = direction === 'horizontal' ? [1, 0] : [0, 1];
+  return (
+    <defs>
+      {series.map((item) => (
+        <linearGradient
+          key={item.key}
+          id={seriesGradientId(id, item.key)}
+          x1="0"
+          y1="0"
+          x2={x2}
+          y2={y2}
+        >
+          <stop offset="0" stopColor={item.colour} stopOpacity={0.6} />
+          <stop offset="1" stopColor={item.colour} stopOpacity={1} />
+        </linearGradient>
+      ))}
+    </defs>
+  );
+}
+
+export const seriesGradientId = (id: string, key: string) => `${id}-${key}-fill`;
+export const seriesGradientUrl = (id: string, key: string) => `url(#${seriesGradientId(id, key)})`;
+
 /** A mark's colour beside its label: the text itself always wears text colours. */
 export function Swatch({ colour, shape }: { colour: string; shape: 'box' | 'line' }) {
   return (

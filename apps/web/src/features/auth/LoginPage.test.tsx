@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMPANY_NAME } from '../../core/branding';
+import { readRememberedAccount, rememberAccount } from '../../core/auth/remembered-account';
 import { renderAppAt } from '../../test/render';
 
 function respond(status: number, body: unknown): Response {
@@ -30,6 +31,8 @@ const signedInSession = {
 const loginResponse = vi.fn<() => Response>();
 
 beforeEach(() => {
+  // A previous test's successful sign-in must not leak into the next test's fresh browser.
+  localStorage.clear();
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL) => {
@@ -119,5 +122,52 @@ describe('Login screen (EMP01)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Forgot your password?' }),
     ).toBeInTheDocument();
+  });
+
+  it('remembers who last signed in here (EMP01)', async () => {
+    loginResponse.mockReturnValue(respond(200, signedInSession));
+    renderAppAt('/login?next=%2Fadmin%2Fteams');
+    await userEvent.type(await screen.findByLabelText('Email'), 'ayesha@matz.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'correct-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await screen.findByRole('heading', { name: 'Teams', level: 1 }, { timeout: 10_000 });
+
+    expect(readRememberedAccount()).toEqual({ name: 'Ayesha Khan', email: 'ayesha@matz.test' });
+  });
+
+  describe('a browser that has signed in before', () => {
+    beforeEach(() => {
+      rememberAccount({ name: 'Ayesha Khan', email: 'ayesha@matz.test' });
+    });
+
+    it('greets the person by name and asks only for the password', async () => {
+      renderAppAt('/login');
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Welcome back, Ayesha' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('ayesha@matz.test')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toHaveFocus();
+    });
+
+    it('signs in from the password alone, without retyping the email', async () => {
+      loginResponse.mockReturnValue(respond(200, signedInSession));
+      renderAppAt('/login');
+
+      await userEvent.type(await screen.findByLabelText('Password'), 'correct-password');
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in as Ayesha' }));
+
+      expect(await screen.findByRole('heading', { name: 'Today', level: 1 })).toBeInTheDocument();
+    });
+
+    it('"Not you?" forgets the account and shows the ordinary form', async () => {
+      renderAppAt('/login');
+
+      await userEvent.click(await screen.findByRole('button', { name: /Not you\?/ }));
+
+      expect(await screen.findByLabelText('Email')).toHaveValue('');
+      expect(readRememberedAccount()).toBeNull();
+    });
   });
 });

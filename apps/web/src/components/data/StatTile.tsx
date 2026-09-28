@@ -61,7 +61,8 @@ export function StatTile({
   );
 }
 
-/** The grid the tiles sit in: two to a row on a phone, four on a wide screen. */
+/** The grid the tiles sit in: two to a row on a phone, four on a wide screen. Each tile settles
+ * in a beat after the last, once, on the page's first paint; skipped under reduced motion (NFR14). */
 export function StatTileGrid({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box
@@ -74,6 +75,15 @@ export function StatTileGrid({ label, children }: { label: string; children: Rea
         listStyle: 'none',
         p: 0,
         m: 0,
+        '@media (prefers-reduced-motion: no-preference)': {
+          '& > li': { animation: 'matzTileIn 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both' },
+          ...Object.fromEntries(
+            Array.from({ length: 8 }, (_, index) => [
+              `& > li:nth-of-type(${index + 1})`,
+              { animationDelay: `${index * 45}ms` },
+            ]),
+          ),
+        },
       }}
     >
       {children}

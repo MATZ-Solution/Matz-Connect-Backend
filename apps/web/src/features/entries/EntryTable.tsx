@@ -39,26 +39,27 @@ const COLUMNS: Column<LogEntryDto>[] = [
     id: 'reference',
     header: 'Project / skill',
     hideBelow: 'sm',
-    render: (entry) => (
-      <>
-        <Typography sx={{ fontWeight: 600 }}>
-          {entry.project?.name ?? entry.skill?.name ?? '—'}
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: 'text.secondary',
-            overflowWrap: 'anywhere',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {entry.description}
-        </Typography>
-      </>
-    ),
+    render: (entry) => {
+      const reference = entry.project?.name ?? entry.skill?.name;
+      return (
+        <Box sx={{ minWidth: 220, whiteSpace: 'normal' }}>
+          {reference && <Typography sx={{ fontWeight: 600 }}>{reference}</Typography>}
+          <Typography
+            variant="body2"
+            sx={{
+              color: reference ? 'text.secondary' : 'text.primary',
+              overflowWrap: 'anywhere',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {entry.description}
+          </Typography>
+        </Box>
+      );
+    },
   },
   {
     id: 'hours',

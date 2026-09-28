@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { apiRequest, refreshSession } from '../api/client';
 import { sessionStore } from '../api/session-store';
+import { rememberAccount } from './remembered-account';
 
 export type AuthStatus = 'checking' | 'signedIn' | 'signedOut';
 
@@ -55,6 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       auth: false,
     });
     sessionStore.set(data);
+    // So the next sign-in on this browser can skip retyping the email (EMP01).
+    rememberAccount({ name: data.user.name, email: data.user.email });
   }, []);
 
   const signOut = useCallback(async () => {

@@ -14,6 +14,7 @@ import { visibleNavigation } from '../../app/navigation';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
 import { COMPANY_NAME } from '../../core/branding';
 import { AccountFooter } from './AccountFooter';
+import { AmbientGlow } from './AmbientGlow';
 import { BrandMark } from './BrandMark';
 import { SidebarNav } from './SidebarNav';
 
@@ -52,6 +53,7 @@ export function AppShell() {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
+      <AmbientGlow />
       {isNavigating && (
         <LinearProgress
           aria-label="Loading page"

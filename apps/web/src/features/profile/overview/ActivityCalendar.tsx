@@ -8,7 +8,7 @@ import {
   type ProfileDayDto,
   type ProfileDto,
 } from '@matz/shared';
-import { primaryTint } from '../../../app/theme';
+import { PRIMARY_COLOUR, primaryTint } from '../../../app/theme';
 import { LocalDataTable, type LocalColumn } from '../../../components/data/LocalDataTable';
 import { formatCalendarDate, formatHours } from '../../../core/format/format';
 import { ReportCard } from '../../reports/components/ReportCard';
@@ -232,6 +232,15 @@ export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
                               width: 'var(--cell)',
                               height: 'var(--cell)',
                               borderRadius: '3px',
+                              '@media (prefers-reduced-motion: no-preference)': {
+                                transition: 'transform 120ms ease, box-shadow 120ms ease',
+                              },
+                              '&:hover': {
+                                boxShadow: `0 0 0 2px var(--mui-palette-background-paper), 0 0 0 3.5px ${PRIMARY_COLOUR}`,
+                                '@media (prefers-reduced-motion: no-preference)': {
+                                  transform: 'scale(1.25)',
+                                },
+                              },
                               ...cellStyle(cell),
                             }}
                           />

@@ -1,10 +1,18 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useId } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useThemeVars } from '../../../app/useThemeVars';
 import { axisTicks } from '../chart-scale';
-import { ChartLegend, ChartTooltip, type ChartDatum, type ChartSeries } from './chart-parts';
+import {
+  ChartLegend,
+  ChartTooltip,
+  SeriesGradients,
+  seriesGradientUrl,
+  type ChartDatum,
+  type ChartSeries,
+} from './chart-parts';
 
 export type { ChartDatum, ChartSeries };
 
@@ -47,6 +55,7 @@ export function HorizontalBarChart({
 }) {
   const vars = useThemeVars();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const gradientId = useId();
   const stacked = series.length > 1;
   const plotted = data.filter((datum) => total(datum, series) > 0);
   if (plotted.length < (stacked ? 1 : 2)) return null;
@@ -67,6 +76,7 @@ export function HorizontalBarChart({
           margin={{ top: 0, right: 16, bottom: 0, left: 0 }}
           barSize={BAR_SIZE}
         >
+          <SeriesGradients id={gradientId} series={series} direction="horizontal" />
           <CartesianGrid horizontal={false} stroke={hairline} />
           <XAxis
             type="number"
@@ -104,7 +114,7 @@ export function HorizontalBarChart({
               key={item.key}
               dataKey={(datum: ChartDatum) => datum.values[item.key] ?? 0}
               name={item.label}
-              fill={item.colour}
+              fill={seriesGradientUrl(gradientId, item.key)}
               stackId={stacked ? 'total' : undefined}
               // The data end is rounded; the baseline end stays square.
               radius={index === series.length - 1 ? [0, 4, 4, 0] : 0}

@@ -35,7 +35,17 @@ function Changes({ record }: { record: AuditRecordDto }) {
   const changes = describeChanges(record);
   if (changes.length === 0) return <>—</>;
   return (
-    <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 0.5 }}>
+    <Box
+      component="dl"
+      sx={{
+        m: 0,
+        display: 'grid',
+        gridTemplateColumns: 'auto 1fr',
+        gap: 0.5,
+        minWidth: 240,
+        whiteSpace: 'normal',
+      }}
+    >
       {changes.map((change) => (
         <Box key={change.field} sx={{ display: 'contents' }}>
           <Typography component="dt" variant="body2" sx={{ fontWeight: 600, pr: 1.5 }}>
@@ -89,7 +99,7 @@ function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
       header: 'Record',
       hideBelow: 'sm',
       render: (record) => (
-        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
           {record.target.label}
         </Typography>
       ),
