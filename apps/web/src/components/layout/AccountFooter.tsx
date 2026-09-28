@@ -40,7 +40,9 @@ export function AccountFooter() {
       </Box>
       <ColorModeButton />
       <Tooltip title="Sign out">
-        <IconButton aria-label="Sign out" onClick={() => void handleSignOut()} size="small">
+        {/* Default (not small) size, so the tap target reaches 44px on phones — this sits in
+            the sidebar drawer there too, and Sign out must stay reachable everywhere (EMP16). */}
+        <IconButton aria-label="Sign out" onClick={() => void handleSignOut()}>
           <LogoutRounded fontSize="small" />
         </IconButton>
       </Tooltip>
