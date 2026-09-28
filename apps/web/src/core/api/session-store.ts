@@ -25,6 +25,13 @@ class SessionStore {
     this.emit();
   }
 
+  /** Merges a change into the signed-in user, e.g. after the Admin changes their own email. */
+  updateUser(patch: Partial<CurrentUserDto>): void {
+    if (!this.user) return;
+    this.user = { ...this.user, ...patch };
+    this.emit();
+  }
+
   clear(): void {
     const hadSession = this.accessToken !== null || this.user !== null;
     this.accessToken = null;

@@ -17,7 +17,9 @@ const TABS = [
 
 /**
  * My Profile: an overview of the person's own work and learning (EMP18), and their account
- * details, read-only apart from the password (EMP03, EMP04).
+ * details. Read-only apart from the password (EMP03, EMP04); the Admin can also change their
+ * own email here, the one exception, since it is the only role that could otherwise only reach
+ * that change by finding themselves in Manage Employees (ADM06).
  */
 export function ProfilePage() {
   const onAccount = useMatch(ACCOUNT_PATH) !== null;

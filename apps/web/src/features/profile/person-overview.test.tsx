@@ -52,7 +52,12 @@ describe('My profile overview (EMP18)', () => {
     renderAppAt('/profile');
     await userEvent.click(await screen.findByRole('tab', { name: 'Account and password' }));
 
-    expect(await screen.findByRole('heading', { name: 'Change password' })).toBeInTheDocument();
+    // Longer than the 3 s default: this tab also statically pulls in ChangeEmailDialog (only
+    // rendered for an Admin, but still imported here), which needs a moment to compile the
+    // first time a test file reaches it.
+    expect(
+      await screen.findByRole('heading', { name: 'Change password' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
   });
 });
 
