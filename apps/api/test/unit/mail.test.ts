@@ -33,6 +33,16 @@ describe('account emails name the company (DEC-018)', () => {
     expect(html).toContain('Smith &amp; &lt;Sons&gt;');
     expect(html).not.toContain('<Sons>');
   });
+
+  it('carries its logo inside the message, so it shows without loading anything', () => {
+    const { html, attachments } = email('invite');
+    const [logo] = attachments ?? [];
+
+    expect(logo).toMatchObject({ contentType: 'image/png', cid: expect.any(String) });
+    expect(logo?.content.length).toBeGreaterThan(1000);
+    expect(html).toContain(`src="cid:${logo?.cid}"`);
+    expect(html).not.toMatch(/<img[^>]+src="https?:/);
+  });
 });
 
 describe('SMTP mailer', () => {
