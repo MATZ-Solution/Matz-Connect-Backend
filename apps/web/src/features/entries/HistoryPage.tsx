@@ -1,5 +1,6 @@
 import FilterAltOffOutlined from '@mui/icons-material/FilterAltOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
@@ -77,11 +78,16 @@ export function HistoryPage() {
               />
             ) : (
               <Tooltip title={LOCKED_HINT}>
-                <LockOutlined
-                  fontSize="small"
-                  sx={{ color: 'text.disabled', mr: 1 }}
+                {/* A plain <svg> takes no focus, so without tabIndex the hint would never
+                    reach a keyboard user; the span also gives the tooltip a stable anchor. */}
+                <Box
+                  component="span"
+                  tabIndex={0}
                   aria-label="Locked"
-                />
+                  sx={{ display: 'inline-flex' }}
+                >
+                  <LockOutlined fontSize="small" sx={{ color: 'text.disabled', mr: 1 }} />
+                </Box>
               </Tooltip>
             )
           }
