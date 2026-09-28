@@ -1,15 +1,22 @@
 /**
- * The made-up company behind the demo: its skills, teams, projects, people and how each person
- * tends to work. Pure data. demo-entries.ts turns it into weeks of entries, and seed-demo-company.ts
- * writes both. Everything is invented; the emails use example.com, which is reserved for examples.
+ * The company behind the demo, shaped on the SRS: the CTO as the only Admin (DEC-003), about 17
+ * people across the four teams it names (MERN Stack, AI & Innovation, Marketing, Research), each
+ * with a Team Lead, plus their projects, skills and how each person tends to work (DEC-025). Pure
+ * data: demo-entries.ts turns it into weeks of entries, and seed-demo-company.ts writes both.
+ * Apart from the CTO, the people and their work are illustrative, not the real roster (D22).
  */
 import type { EmployeeStatus, ProjectStatus, Role } from '@matz/shared';
 
-/** The accounts to hand out. example.com is reserved for examples, so no real inbox is reached. */
+/** The company's email domain; every demo account has an address on it. */
+const EMAIL_DOMAIN = 'matzsolutions.com';
+
+const emailFor = (name: string) => `${name.toLowerCase().replace(' ', '.')}@${EMAIL_DOMAIN}`;
+
+/** One account per role to sign in with; they all share DEMO_PASSWORD. */
 export const DEMO_SIGN_INS = {
-  admin: 'admin@example.com',
-  teamLead: 'lead@example.com',
-  employee: 'employee@example.com',
+  admin: emailFor('Talha Sheikh'),
+  teamLead: emailFor('Ahmed Raza'),
+  employee: emailFor('Ayesha Khan'),
 } as const;
 
 /** How far back the entries go, so this month, last month and a skill's whole journey show up. */
@@ -348,7 +355,7 @@ const person = (
   const { persona, ...rest } = extra;
   return {
     name,
-    email: `${name.toLowerCase().replace(' ', '.')}@example.com`,
+    email: emailFor(name),
     role: 'employee',
     team,
     status: 'active',
@@ -361,8 +368,9 @@ const person = (
 const LEAD = { meetings: 0.22, admin: 0.08, learning: 0.04, logs: 0.96, dayHours: 8.5 };
 
 export const DEMO_PEOPLE: readonly DemoPerson[] = [
+  // The CTO, the company's only Admin (DEC-003). Admins belong to no team (ADM05).
   {
-    name: 'Sana Malik',
+    name: 'Talha Sheikh',
     email: DEMO_SIGN_INS.admin,
     role: 'admin',
     team: null,
@@ -392,7 +400,7 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
   // Left two weeks ago: their history stays in the reports (ADM07).
   person('Kamran Yousaf', 0, { status: 'deactivated', joinedDaysAgo: 700 }),
   // A new hire still onboarding (D13): mostly learning, and keen to log everything.
-  person('Talha Mehmood', 0, {
+  person('Faizan Akhtar', 0, {
     status: 'onboarding',
     joinedDaysAgo: 42,
     persona: { learning: 0.36, meetings: 0.12, logs: 0.99 },
@@ -411,6 +419,10 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
   person('Zainab Hussain', 2, { role: 'team_lead', joinedDaysAgo: 760, persona: LEAD }),
   person('Omar Farooq', 2, { joinedDaysAgo: 450, persona: { learning: 0.08, logs: 0.92 } }),
   person('Saad Qureshi', 2, { joinedDaysAgo: 300, persona: { learning: 0.14 } }),
+  person('Mehwish Baig', 2, {
+    joinedDaysAgo: 210,
+    persona: { learning: 0.12, meetings: 0.14, logs: 0.95 },
+  }),
   person('Maryam Iqbal', 3, {
     role: 'team_lead',
     joinedDaysAgo: 880,

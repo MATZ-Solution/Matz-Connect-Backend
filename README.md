@@ -154,11 +154,11 @@ A made-up company with 4 teams, 17 people and twelve weeks of entries (stand-ups
 holidays, leave, two people still onboarding), for trying the app and
 showing it to others (DEC-019). Every demo account shares one password, `DEMO_PASSWORD`:
 
-| Sign in as             | Email                  |
-| ---------------------- | ---------------------- |
-| Admin                  | `admin@example.com`    |
-| Team Lead (MERN Stack) | `lead@example.com`     |
-| Employee (MERN Stack)  | `employee@example.com` |
+| Sign in as                         | Email                            |
+| ---------------------------------- | -------------------------------- |
+| Admin (Talha Sheikh, CTO)          | `talha.sheikh@matzsolutions.com` |
+| Team Lead (Ahmed Raza, MERN Stack) | `ahmed.raza@matzsolutions.com`   |
+| Employee (Ayesha Khan, MERN Stack) | `ayesha.khan@matzsolutions.com`  |
 
 The demo only writes to a database whose name ends in `demo`, so it cannot touch real data.
 
