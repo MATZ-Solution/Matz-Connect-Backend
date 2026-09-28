@@ -26,18 +26,24 @@ export function AccountFooter() {
     void navigate('/login', { replace: true });
   };
 
+  const roleLine = `${ROLE_LABELS[user.role]}${user.team ? ` · ${user.team.name}` : ''}`;
+
   return (
-    <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+    <Box sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
       <UserAvatar name={user.name} />
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="subtitle2" noWrap>
-          {user.name}
-        </Typography>
-        <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
-          {ROLE_LABELS[user.role]}
-          {user.team ? ` · ${user.team.name}` : ''}
-        </Typography>
-      </Box>
+      {/* Two full-size icon buttons leave little room for the name in a 240px sidebar, so a
+          longer name (e.g. "Talha Sheikh") can still run out of space — the tooltip keeps it
+          readable in full rather than silently losing the end to an ellipsis. */}
+      <Tooltip title={`${user.name} · ${roleLine}`}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="subtitle2" noWrap>
+            {user.name}
+          </Typography>
+          <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
+            {roleLine}
+          </Typography>
+        </Box>
+      </Tooltip>
       <ColorModeButton />
       <Tooltip title="Sign out">
         {/* Default (not small) size, so the tap target reaches 44px on phones — this sits in
