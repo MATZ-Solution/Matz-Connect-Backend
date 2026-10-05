@@ -25,8 +25,9 @@ export function TeamFilter({
       // Until the teams load, the chosen id has no matching option to show.
       value={teams.data ? value : ''}
       onChange={(event) => onChange(event.target.value)}
-      required={required}
       disabled={!teams.data}
+      // `required` would add a red asterisk, which reads as a form-validation error rather than
+      // "pick one to see its dashboard" — the empty state below already says that in words.
       slotProps={required ? undefined : SHOW_ALL_CHOICE}
       sx={{ minWidth: { xs: '100%', sm: 200 } }}
     >

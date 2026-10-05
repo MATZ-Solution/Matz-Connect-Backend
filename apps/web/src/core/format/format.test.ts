@@ -6,6 +6,7 @@ import {
   formatHours,
   formatLongDate,
   formatPercent,
+  greeting,
 } from './format';
 
 describe('date formatting (NFR18)', () => {
@@ -50,5 +51,14 @@ describe('formatDateTime', () => {
   it('shows an instant as a date and 24-hour time in the company timezone (D05)', () => {
     expect(formatDateTime('2026-09-24T09:05:00.000Z', 'Asia/Karachi')).toBe('24 Sep 2026, 14:05');
     expect(formatDateTime('2026-09-24T20:30:00.000Z', 'Asia/Karachi')).toBe('25 Sep 2026, 01:30');
+  });
+});
+
+describe('greeting', () => {
+  it('follows the time of day in the company timezone (D05)', () => {
+    // 04:00 UTC is 09:00 in Karachi; 10:00 UTC is 15:00; 14:00 UTC is 19:00.
+    expect(greeting('Asia/Karachi', new Date('2026-09-26T04:00:00Z'))).toBe('Good morning');
+    expect(greeting('Asia/Karachi', new Date('2026-09-26T10:00:00Z'))).toBe('Good afternoon');
+    expect(greeting('Asia/Karachi', new Date('2026-09-26T14:00:00Z'))).toBe('Good evening');
   });
 });

@@ -1,18 +1,20 @@
 /**
- * Runs the demo with a throwaway MongoDB, so a laptop needs no MongoDB install (and this
- * project's development PC, whose CPU the installed MongoDB 8 no longer runs on, can still
- * show it). The database lives only while this runs, and starts from fresh demo data each time.
+ * Runs the demo with a throwaway MongoDB, so a laptop needs no MongoDB install. The database
+ * lives only while this runs, and starts from fresh demo data each time.
  *
  *   npm run demo:local            (settings and DEMO_PASSWORD come from apps/api/.env.demo)
+ *
+ * On a CPU older than 2013, MongoDB 5.0 and newer cannot run. Pin MongoDB 4.4 with
+ * MONGOMS_VERSION in apps/api/.env.test, which this script reads (README, "Older CPUs").
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 const DATABASE = 'matz_demo';
 /**
- * WiredTiger checkpoints are where MongoDB 8 hits the unsupported CPU instruction on older
- * processors, so the throwaway database takes them as rarely as MongoDB allows (hourly).
- * Nothing here needs durability.
+ * Checkpoints as rarely as MongoDB allows (hourly): nothing here needs durability, so this saves
+ * disk writes. It does not protect a CPU older than 2013, where MongoDB 5.0+ still stops on
+ * larger writes (README, "Older CPUs").
  */
 const CHECKPOINT_SECONDS = '3600';
 

@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { apiRequest, refreshSession } from '../api/client';
 import { sessionStore } from '../api/session-store';
+import { rememberAccount } from './remembered-account';
 
 export type AuthStatus = 'checking' | 'signedIn' | 'signedOut';
 
@@ -27,6 +28,9 @@ export interface AuthContextValue {
   signOut: () => Promise<void>;
   /** For showing or hiding UI only; the server checks every request itself (Section 8). */
   can: (permission: Permission) => boolean;
+  /** Reflects a change to the signed-in user's own record, e.g. a changed email, without a
+   * full sign-in; the server call that made the change has already succeeded. */
+  updateUser: (patch: Partial<CurrentUserDto>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -55,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       auth: false,
     });
     sessionStore.set(data);
+    // So the next sign-in on this browser can skip retyping the email (EMP01).
+    rememberAccount({ name: data.user.name, email: data.user.email });
   }, []);
 
   const signOut = useCallback(async () => {
@@ -71,6 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const updateUser = useCallback((patch: Partial<CurrentUserDto>) => {
+    sessionStore.updateUser(patch);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status: user ? 'signedIn' : checked ? 'signedOut' : 'checking',
@@ -78,8 +88,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signOut,
       can,
+      updateUser,
     }),
-    [user, checked, signIn, signOut, can],
+    [user, checked, signIn, signOut, can, updateUser],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

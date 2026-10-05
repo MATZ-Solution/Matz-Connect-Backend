@@ -1,7 +1,9 @@
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import {
   ENTRY_STATUS_LABELS,
   ENTRY_TYPE_LABELS,
+  type EntryType,
   type ListResponse,
   type LogEntryDto,
 } from '@matz/shared';
@@ -10,6 +12,8 @@ import type { ReactNode } from 'react';
 import { DataTable, type Column } from '../../components/data/DataTable';
 import { STATUS_TONES, StatusChip } from '../../components/data/StatusChip';
 import { formatCalendarDate, formatHours, formatTimeRange } from '../../core/format/format';
+import { useEntryTypeColour } from '../reports/chart-colours';
+import { ENTRY_TYPE_ICONS } from './entry-type-icons';
 
 const COLUMNS: Column<LogEntryDto>[] = [
   {
@@ -17,35 +21,56 @@ const COLUMNS: Column<LogEntryDto>[] = [
     header: 'Date',
     sortField: 'date',
     render: (entry) => (
-      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-        {formatCalendarDate(entry.date)}
-      </Typography>
+      <>
+        <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+          {formatCalendarDate(entry.date)}
+        </Typography>
+        <Typography
+          variant="body2"
+          sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
+        >
+          {formatTimeRange(entry.startTime, entry.endTime)}
+        </Typography>
+      </>
     ),
   },
-  {
-    id: 'time',
-    header: 'Time',
-    hideBelow: 'sm',
-    render: (entry) => formatTimeRange(entry.startTime, entry.endTime),
-  },
-  { id: 'type', header: 'Type', render: (entry) => ENTRY_TYPE_LABELS[entry.entryType] },
+  { id: 'type', header: 'Type', render: (entry) => <EntryTypeLabel type={entry.entryType} /> },
   {
     id: 'reference',
     header: 'Project / skill',
-    hideBelow: 'md',
-    render: (entry) => entry.project?.name ?? entry.skill?.name ?? '—',
+    hideBelow: 'sm',
+    render: (entry) => {
+      const reference = entry.project?.name ?? entry.skill?.name;
+      return (
+        <Box sx={{ minWidth: 220, whiteSpace: 'normal' }}>
+          {reference && <Typography sx={{ fontWeight: 600 }}>{reference}</Typography>}
+          <Typography
+            variant="body2"
+            sx={{
+              color: reference ? 'text.secondary' : 'text.primary',
+              overflowWrap: 'anywhere',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {entry.description}
+          </Typography>
+        </Box>
+      );
+    },
   },
   {
-    id: 'description',
-    header: 'Description',
-    hideBelow: 'md',
+    id: 'hours',
+    header: 'Hours',
+    align: 'right',
     render: (entry) => (
-      <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-        {entry.description}
-      </Typography>
+      <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {formatHours(entry.hours)}
+      </Box>
     ),
   },
-  { id: 'hours', header: 'Hours', align: 'right', render: (entry) => formatHours(entry.hours) },
   {
     id: 'status',
     header: 'Status',
@@ -58,6 +83,18 @@ const COLUMNS: Column<LogEntryDto>[] = [
     ),
   },
 ];
+
+/** An entry type with its icon; the name is always written out (not colour alone). */
+function EntryTypeLabel({ type }: { type: EntryType }) {
+  const Icon = ENTRY_TYPE_ICONS[type];
+  const colourFor = useEntryTypeColour();
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
+      <Icon aria-hidden sx={{ fontSize: 18, color: colourFor(type) }} />
+      {ENTRY_TYPE_LABELS[type]}
+    </Box>
+  );
+}
 
 /** Paging and sorting state, as returned by useListParams. */
 interface ListState {

@@ -72,12 +72,41 @@ replaceable in tests.
     2. In PowerShell **as Administrator**, run `scripts\windows\enable-mongodb-replica-set.ps1`.
     3. Then run `npm run db:init-replica-set -w @matz/api` (not as Administrator).
 
-  MongoDB officially needs an Intel Haswell (2013), AMD Bulldozer or newer CPU. On an older
-  CPU it can stop with error `0xC000001D` (illegal instruction), most often under heavy writes,
-  and then fail on every start. To recover, run `scripts\windows\repair-local-mongodb.ps1` as
-  Administrator: it moves the data files aside (never deleting them) and starts the service
-  empty. Then run `npm run db:init-replica-set -w @matz/api` and `npm run setup:admin`. On such
-  a machine, Atlas avoids the problem.
+  On a computer older than 2013, see [Older CPUs](#older-cpus-before-2013) below: MongoDB 5.0
+  and newer do not run on it.
+
+#### Older CPUs (before 2013)
+
+MongoDB 5.0 and newer need an Intel Haswell (2013), AMD Bulldozer or newer CPU. On an older one,
+such as the Sandy Bridge Core i5-2400 this project was started on, `mongod` stops with error
+`0xC000001D` (illegal instruction) on ordinary writes of moderate size and when it recovers
+after an unclean stop, and then fails on every start. The cause is one instruction in the
+program itself (BMI2 `BZHI`), so no setting avoids it. Production is not affected: Atlas runs
+on current hardware.
+
+MongoDB 4.4 predates the requirement and is the oldest server the app's driver supports (the app
+uses nothing newer), so use it for local development. It is out of support: never for real data.
+
+1. Create `apps/api/.env.test` (a per-computer file that Git ignores). The second line keeps the
+   download inside this repository; write its full path:
+
+   ```
+   MONGOMS_VERSION=4.4.29
+   MONGOMS_DOWNLOAD_DIR=C:/path/to/this/repository/node_modules/.cache/mongodb-memory-server
+   ```
+
+   The first test or database run downloads `mongod` (about 280 MB, once). `npm test` and
+   `npm run demo:local` then use it, with nothing to install.
+
+2. For a development database that lasts between runs, no installer or Administrator needed:
+
+   ```bash
+   npm run db:dev -w @matz/api                # leave it running; Ctrl+C stops it
+   npm run db:init-replica-set -w @matz/api   # once, from a second terminal
+   npm run setup:admin
+   ```
+
+   Its files are in `apps/api/.data/` (ignored by Git). `MONGODB_URI` needs no change.
 
 ### 2. Install and configure
 
@@ -121,14 +150,15 @@ forwards `/api` requests to the API. Open the invitation link, choose a password
 
 ## Demo (sample company)
 
-A made-up company with 4 teams, 14 people and six weeks of entries, for trying the app and
+A made-up company with 4 teams, 17 people and twelve weeks of entries (stand-ups, Friday prayers,
+holidays, leave, two people still onboarding), for trying the app and
 showing it to others (DEC-019). Every demo account shares one password, `DEMO_PASSWORD`:
 
-| Sign in as             | Email                  |
-| ---------------------- | ---------------------- |
-| Admin                  | `admin@example.com`    |
-| Team Lead (MERN Stack) | `lead@example.com`     |
-| Employee (MERN Stack)  | `employee@example.com` |
+| Sign in as                         | Email                            |
+| ---------------------------------- | -------------------------------- |
+| Admin (Talha Sheikh, CTO)          | `talha.sheikh@matzsolutions.com` |
+| Team Lead (Ahmed Raza, MERN Stack) | `ahmed.raza@matzsolutions.com`   |
+| Employee (Ayesha Khan, MERN Stack) | `ayesha.khan@matzsolutions.com`  |
 
 The demo only writes to a database whose name ends in `demo`, so it cannot touch real data.
 

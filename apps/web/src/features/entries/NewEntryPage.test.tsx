@@ -1,5 +1,5 @@
 import { LEARNING_COMPLETED_HINT, todayIn } from '@matz/shared';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAppAt } from '../../test/render';
@@ -52,9 +52,12 @@ const options = {
 };
 
 const savedEntries: unknown[] = [];
+/** Entries already logged on the day shown, as the entry list returns them. */
+let dayEntries: unknown[] = [];
 
 beforeEach(() => {
   savedEntries.length = 0;
+  dayEntries = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -78,7 +81,10 @@ beforeEach(() => {
         );
       }
       return Promise.resolve(
-        respond(200, { data: [], meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 0 } }),
+        respond(200, {
+          data: url.includes('/me/entries?') ? dayEntries : [],
+          meta: { page: 1, pageSize: 100, totalItems: dayEntries.length, totalPages: 1 },
+        }),
       );
     }),
   );
@@ -96,6 +102,12 @@ async function chooseOption(label: string, option: string) {
   await userEvent.click(
     await within(screen.getByRole('listbox')).findByRole('option', { name: option }),
   );
+}
+
+/** Entry type and status are one-tap choices: radio buttons in a named group. */
+async function choose(group: string, option: string) {
+  const choices = await screen.findByRole('radiogroup', { name: group });
+  await userEvent.click(within(choices).getByRole('radio', { name: option }));
 }
 
 function setTime(label: string, value: string) {
@@ -117,11 +129,11 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     await screen.findByLabelText('Employee');
     expect(screen.queryByRole('combobox', dropdown('Project'))).not.toBeInTheDocument();
 
-    await chooseOption('Entry type', 'Project Work');
+    await choose('Entry type', 'Project Work');
     expect(await screen.findByRole('combobox', dropdown('Project'))).toBeInTheDocument();
     expect(screen.queryByRole('combobox', dropdown('Skill'))).not.toBeInTheDocument();
 
-    await chooseOption('Entry type', 'Learning/Upskilling');
+    await choose('Entry type', 'Learning/Upskilling');
     expect(await screen.findByRole('combobox', dropdown('Skill'))).toBeInTheDocument();
     expect(screen.queryByRole('combobox', dropdown('Project'))).not.toBeInTheDocument();
   });
@@ -130,7 +142,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
 
-    await chooseOption('Entry type', 'Learning/Upskilling');
+    await choose('Entry type', 'Learning/Upskilling');
 
     expect(await screen.findByText(LEARNING_COMPLETED_HINT)).toBeInTheDocument();
   });
@@ -148,11 +160,11 @@ describe('New Log Entry (EMP06–EMP11)', () => {
   it('refuses an end time that is not after the start time (EMP17)', async () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
-    await chooseOption('Entry type', 'Meeting');
+    await choose('Entry type', 'Meeting');
     await userEvent.type(screen.getByLabelText('Description'), 'Stand-up');
     setTime('Start time', '17:00');
     setTime('End time', '09:00');
-    await chooseOption('Status', 'Completed');
+    await choose('Status', 'Completed');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
@@ -163,12 +175,12 @@ describe('New Log Entry (EMP06–EMP11)', () => {
   it('saves, then clears the form and stays open for the next entry (EMP10)', async () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
-    await chooseOption('Entry type', 'Project Work');
+    await choose('Entry type', 'Project Work');
     await chooseOption('Project', 'Daily Log');
     await userEvent.type(screen.getByLabelText('Description'), 'Built the form');
     setTime('Start time', '09:00');
     setTime('End time', '10:30');
-    await chooseOption('Status', 'In Progress');
+    await choose('Status', 'In Progress');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
@@ -186,5 +198,50 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     // The next task usually starts when the last one ended.
     expect(screen.getByLabelText('Start time')).toHaveValue('10:30');
     expect(screen.getByRole('heading', { name: 'New log entry', level: 1 })).toBeInTheDocument();
+  });
+});
+
+describe('logging an entry quickly (NFR13)', () => {
+  it('shows every entry type and status as a one-tap choice', async () => {
+    renderAppAt('/entries/new');
+
+    const types = await screen.findByRole('radiogroup', { name: 'Entry type' });
+    const statuses = screen.getByRole('radiogroup', { name: 'Status' });
+    expect(within(types).getAllByRole('radio')).toHaveLength(6);
+    expect(within(statuses).getAllByRole('radio')).toHaveLength(5);
+
+    await choose('Entry type', 'Meeting');
+    expect(within(types).getByRole('radio', { name: 'Meeting' })).toBeChecked();
+  });
+
+  it("starts the next entry when the day's last one ended", async () => {
+    dayEntries = [
+      { id: 'a', startTime: '09:00', endTime: '09:15', minutes: 15 },
+      { id: 'b', startTime: '09:15', endTime: '11:00', minutes: 105 },
+    ];
+    renderAppAt('/entries/new');
+
+    await waitFor(() => expect(screen.getByLabelText('Start time')).toHaveValue('11:00'));
+  });
+
+  it('sets the end time from the start with one tap', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    setTime('Start time', '09:00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'End 30 min after the start' }));
+
+    expect(screen.getByLabelText('End time')).toHaveValue('09:30');
+    expect(await screen.findByText('0.50 hours')).toBeInTheDocument();
+  });
+
+  it('keeps notes out of the way until they are wanted', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    expect(screen.queryByLabelText('Notes (optional)')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add notes' }));
+
+    expect(screen.getByLabelText('Notes (optional)')).toBeInTheDocument();
   });
 });

@@ -27,11 +27,12 @@ export function NewEntryPage() {
           </Button>
         }
       />
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, maxWidth: 720 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, maxWidth: 760 }}>
         {settings.data ? (
           <EntryForm
             timeZone={settings.data.companyTimezone}
             submitLabel="Save entry"
+            stickyActions
             onSaved={(result) => {
               const { message, severity } = savedMessage('Entry saved', result);
               notify(message, severity);

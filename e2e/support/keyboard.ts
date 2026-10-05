@@ -20,17 +20,16 @@ export async function tabTo(page: Page, target: Locator, key = 'Tab'): Promise<v
   await expect(target, `Tab never reached the element within ${MAX_TABS} presses`).toBeFocused();
 }
 
-/** Opens a focused MUI dropdown and chooses an option with the arrow keys and Enter. */
-export async function chooseWithKeyboard(page: Page, option: string): Promise<void> {
-  await page.keyboard.press('ArrowDown');
-  const listbox = page.getByRole('listbox');
-  await expect(listbox).toBeVisible();
-  const wanted = listbox.getByRole('option', { name: option, exact: true });
-  for (let presses = 0; presses < 20; presses += 1) {
-    if (await wanted.evaluate((element) => element === document.activeElement)) break;
-    await page.keyboard.press('ArrowDown');
+/**
+ * With a radio button of a group focused, selects it, then moves through the group with the
+ * arrow keys until `option` is chosen, as a keyboard user would.
+ */
+export async function chooseRadioWithKeyboard(page: Page, option: string): Promise<void> {
+  const wanted = page.getByRole('radio', { name: option, exact: true });
+  await page.keyboard.press('Space');
+  for (let presses = 0; presses < 10; presses += 1) {
+    if (await wanted.isChecked()) break;
+    await page.keyboard.press('ArrowRight');
   }
-  await expect(wanted).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(listbox).toBeHidden();
+  await expect(wanted).toBeChecked();
 }

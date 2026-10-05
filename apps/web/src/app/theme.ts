@@ -26,8 +26,47 @@ declare module '@mui/material/styles' {
  * Design tokens from the UX prototype (R01): teal accent, warm neutral surfaces,
  * Sora for headings and Source Sans 3 for text, 12px corners. Light and dark schemes.
  */
+/** The primary colour as a CSS variable, for style values that take no palette key. */
+export const PRIMARY_COLOUR = 'var(--mui-palette-primary-main)';
+
+/** A see-through tint of the primary colour that follows the light or dark scheme. */
+export function primaryTint(opacity: number): string {
+  return `rgba(var(--mui-palette-primary-mainChannel) / ${opacity})`;
+}
+
+/** A see-through tint of the secondary colour that follows the light or dark scheme. */
+export function secondaryTint(opacity: number): string {
+  return `rgba(var(--mui-palette-secondary-mainChannel) / ${opacity})`;
+}
+
+/**
+ * A see-through tint of the card surface itself, for the dark scheme's glass panels (DEC-024).
+ * Light mode never uses this: translucency reads as murk on a pale background, so its surfaces
+ * stay flat and matte.
+ */
+export function paperTint(opacity: number): string {
+  return `rgba(var(--mui-palette-background-paperChannel) / ${opacity})`;
+}
+
+/** A soft edge-plus-glow in the primary colour, for the dark scheme's elevated panels. */
+export const GLOW_RING = [
+  `0 0 0 1px rgba(var(--mui-palette-primary-mainChannel) / 0.16)`,
+  `0 16px 40px -20px rgba(var(--mui-palette-primary-mainChannel) / 0.55)`,
+].join(', ');
+
 const HEADING_FONT = '"Sora", "Segoe UI", system-ui, sans-serif';
 const BODY_FONT = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
+
+/** A gentle rise on hover and focus, for cards a person can act on. Still there but motionless when the visitor asks for reduced motion (NFR14). */
+const liftOnInteraction = {
+  '@media (prefers-reduced-motion: no-preference)': {
+    transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
+  },
+  '&:hover, &:focus-within': {
+    borderColor: PRIMARY_COLOUR,
+    '@media (prefers-reduced-motion: no-preference)': { transform: 'translateY(-2px)' },
+  },
+};
 
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data' },
@@ -88,21 +127,71 @@ export const theme = createTheme({
     MuiPaper: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
-        outlined: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
+        // A flat, matte surface in light mode; a glass panel with a soft primary-colour glow
+        // over the ambient background (AmbientGlow) in dark mode (DEC-024). Kept to `outlined`,
+        // the variant every card in the app already uses, so the whole product picks it up.
+        outlined: ({ theme }) => ({
+          borderColor: theme.vars.palette.divider,
+          ...theme.applyStyles('dark', {
+            backgroundColor: paperTint(0.75),
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            boxShadow: GLOW_RING,
+          }),
+        }),
       },
     },
+    MuiCard: {
+      defaultProps: { elevation: 0 },
+      styleOverrides: {
+        root: ({ theme }) => ({
+          borderColor: theme.vars.palette.divider,
+          ...liftOnInteraction,
+          ...theme.applyStyles('dark', {
+            backgroundColor: paperTint(0.75),
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            boxShadow: GLOW_RING,
+          }),
+        }),
+      },
+    },
+    // Tables read as data: names, dates and figures stay on one line, figures line up in
+    // columns, and long text (descriptions, audit details) opts back into wrapping.
     MuiTableCell: {
       styleOverrides: {
         head: ({ theme }) => ({
           fontWeight: 600,
+          fontSize: '0.8125rem',
+          letterSpacing: '0.01em',
           color: theme.vars.palette.text.secondary,
           whiteSpace: 'nowrap',
         }),
+        body: {
+          fontSize: '0.9375rem',
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap',
+          paddingTop: 12,
+          paddingBottom: 12,
+        },
       },
+    },
+    MuiTableRow: {
+      styleOverrides: { root: { '&:last-of-type > td': { borderBottom: 0 } } },
     },
     MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
     MuiDialogTitle: {
       styleOverrides: { root: { fontFamily: HEADING_FONT, fontWeight: 600, fontSize: '1.125rem' } },
+    },
+    // Keyframes live here once, rather than injected by every component that uses them.
+    MuiCssBaseline: {
+      styleOverrides: {
+        // A stat tile's one-time settle-in (StatTile.tsx).
+        '@keyframes matzTileIn': {
+          from: { transform: 'translateY(6px)', opacity: 0 },
+          to: { transform: 'translateY(0)', opacity: 1 },
+        },
+      },
     },
   },
 });

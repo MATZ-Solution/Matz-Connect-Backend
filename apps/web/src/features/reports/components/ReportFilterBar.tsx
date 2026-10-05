@@ -1,8 +1,8 @@
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import { todayIn, type DateRangeDto } from '@matz/shared';
-import { DateFilter } from '../../../components/data/ListToolbar';
+import { useState } from 'react';
+import { DateRangeFilter } from '../../../components/data/ListToolbar';
+import { ChoiceGroup, type Choice } from '../../../components/forms/ChoiceField';
 import { useAppSettings } from '../../../core/settings/useAppSettings';
 import { TeamFilter } from '../../team/TeamFilter';
 import {
@@ -17,10 +17,19 @@ import type { ReportFilters } from '../reports.api';
 
 type FilterChanges = { [Key in keyof ReportFilters]?: string };
 
+const CUSTOM = 'custom';
+const PERIOD_CHOICES: readonly Choice[] = [...PERIODS, CUSTOM].map((value) => ({
+  value,
+  label: PERIOD_LABELS[value as Period | typeof CUSTOM],
+}));
+
+const isPeriod = (choice: string): choice is Period =>
+  (PERIODS as readonly string[]).includes(choice);
+
 /**
- * One row of filters above everything they scope: the date range (default this month, Section 7)
- * and, where the view allows it, the team (ADM01, D20). The date fields show the range the
- * figures cover, including the default.
+ * The filters above everything they scope: the period (default this month, Section 7) as choices
+ * that are all in view, the exact dates only when a custom range is wanted, and, where the view
+ * allows it, the team (ADM01, D20).
  */
 export function ReportFilterBar({
   filters,
@@ -38,12 +47,22 @@ export function ReportFilterBar({
   const settings = useAppSettings();
   const timeZone = settings.data?.companyTimezone;
   const today = timeZone ? todayIn(timeZone) : undefined;
-  const period = today ? periodOf(filters, today) : DEFAULT_PERIOD;
+  const hasRange = Boolean(filters.from ?? filters.to);
+  // Until the company timezone is known, a range in the address cannot be matched to a period.
+  const period = today ? periodOf(filters, today) : hasRange ? CUSTOM : DEFAULT_PERIOD;
+  // Stays open while the dates are edited, even if they happen to spell out a period.
+  const [customChosen, setCustomChosen] = useState(false);
+  const showDates = customChosen || period === CUSTOM;
   const from = filters.from ?? range?.from ?? '';
   const to = filters.to ?? range?.to ?? '';
 
-  const choosePeriod = (choice: Period | 'custom') => {
-    if (!today || choice === 'custom') return;
+  const choosePeriod = (choice: string) => {
+    if (!today) return;
+    if (!isPeriod(choice)) {
+      setCustomChosen(true);
+      return;
+    }
+    setCustomChosen(false);
     // The default period is left out of the URL, so the API applies it.
     onChange(choice === DEFAULT_PERIOD ? { from: '', to: '' } : periodRange(choice, today));
   };
@@ -53,34 +72,28 @@ export function ReportFilterBar({
       role="group"
       aria-label="Filters"
       direction="row"
-      sx={{ flexWrap: 'wrap', gap: 2, mb: 3 }}
+      sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2, mb: 3 }}
     >
-      <TextField
-        select
-        size="small"
+      <ChoiceGroup
         label="Period"
-        value={period}
+        hideLabel
+        name="period"
+        choices={PERIOD_CHOICES}
+        value={showDates ? CUSTOM : period}
+        onChange={choosePeriod}
         disabled={!today}
-        onChange={(event) => choosePeriod(event.target.value as Period | 'custom')}
-        sx={{ minWidth: { xs: '100%', sm: 160 } }}
-      >
-        {PERIODS.map((choice) => (
-          <MenuItem key={choice} value={choice}>
-            {PERIOD_LABELS[choice]}
-          </MenuItem>
-        ))}
-        <MenuItem value="custom" disabled>
-          {PERIOD_LABELS.custom}
-        </MenuItem>
-      </TextField>
-      {/* Changing one end keeps the other where it is shown, not where a default would put it. */}
-      <DateFilter label="From" value={from} onChange={(value) => onChange({ from: value, to })} />
-      <DateFilter
-        label="To"
-        value={to}
-        min={from || undefined}
-        onChange={(value) => onChange({ from, to: value })}
       />
+      {showDates && (
+        <>
+          {/* Changing one end keeps the other where it is shown, not where a default would put it. */}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => onChange({ from: value, to })}
+            onToChange={(value) => onChange({ from, to: value })}
+          />
+        </>
+      )}
       {team && (
         <TeamFilter
           value={filters.teamId ?? ''}

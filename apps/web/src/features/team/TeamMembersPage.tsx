@@ -7,6 +7,7 @@ import { EMPLOYEE_STATUS_LABELS, ROLE_LABELS, type TeamMemberDto } from '@matz/s
 import { Link as RouterLink } from 'react-router';
 import { ListToolbar } from '../../components/data/ListToolbar';
 import { STATUS_TONES, StatusChip } from '../../components/data/StatusChip';
+import { PersonCell } from '../../components/data/UserAvatar';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -25,12 +26,27 @@ function columns(teamId: string | undefined): LocalColumn<TeamMemberDto>[] {
       header: 'Name',
       sortValue: (member) => member.name,
       render: (member) => (
+        <PersonCell name={member.name}>
+          <Link
+            component={RouterLink}
+            to={`/team/members/${member.id}${teamSearch(teamId)}`}
+            sx={{ fontWeight: 600 }}
+          >
+            {member.name}
+          </Link>
+        </PersonCell>
+      ),
+    },
+    {
+      id: 'overview',
+      header: 'Overview',
+      render: (member) => (
         <Link
           component={RouterLink}
-          to={`/team/members/${member.id}${teamSearch(teamId)}`}
-          sx={{ fontWeight: 600 }}
+          to={`/team/members/${member.id}/overview${teamSearch(teamId)}`}
+          aria-label={`Overview of ${member.name}`}
         >
-          {member.name}
+          View
         </Link>
       ),
     },

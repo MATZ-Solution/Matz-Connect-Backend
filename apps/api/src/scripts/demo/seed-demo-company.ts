@@ -1,5 +1,5 @@
 /** Writes the demo company (demo-company.ts) into a connected, empty database. */
-import { startOfDayInZone, todayIn, type CalendarDate } from '@matz/shared';
+import { addDays, startOfDayInZone, todayIn, type CalendarDate } from '@matz/shared';
 import type { Types } from 'mongoose';
 import { EmployeeModel } from '../../modules/employees/employee.model.js';
 import { LogEntryModel } from '../../modules/entries/log-entry.model.js';
@@ -59,7 +59,7 @@ export async function seedDemoCompany(options: {
       role: member.role,
       teamId: member.team === null ? null : teams[member.team]?._id,
       status: member.status,
-      joinedAt: '2025-01-06',
+      joinedAt: addDays(today, -member.joinedDaysAgo),
     })),
   );
 

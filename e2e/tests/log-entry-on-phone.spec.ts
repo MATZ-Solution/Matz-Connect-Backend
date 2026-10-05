@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, openFromMenu, signIn } from '../support/app.js';
+import { openFromMenu, pick, signIn } from '../support/app.js';
 import { e2eUsers } from '../support/environment.js';
 import { hourFor, twoDigits } from '../support/time-slots.js';
 
@@ -14,13 +14,13 @@ test('logs an entry on a phone-sized screen (VA04, EMP06–EMP10)', async ({ pag
 
   await openFromMenu(page, 'New entry');
   await expect(page.getByRole('heading', { level: 1, name: 'New log entry' })).toBeVisible();
-  await choose(page, 'Entry type', 'Meeting');
+  await pick(page, 'Entry type', 'Meeting');
   await page.getByLabel('Description').fill(description);
   await page.getByLabel('Start time').fill(start);
   await page.getByLabel('End time').fill(end);
   // EMP09: hours are shown before saving, calculated from the times.
   await expect(page.getByText('1.00 hours')).toBeVisible();
-  await choose(page, 'Status', 'Completed');
+  await pick(page, 'Status', 'Completed');
   await page.getByRole('button', { name: 'Save entry' }).click();
 
   await expect(page.getByText(/Entry saved: 1\.00 hours/)).toBeVisible();

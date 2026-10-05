@@ -2,12 +2,13 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
-import { DateFilter, ListToolbar } from '../../components/data/ListToolbar';
+import { DateRangeFilter, ListToolbar } from '../../components/data/ListToolbar';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useListParams } from '../../core/hooks/useListParams';
 import { EntryTable } from '../entries/EntryTable';
 import { useEntries } from '../entries/entries.api';
-import { teamSearch } from './team-links';
+import { RouteTabs } from '../../components/layout/RouteTabs';
+import { memberTabs, teamSearch } from './team-links';
 import { useTeamMembers } from './team.api';
 
 const FILTERS = ['from', 'to'] as const;
@@ -41,18 +42,18 @@ export function MemberHistoryPage() {
           </Button>
         }
       />
+      <RouteTabs
+        label={member?.name ?? 'Team member'}
+        tabs={memberTabs(memberId, teamId)}
+        active="history"
+      />
       <Paper variant="outlined">
         <ListToolbar>
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
         </ListToolbar>
         <EntryTable

@@ -1,8 +1,11 @@
+import FilterAltOffOutlined from '@mui/icons-material/FilterAltOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import type { EntityRef } from '@matz/shared';
-import { DateFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
+import { DateRangeFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../components/data/RowActionsMenu';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useListParams } from '../../core/hooks/useListParams';
@@ -36,16 +39,11 @@ export function HistoryPage() {
       />
       <Paper variant="outlined">
         <ListToolbar>
-          <DateFilter
-            label="From"
-            value={from}
-            onChange={(value) => list.setFilter('from', value)}
-          />
-          <DateFilter
-            label="To"
-            value={to}
-            min={from || undefined}
-            onChange={(value) => list.setFilter('to', value)}
+          <DateRangeFilter
+            from={from}
+            to={to}
+            onFromChange={(value) => list.setFilter('from', value)}
+            onToChange={(value) => list.setFilter('to', value)}
           />
           <FilterSelect
             label="Project"
@@ -59,6 +57,11 @@ export function HistoryPage() {
             options={toOptions(filters.data?.skills)}
             onChange={(value) => list.setFilter('skillId', value)}
           />
+          {isFiltered && (
+            <Button startIcon={<FilterAltOffOutlined />} onClick={list.clearFilters}>
+              Clear filters
+            </Button>
+          )}
         </ListToolbar>
         <EntryTable
           caption="My entries"
@@ -75,11 +78,16 @@ export function HistoryPage() {
               />
             ) : (
               <Tooltip title={LOCKED_HINT}>
-                <LockOutlined
-                  fontSize="small"
-                  sx={{ color: 'text.disabled', mr: 1 }}
+                {/* A plain <svg> takes no focus, so without tabIndex the hint would never
+                    reach a keyboard user; the span also gives the tooltip a stable anchor. */}
+                <Box
+                  component="span"
+                  tabIndex={0}
                   aria-label="Locked"
-                />
+                  sx={{ display: 'inline-flex' }}
+                >
+                  <LockOutlined fontSize="small" sx={{ color: 'text.disabled', mr: 1 }} />
+                </Box>
               </Tooltip>
             )
           }

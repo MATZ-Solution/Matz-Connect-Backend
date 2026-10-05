@@ -184,6 +184,97 @@ export interface DashboardDto extends ReportsDto {
   tiles: DashboardTilesDto;
 }
 
+/** Who a profile is about (EMP18, TL06, ADM16). */
+export interface ProfileEmployeeDto {
+  id: string;
+  name: string;
+  /** Shown to the person and to Admins; a Team Lead sees a member's name, not their email (TL03). */
+  email: string | null;
+  role: Role;
+  status: EmployeeStatus;
+  team: EntityRef | null;
+  joinedAt: CalendarDate;
+}
+
+/** The period's figures, each next to the person's own previous period, never another person's. */
+export interface ProfileSummaryDto {
+  workedHours: number;
+  previousWorkedHours: number;
+  learningHours: number;
+  previousLearningHours: number;
+  /** Learning as a share of worked hours, from 0 to 1. */
+  learningShare: number;
+  entries: number;
+  /**
+   * Monday to Friday days with at least one entry; a Leave/Off day counts, because it is accounted
+   * for. Weekend work is in the hours but not here, so this never passes `weekdays`.
+   */
+  daysLogged: number;
+  /** Monday to Friday days in the period so far: what `daysLogged` is set against. */
+  weekdays: number;
+  /** Worked hours per day on which any were worked; null when none were. */
+  averageHoursPerWorkedDay: number | null;
+  hoursByType: Record<EntryType, number>;
+  /** Skills closed within the period (D02) and the average hours it took; null when none. */
+  completedSkills: number;
+  averageHoursPerCompletedSkill: number | null;
+}
+
+export interface ProfileWeekDto {
+  /** The Monday the week starts on (D05). */
+  weekStart: CalendarDate;
+  hoursByType: Record<EntryType, number>;
+}
+
+export interface ProfileDayDto {
+  date: CalendarDate;
+  workedHours: number;
+  leaveHours: number;
+}
+
+export interface ProfileProjectRow {
+  project: EntityRef;
+  team: EntityRef;
+  hours: number;
+  entries: number;
+  lastWorked: CalendarDate;
+}
+
+/** A skill the person has logged learning time against, as of the end of the period (D02). */
+export interface ProfileSkillRow {
+  skill: EntityRef;
+  category: string;
+  hours: number;
+  sessions: number;
+  firstLogged: CalendarDate;
+  lastLogged: CalendarDate;
+  /** The date of the first Completed entry, which closes the skill; null while it is open. */
+  completedOn: CalendarDate | null;
+  /** Hours logged up to and including that entry; null while the skill is open. */
+  hoursToComplete: number | null;
+  completedInPeriod: boolean;
+}
+
+/**
+ * One person's logged work and learning over a period (EMP18, TL06, ADM16). It is built only from
+ * their entries: no score, no ranking and no comparison with other people.
+ */
+export interface ProfileDto {
+  employee: ProfileEmployeeDto;
+  range: DateRangeDto;
+  /** The figures run to here: the end of the period, or today if that is earlier. */
+  asOf: CalendarDate;
+  /** The stretch of the same length just before the period, for comparing a person with themselves. */
+  previousRange: DateRangeDto;
+  /** The one team whose entries are shown, when the viewer may see only that team's (D01). */
+  teamScope: EntityRef | null;
+  summary: ProfileSummaryDto;
+  weeks: ProfileWeekDto[];
+  days: ProfileDayDto[];
+  projects: ProfileProjectRow[];
+  skills: ProfileSkillRow[];
+}
+
 /** Team Members (TL03). */
 export interface TeamMemberDto {
   id: string;

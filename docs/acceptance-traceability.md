@@ -7,7 +7,8 @@ staging before acceptance (VA01).
 ## Summary
 
 All 37 stories and all 130 acceptance criteria are met. None is missing or only
-partly done.
+partly done. Three stories added afterwards, at the owner's request, are listed at the end
+(EMP18, TL06, ADM16: 9 criteria, all met by tests).
 
 | Status          | Criteria | Meaning                                                                                          |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------ |
@@ -413,3 +414,38 @@ As an Admin, I want the first Admin account created when the system is set up, s
 | 1   | A one-time setup script creates the first Admin account from settings supplied at deployment, not from values written in the code.     | Met (test)      | A:first-admin 'creates an active Admin from the deployment settings and emails an invitation' |
 | 2   | Running the script again does not create a second Admin.                                                                               | Met (test)      | A:first-admin 'does not create a second Admin when run again'                                 |
 | 3   | Teams, projects, skills and employees are then entered through the Admin screens; historical Google Sheets data is not imported in v1. | Met (by design) | There is no import feature; the roster is entered on the Admin screens (ADM05–ADM11)          |
+
+## Added after SRS v0.9: the profile overview (DEC-022)
+
+Three stories were added at the project owner's delegated request, after the SRS was written. The
+SRS has no IDs for them yet, so they take the next free numbers. Each criterion is met and tested.
+
+### EMP18
+
+As an employee, I want an overview of my own logged work and learning, so that I can see where my time goes and how my skills are growing.
+
+| #   | Acceptance criterion                                                                                                                     | Status     | Evidence                                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | My profile shows, for a period (default this month), my worked hours, days logged against weekdays, learning hours and skills completed. | Met (test) | A:person-overview 'adds up their own worked time…'; W:person-overview 'shows the figures…'                                     |
+| 2   | Each figure is compared with my own previous period of the same length, never with another person.                                       | Met (test) | A:person-overview (previous range and hours); W:profile-format 'comparing a person with their own previous period'             |
+| 3   | Skills lists every skill I logged learning against, completed or open, and how long completion took (D02).                               | Met (test) | A:person-overview 'follows a skill from its first session…'                                                                    |
+| 4   | Only my own entries are used, and my account details and password remain one tab away (EMP03, EMP04).                                    | Met (test) | A:person-overview (another person's entries left out); W:person-overview 'keeps the account details and password one tab away' |
+
+### TL06
+
+As a Team Lead, I want an overview of a member of my team, so that I can see their work and learning.
+
+| #   | Acceptance criterion                                                                         | Status     | Evidence                                                                                 |
+| --- | -------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| 1   | I can open the overview of a current member of my own team.                                  | Met (test) | A:person-overview 'lets a Team Lead see a member of their own team…'                     |
+| 2   | It covers only the work they logged in my team (D01), and does not show their email address. | Met (test) | A:person-overview (same test); W:person-overview 'names the team it is limited to…'      |
+| 3   | Anyone outside my team is refused as if they were not there.                                 | Met (test) | A:person-overview 'refuses a Team Lead anyone outside their team…'; A:access role matrix |
+
+### ADM16
+
+As an Admin, I want an overview of any employee, so that I can see their work and learning across every team.
+
+| #   | Acceptance criterion                                                     | Status     | Evidence                                                                               |
+| --- | ------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------- |
+| 1   | I can open any employee's overview, whatever their team, from Employees. | Met (test) | A:person-overview 'lets an Admin see anyone, across every team…'; A:access role matrix |
+| 2   | Only Admins can reach it; the server rejects everyone else.              | Met (test) | A:access role matrix (every role against every route)                                  |

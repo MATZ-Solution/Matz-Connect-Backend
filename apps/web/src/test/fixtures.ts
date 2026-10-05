@@ -4,6 +4,7 @@ import type {
   EmployeeDto,
   EntityRef,
   LogEntryDto,
+  ProfileDto,
   ProjectDto,
   SkillDto,
   TeamDto,
@@ -130,3 +131,93 @@ export const auditRecordFixture: AuditRecordDto = {
   after: { endTime: '10:30', hours: 1.5 },
   createdAt: '2026-09-24T09:05:00.000Z',
 };
+
+/** A person's overview: a month so far, with leave, two projects and one skill closed, one open. */
+export function profileFixture(overrides: Partial<ProfileDto> = {}): ProfileDto {
+  return {
+    employee: {
+      id: ALI.id,
+      name: 'Ali Raza',
+      email: 'ali.raza@example.com',
+      role: 'employee',
+      status: 'active',
+      team: MERN,
+      joinedAt: '2025-01-06',
+    },
+    range: { from: '2026-09-01', to: '2026-09-30' },
+    asOf: '2026-09-24',
+    previousRange: { from: '2026-08-08', to: '2026-08-31' },
+    teamScope: null,
+    summary: {
+      workedHours: 96.5,
+      previousWorkedHours: 80,
+      learningHours: 12,
+      previousLearningHours: 8,
+      learningShare: 0.1244,
+      entries: 40,
+      daysLogged: 17,
+      weekdays: 18,
+      averageHoursPerWorkedDay: 7.6,
+      hoursByType: {
+        project_work: 70,
+        learning: 12,
+        meeting: 9,
+        admin_documentation: 5.5,
+        leave_off: 8,
+        bench: 0,
+      },
+      completedSkills: 1,
+      averageHoursPerCompletedSkill: 5,
+    },
+    weeks: ['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21'].map((weekStart) => ({
+      weekStart,
+      hoursByType: {
+        project_work: 17.5,
+        learning: 3,
+        meeting: 2.25,
+        admin_documentation: 1.5,
+        leave_off: 0,
+        bench: 0,
+      },
+    })),
+    days: [
+      { date: '2026-09-22', workedHours: 7.5, leaveHours: 0 },
+      { date: '2026-09-23', workedHours: 0, leaveHours: 8 },
+    ],
+    projects: [
+      { project: WEBSITE, team: MERN, hours: 52, entries: 20, lastWorked: '2026-09-24' },
+      {
+        project: { id: '64b7f0c2a1b2c3d4e5f60905', name: 'Client Portal' },
+        team: MERN,
+        hours: 18,
+        entries: 9,
+        lastWorked: '2026-09-18',
+      },
+    ],
+    skills: [
+      {
+        skill: REACT,
+        category: 'MERN / Dev',
+        hours: 6,
+        sessions: 3,
+        firstLogged: '2026-09-15',
+        lastLogged: '2026-09-23',
+        completedOn: '2026-09-22',
+        hoursToComplete: 5,
+        completedInPeriod: true,
+      },
+      {
+        skill: { id: '64b7f0c2a1b2c3d4e5f60906', name: 'MongoDB' },
+        category: 'MERN / Dev',
+        hours: 2,
+        sessions: 1,
+        firstLogged: '2026-09-16',
+        lastLogged: '2026-09-16',
+        completedOn: null,
+        hoursToComplete: null,
+        completedInPeriod: false,
+      },
+    ],
+    ...overrides,
+  };
+}

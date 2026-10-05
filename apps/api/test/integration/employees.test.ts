@@ -9,7 +9,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuditLogModel } from '../../src/modules/audit/audit-log.model.js';
 import { EmployeeModel } from '../../src/modules/employees/employee.model.js';
-import { createEmployee, createTeam } from '../support/factories.js';
+import { DEFAULT_PASSWORD, createEmployee, createTeam } from '../support/factories.js';
 import {
   api,
   bearer,
@@ -243,6 +243,34 @@ describe('editing an employee (ADM06)', () => {
     expect(await AuditLogModel.countDocuments()).toBe(0);
   });
 
+  it("changes an employee's email, which is their sign-in username from then on (Section 5)", async () => {
+    const employee = await createEmployee({ email: 'old.address@matz.test' });
+
+    const response = await patchEmployee(employee.id, { email: 'new.address@matz.test' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ email: 'new.address@matz.test' });
+    const oldLogin = await request(t.app)
+      .post(api('/auth/login'))
+      .send({ email: 'old.address@matz.test', password: DEFAULT_PASSWORD });
+    expect(oldLogin.status).toBe(401);
+    const newLogin = await request(t.app)
+      .post(api('/auth/login'))
+      .send({ email: 'new.address@matz.test', password: DEFAULT_PASSWORD });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it("refuses to change an employee's email to one already in use, ignoring letter case", async () => {
+    await createEmployee({ email: 'taken@matz.test' });
+    const employee = await createEmployee({ email: 'free@matz.test' });
+
+    const response = await patchEmployee(employee.id, { email: 'TAKEN@matz.test' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.errors).toEqual([{ field: 'email', message: 'Already in use' }]);
+    expect((await EmployeeModel.findById(employee.id))?.email).toBe('free@matz.test');
+  });
+
   it('promotes to Team Lead, audits the change, and applies it on the next request', async () => {
     const employee = await createEmployee();
     const session = await signIn(t, employee.email);
@@ -334,7 +362,7 @@ describe('deactivating and reactivating (ADM07)', () => {
       (
         await request(t.app)
           .post(api('/auth/login'))
-          .send({ email: employee.email, password: 'correct-horse-battery' })
+          .send({ email: employee.email, password: DEFAULT_PASSWORD })
       ).status,
     ).toBe(401);
     expect(await EmployeeModel.exists({ _id: employee._id })).not.toBeNull();

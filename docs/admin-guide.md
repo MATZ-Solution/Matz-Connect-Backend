@@ -79,6 +79,19 @@ Select a person's name, or **View entries** from the row's menu, to open their f
 whatever their team. From there you can correct entries (see
 [Correcting or removing an entry](#correcting-or-removing-an-entry)).
 
+### See someone's overview
+
+Choose **View overview** from the row's menu, or the **Overview** tab on a person's page, to see their
+work and learning for a period: worked hours, days logged, where the time went, day by day, the
+projects they worked on, and the skills they have learned. It works from their entries only.
+
+- Each figure is set against **their own** previous period, never against another person, and there
+  is no score or ranking. Hours logged say nothing about the quality or the results of the work.
+- A skill is completed by the first learning entry marked Completed, and the page shows how many
+  hours that took (see [How a completed skill is counted](#how-a-completed-skill-is-counted)).
+- The person sees the same page about themselves under **My profile**. Their colleagues cannot.
+  A Team Lead sees only the work a member logged in their own team, and no email address.
+
 ## Teams
 
 **Admin → Teams** lists each team with its number of members.
@@ -173,8 +186,9 @@ Every chart has a table under it with the same figures, which you can sort and p
 
 ### Date filter
 
-The **Period** menu offers This month (the default), Last month, This week, Last week and This
-year. You can also type your own **From** and **To** dates.
+Choose the period with the buttons above the figures: This month (the default), Last month, This
+week, Last week or This year. For your own dates, choose **Custom range**; the **From** and **To**
+fields then appear, already filled with the range you were looking at.
 
 Figures follow the team an entry was logged in. Someone who changed team keeps their earlier hours
 in their old team's figures.
@@ -210,7 +224,9 @@ choose the team at the top of the page.
 
 - **Team dashboard** is described under [Dashboards](#dashboards).
 - **Team members** lists the team with each person's status. Select a name to see their history,
-  read-only. To correct an entry, use **Admin → Employees** instead.
+  read-only. To correct an entry, use **Admin → Employees** instead. The **Overview** tab on a
+  person's page shows their work and learning, as described under
+  [See someone's overview](#see-someones-overview).
 
 ## Audit log
 

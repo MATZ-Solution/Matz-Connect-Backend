@@ -60,6 +60,9 @@ export const appRoutes: RouteObject[] = [
               onDemand('/profile', async () => ({
                 Component: (await import('../features/profile/ProfilePage')).ProfilePage,
               })),
+              onDemand('/profile/account', async () => ({
+                Component: (await import('../features/profile/ProfilePage')).ProfilePage,
+              })),
               guarded(
                 PERMISSIONS.TEAM_DASHBOARD_VIEW,
                 onDemand('/team/dashboard', async () => ({
@@ -80,6 +83,13 @@ export const appRoutes: RouteObject[] = [
                 })),
               ),
               guarded(
+                PERMISSIONS.TEAM_ENTRIES_VIEW,
+                onDemand('/team/members/:memberId/overview', async () => ({
+                  Component: (await import('../features/team/MemberOverviewPage'))
+                    .MemberOverviewPage,
+                })),
+              ),
+              guarded(
                 PERMISSIONS.COMPANY_DASHBOARD_VIEW,
                 onDemand('/admin/dashboard', async () => ({
                   Component: (await import('../features/reports/CompanyDashboardPage'))
@@ -97,6 +107,13 @@ export const appRoutes: RouteObject[] = [
                 onDemand('/admin/employees/:employeeId/entries', async () => ({
                   Component: (await import('../features/admin/employees/EmployeeEntriesPage'))
                     .EmployeeEntriesPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.EMPLOYEES_MANAGE,
+                onDemand('/admin/employees/:employeeId/overview', async () => ({
+                  Component: (await import('../features/admin/employees/EmployeeOverviewPage'))
+                    .EmployeeOverviewPage,
                 })),
               ),
               guarded(

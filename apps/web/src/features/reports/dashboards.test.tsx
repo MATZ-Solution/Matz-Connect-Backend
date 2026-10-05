@@ -1,7 +1,7 @@
 import type { DashboardDto, EntityRef } from '@matz/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { respond, stubApi, type StubRequest } from '../../test/api-stub';
 import { MERN, dashboardFixture } from '../../test/fixtures';
 import { renderAppAt } from '../../test/render';
@@ -188,5 +188,102 @@ describe('Company Dashboard (ADM01)', () => {
     renderAppAt('/admin/dashboard');
 
     expect(await screen.findByRole('heading', { name: /access/i })).toBeInTheDocument();
+  });
+});
+
+describe('date range of a report (Section 7)', () => {
+  // "Today" is Saturday 26 Sep 2026 in the company timezone. Only Date is faked, so waits still run.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-09-26T07:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const stubCompanyDashboard = () =>
+    stubApi({ role: 'admin' }, (request) => {
+      if (request.path === '/teams/options') return respond(200, { data: [MERN] });
+      if (request.path === '/reports/company-dashboard') return respond(200, dashboard(null));
+      return undefined;
+    });
+  const periodChoice = async (name: string) => {
+    const group = await screen.findByRole('radiogroup', { name: 'Period' });
+    return within(group).getByRole('radio', { name });
+  };
+  const lastRange = (requests: StubRequest[]) => {
+    const query = dashboardRequests(requests, '/reports/company-dashboard').at(-1)?.query;
+    return { from: query?.get('from'), to: query?.get('to') };
+  };
+
+  it('shows the periods as choices, this month first chosen, without the date fields', async () => {
+    stubCompanyDashboard();
+
+    renderAppAt('/admin/dashboard');
+
+    expect(await periodChoice('This month')).toBeChecked();
+    for (const name of ['This week', 'Last week', 'Last month', 'This year', 'Custom range']) {
+      expect(await periodChoice(name)).not.toBeChecked();
+    }
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('To')).not.toBeInTheDocument();
+  });
+
+  it('narrows the figures to the period chosen', async () => {
+    const requests = stubCompanyDashboard();
+
+    renderAppAt('/admin/dashboard');
+    // The choices stay disabled until the company timezone is known.
+    await waitFor(async () => expect(await periodChoice('Last month')).toBeEnabled());
+    await userEvent.click(await periodChoice('Last month'));
+
+    await waitFor(() =>
+      expect(lastRange(requests)).toEqual({ from: '2026-08-01', to: '2026-08-31' }),
+    );
+    expect(await periodChoice('Last month')).toBeChecked();
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+  });
+
+  it('opens the date fields on the range in view when Custom range is chosen, and applies edits', async () => {
+    const requests = stubCompanyDashboard();
+
+    renderAppAt('/admin/dashboard');
+    await screen.findByText(/Figures for every team, 1–30 Sep 2026/);
+    await waitFor(async () => expect(await periodChoice('Custom range')).toBeEnabled());
+    await userEvent.click(await periodChoice('Custom range'));
+
+    const from = await screen.findByLabelText('From');
+    expect(from).toHaveValue('2026-09-01');
+    expect(screen.getByLabelText('To')).toHaveValue('2026-09-30');
+    expect(await periodChoice('Custom range')).toBeChecked();
+
+    fireEvent.change(from, { target: { value: '2026-09-10' } });
+
+    await waitFor(() =>
+      expect(lastRange(requests)).toEqual({ from: '2026-09-10', to: '2026-09-30' }),
+    );
+    expect(await periodChoice('Custom range')).toBeChecked();
+  });
+
+  it('opens on Custom range when the address holds a range that is not a period', async () => {
+    stubCompanyDashboard();
+
+    renderAppAt('/admin/dashboard?from=2026-08-05&to=2026-08-20');
+
+    expect(await periodChoice('Custom range')).toBeChecked();
+    expect(await screen.findByLabelText('From')).toHaveValue('2026-08-05');
+    expect(screen.getByLabelText('To')).toHaveValue('2026-08-20');
+  });
+
+  it('leaves Custom range when a period is chosen, and hides the date fields again', async () => {
+    stubCompanyDashboard();
+
+    renderAppAt('/admin/dashboard?from=2026-08-05&to=2026-08-20');
+    await screen.findByLabelText('From');
+    await waitFor(async () => expect(await periodChoice('This week')).toBeEnabled());
+    await userEvent.click(await periodChoice('This week'));
+
+    await waitFor(() => expect(screen.queryByLabelText('From')).not.toBeInTheDocument());
+    expect(await periodChoice('This week')).toBeChecked();
   });
 });

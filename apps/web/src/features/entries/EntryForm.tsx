@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import AddRounded from '@mui/icons-material/AddRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import {
   ENTRY_POLICY,
   ENTRY_STATUSES,
@@ -12,14 +12,11 @@ import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   LEARNING_COMPLETED_HINT,
-  PAGINATION,
   addDays,
   durationMinutes,
   entrySchema,
   friendlyErrorMap,
-  isValidCalendarDate,
   isValidClockTime,
-  minutesToHours,
   requiredReference,
   todayIn,
   toOptions,
@@ -32,20 +29,23 @@ import {
 } from '@matz/shared';
 import { useState } from 'react';
 import { useForm, useWatch, type DefaultValues } from 'react-hook-form';
+import { FormChoiceField, type Choice } from '../../components/forms/ChoiceField';
 import { FormSelectField, FormTextField, type SelectOption } from '../../components/forms/fields';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useCurrentUser } from '../../core/auth/AuthProvider';
 import { formatHours } from '../../core/format/format';
-import {
-  OWN_ENTRIES,
-  useEntries,
-  useEntryOptions,
-  useSaveEntry,
-  type EditableEntryScope,
-} from './entries.api';
+import { OWN_ENTRIES, useEntryOptions, useSaveEntry, type EditableEntryScope } from './entries.api';
+import { EntryFormActions } from './EntryFormActions';
+import { ENTRY_TYPE_ICONS } from './entry-type-icons';
+import { TimeRangeFields } from './TimeRangeFields';
+import { useDayProjection } from './useDayProjection';
+import { useStartTimePrefill } from './useStartTimePrefill';
 
-const TYPE_OPTIONS = toOptions(ENTRY_TYPES, ENTRY_TYPE_LABELS);
-const STATUS_OPTIONS = toOptions(ENTRY_STATUSES, ENTRY_STATUS_LABELS);
+const TYPE_CHOICES: Choice[] = ENTRY_TYPES.map((type) => {
+  const Icon = ENTRY_TYPE_ICONS[type];
+  return { value: type, label: ENTRY_TYPE_LABELS[type], icon: <Icon fontSize="small" /> };
+});
+const STATUS_CHOICES: Choice[] = toOptions(ENTRY_STATUSES, ENTRY_STATUS_LABELS);
 const FIELDS = [
   'date',
   'entryType',
@@ -134,6 +134,8 @@ export interface EntryFormProps {
   submitLabel: string;
   onSaved: (result: SaveEntryResponse) => void;
   onCancel?: () => void;
+  /** Keeps the save button in view on phones, for a full-page form. */
+  stickyActions?: boolean;
 }
 
 /**
@@ -148,6 +150,7 @@ export function EntryForm({
   submitLabel,
   onSaved,
   onCancel,
+  stickyActions = false,
 }: EntryFormProps) {
   const user = useCurrentUser();
   const options = useEntryOptions();
@@ -156,6 +159,7 @@ export function EntryForm({
     : OWN_ENTRIES;
   const save = useSaveEntry(scope, entry?.id);
   const [formError, setFormError] = useState<string | null>(null);
+  const [notesOpen, setNotesOpen] = useState(Boolean(entry?.notes));
   const today = todayIn(timeZone);
   const earliest = owner ? undefined : addDays(today, -ENTRY_POLICY.maxDaysBack);
 
@@ -163,8 +167,10 @@ export function EntryForm({
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     reset,
-    formState: { isSubmitting },
+    formState: { isSubmitting, isSubmitted, errors },
   } = useForm<EntryInput, unknown, EntryData>({
     resolver: zodResolver(entrySchema, { error: friendlyErrorMap }),
     defaultValues: entry ? fromEntry(entry) : blankEntry(today),
@@ -180,17 +186,17 @@ export function EntryForm({
       ? durationMinutes(startTime, endTime)
       : null;
 
-  // D03 preview: the day's other entries plus this one. The server gives the final word.
-  const dayEntries = useEntries(
+  const { projectedHours, overDailyLimit, lastEnd } = useDayProjection({
     scope,
-    { from: date, to: date, pageSize: PAGINATION.maxPageSize },
-    { enabled: isValidCalendarDate(date) },
-  );
-  const otherMinutes = (dayEntries.data?.data ?? [])
-    .filter((other) => other.id !== entry?.id)
-    .reduce((total, other) => total + other.minutes, 0);
-  const projectedHours = minutesToHours(otherMinutes + (minutes ?? 0));
-  const overDailyLimit = minutes !== null && projectedHours > ENTRY_POLICY.dailyHoursWarning;
+    date,
+    entryId: entry?.id,
+    minutes,
+  });
+  useStartTimePrefill({ enabled: !entry, lastEnd, getValues, setValue });
+
+  const setEndTime = (end: string) =>
+    setValue('endTime', end, { shouldDirty: true, shouldValidate: isSubmitted });
+  const showNotes = notesOpen || Boolean(errors.notes);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -198,17 +204,20 @@ export function EntryForm({
       const result = await save.mutateAsync(values);
       onSaved(result);
       // EMP10: clear the form for the next task; it usually starts when this one ended.
-      if (!entry) reset(blankEntry(values.date, values.endTime));
+      if (!entry) {
+        reset(blankEntry(values.date, values.endTime));
+        setNotesOpen(false);
+      }
     } catch (error) {
       setFormError(applyServerErrors(error, setError, FIELDS));
     }
   });
 
   return (
-    <Stack component="form" onSubmit={(event) => void onSubmit(event)} noValidate spacing={2.5}>
+    <Stack component="form" onSubmit={(event) => void onSubmit(event)} noValidate spacing={3}>
       {formError && <Alert severity="error">{formError}</Alert>}
 
-      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
         <FormTextField
           control={control}
           name="date"
@@ -234,11 +243,12 @@ export function EntryForm({
         />
       </Box>
 
-      <FormSelectField
+      <FormChoiceField
         control={control}
         name="entryType"
         label="Entry type"
-        options={TYPE_OPTIONS}
+        variant="tiles"
+        choices={TYPE_CHOICES}
       />
       {needs === 'project' && (
         <FormSelectField
@@ -272,30 +282,16 @@ export function EntryForm({
         name="description"
         label="Description"
         multiline
-        minRows={2}
+        minRows={1}
+        maxRows={5}
       />
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: '1fr 1fr' }}>
-        <FormTextField
-          control={control}
-          name="startTime"
-          label="Start time"
-          type="time"
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 60 } }}
-        />
-        <FormTextField
-          control={control}
-          name="endTime"
-          label="End time"
-          type="time"
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 60 } }}
-        />
-      </Box>
-      <Typography role="status" aria-live="polite" sx={{ fontWeight: 600 }}>
-        {minutes === null
-          ? 'Hours are calculated from the start and end time.'
-          : `${formatHours(minutesToHours(minutes))} hours`}
-      </Typography>
+      <TimeRangeFields
+        control={control}
+        startTime={startTime}
+        minutes={minutes}
+        onPickEnd={setEndTime}
+      />
       {overDailyLimit && (
         <Alert severity="warning">
           This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}
@@ -303,31 +299,36 @@ export function EntryForm({
         </Alert>
       )}
 
-      <FormSelectField
+      <FormChoiceField
         control={control}
         name="status"
         label="Status"
-        options={STATUS_OPTIONS}
+        choices={STATUS_CHOICES}
         helperText={entryType === 'learning' ? LEARNING_COMPLETED_HINT : undefined}
       />
-      <FormTextField
-        control={control}
-        name="notes"
-        label="Notes (optional)"
-        multiline
-        minRows={2}
-      />
 
-      <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end' }}>
-        {onCancel && (
-          <Button onClick={onCancel} disabled={isSubmitting}>
-            Cancel
+      {showNotes ? (
+        <FormTextField
+          control={control}
+          name="notes"
+          label="Notes (optional)"
+          multiline
+          minRows={2}
+        />
+      ) : (
+        <Box>
+          <Button startIcon={<AddRounded />} onClick={() => setNotesOpen(true)}>
+            Add notes
           </Button>
-        )}
-        <Button type="submit" variant="contained" size="large" loading={isSubmitting}>
-          {submitLabel}
-        </Button>
-      </Stack>
+        </Box>
+      )}
+
+      <EntryFormActions
+        submitLabel={submitLabel}
+        isSubmitting={isSubmitting}
+        onCancel={onCancel}
+        sticky={stickyActions}
+      />
     </Stack>
   );
 }

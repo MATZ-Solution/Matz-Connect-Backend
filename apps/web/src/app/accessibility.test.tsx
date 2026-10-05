@@ -10,6 +10,7 @@ import {
   dashboardFixture,
   employeeFixture,
   entryFixture,
+  profileFixture,
   projectFixture,
   skillFixture,
   teamFixture,
@@ -46,6 +47,8 @@ function handler(request: StubRequest): Response | undefined {
       },
     });
   }
+  // A person's overview: my own, a team member's and any employee's.
+  if (path.endsWith('/profile')) return json({ data: profileFixture() });
   if (path === '/reports/team-dashboard') return json({ data: dashboardFixture(MERN) });
   if (path === '/reports/company-dashboard') return json({ data: dashboardFixture(null) });
   if (path === '/team/members') return json({ data: [teamMemberFixture] });
@@ -75,13 +78,16 @@ const SCREENS: readonly Screen[] = [
   { path: '/entries/new', role: 'employee', heading: 'New log entry' },
   { path: '/history', role: 'employee', heading: 'My history' },
   { path: '/profile', role: 'employee', heading: 'My profile' },
+  { path: '/profile/account', role: 'employee', heading: 'My profile' },
   { path: '/team/dashboard', role: 'team_lead', heading: 'Team dashboard' },
   { path: '/team/members', role: 'team_lead', heading: 'Team members' },
   { path: `/team/members/${ALI.id}`, role: 'team_lead', heading: ALI.name },
+  { path: `/team/members/${ALI.id}/overview`, role: 'team_lead', heading: ALI.name },
   { path: '/admin/dashboard', role: 'admin', heading: 'Company dashboard' },
   { path: '/admin/reports', role: 'admin', heading: 'Reports & export' },
   { path: '/admin/employees', role: 'admin', heading: 'Employees' },
   { path: `/admin/employees/${ALI.id}/entries`, role: 'admin', heading: ALI.name },
+  { path: `/admin/employees/${ALI.id}/overview`, role: 'admin', heading: ALI.name },
   { path: '/admin/teams', role: 'admin', heading: 'Teams' },
   { path: '/admin/projects', role: 'admin', heading: 'Projects' },
   { path: '/admin/skills', role: 'admin', heading: 'Skills' },
@@ -103,8 +109,10 @@ beforeAll(async () => {
     import('../features/reports/ReportsPage'),
     import('../features/team/TeamMembersPage'),
     import('../features/team/MemberHistoryPage'),
+    import('../features/team/MemberOverviewPage'),
     import('../features/admin/employees/EmployeesPage'),
     import('../features/admin/employees/EmployeeEntriesPage'),
+    import('../features/admin/employees/EmployeeOverviewPage'),
     import('../features/admin/teams/TeamsPage'),
     import('../features/admin/projects/ProjectsPage'),
     import('../features/admin/skills/SkillsPage'),
