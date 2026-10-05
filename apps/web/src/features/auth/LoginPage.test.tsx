@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMPANY_NAME } from '../../core/branding';
 import { readRememberedAccount, rememberAccount } from '../../core/auth/remembered-account';
 import { renderAppAt } from '../../test/render';
+import { DEMO_PASSWORD } from './DemoAccountsPanel';
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -112,6 +113,19 @@ describe('Login screen (EMP01)', () => {
     renderAppAt('/login');
 
     expect(await screen.findByText(COMPANY_NAME)).toBeInTheDocument();
+  });
+
+  it('lists the demo accounts and fills the form from the one picked', async () => {
+    renderAppAt('/login');
+
+    expect(await screen.findByRole('heading', { name: 'Demo accounts' })).toBeInTheDocument();
+    expect(screen.getByText('ahmed.raza@matzsolutions.com')).toBeInTheDocument();
+    expect(screen.getByText(DEMO_PASSWORD)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Fill in the Admin sign-in/ }));
+
+    expect(screen.getByLabelText('Email')).toHaveValue('talha.sheikh@matzsolutions.com');
+    expect(screen.getByLabelText('Password')).toHaveValue(DEMO_PASSWORD);
   });
 
   it('offers "Forgot password?", which opens the reset request (EMP02)', async () => {

@@ -21,8 +21,8 @@ const PRODUCT_PREFIX = PRODUCT_NAME.slice(0, PRODUCT_NAME.length - PRODUCT_SHORT
 /** Read by screen readers, not shown: the logo image itself is decorative. */
 const visuallyHidden = {
   position: 'absolute',
-  width: 1,
-  height: 1,
+  width: '1px',
+  height: '1px',
   overflow: 'hidden',
   clip: 'rect(0 0 0 0)',
   whiteSpace: 'nowrap',
