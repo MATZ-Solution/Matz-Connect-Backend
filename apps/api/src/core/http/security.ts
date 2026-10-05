@@ -16,6 +16,17 @@ export function securityHeaders(options: { enforceHttps: boolean }): RequestHand
   });
 }
 
+/**
+ * Keeps every API reply out of browser and shared caches: it is per-person data (NFR08). Without
+ * this, a host such as Vercel stamps replies `public`, which is wrong for anything behind sign-in.
+ */
+export function neverCache(): RequestHandler {
+  return (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  };
+}
+
 /** Accepts cross-origin requests only from the app's own address (D23). */
 export function corsPolicy(appOrigin: string): RequestHandler {
   return cors({ origin: [appOrigin], credentials: true });

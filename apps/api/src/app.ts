@@ -6,7 +6,7 @@ import { Errors } from './core/errors.js';
 import { createErrorHandler } from './core/http/error-handler.js';
 import { createRequestLogger } from './core/http/request-logger.js';
 import { mountRoutes } from './core/http/route.js';
-import { corsPolicy, redirectToHttps, securityHeaders } from './core/http/security.js';
+import { corsPolicy, neverCache, redirectToHttps, securityHeaders } from './core/http/security.js';
 import { serveWebApp } from './core/http/web-app.js';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -24,6 +24,7 @@ export function createApp(container: Container): Express {
     app.use(redirectToHttps(config.app.origin, [`${API_BASE_PATH}/health`]));
   }
   app.use(securityHeaders({ enforceHttps: config.server.enforceHttps }));
+  app.use(API_BASE_PATH, neverCache());
   app.use(API_BASE_PATH, corsPolicy(config.app.origin));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(cookieParser());

@@ -85,6 +85,15 @@ describe('HTTP security (D23, NFR08)', () => {
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
+  it('keeps API replies out of every cache, including error replies', async () => {
+    const ok = await request(t.app).get(api('/health'));
+    const refused = await request(t.app).get(api('/employees'));
+
+    expect(ok.headers['cache-control']).toBe('no-store');
+    expect(refused.status).toBe(401);
+    expect(refused.headers['cache-control']).toBe('no-store');
+  });
+
   it("accepts cross-origin requests only from the app's own address", async () => {
     const allowed = await request(t.app).get(api('/health')).set('Origin', t.config.app.origin);
     const other = await request(t.app).get(api('/health')).set('Origin', 'https://evil.example');
