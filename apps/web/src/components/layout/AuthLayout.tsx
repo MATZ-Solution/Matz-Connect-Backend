@@ -9,6 +9,9 @@ import { AmbientGlow } from './AmbientGlow';
 import { AuthBrandMotif } from './AuthBrandMotif';
 import { BrandMark } from './BrandMark';
 
+const ASIDE_WIDTH = 240;
+const ASIDE_GAP = 24;
+
 /**
  * Centred card for the sign-in and password screens; full width on phones. An `aside` (the demo
  * accounts) sits beside the card on wide screens and below it on narrow ones.
@@ -40,19 +43,11 @@ export function AuthLayout({
     >
       <AuthBrandMotif />
       <AmbientGlow />
-      <Box sx={{ width: '100%', maxWidth: aside ? { xs: 420, md: 690 } : 420 }}>
+      <Box sx={{ width: '100%', maxWidth: 420 }}>
         <Box sx={{ mb: 4, display: 'flex', justifyContent: 'center' }}>
           <BrandMark subtitle={COMPANY_NAME} size="lg" />
         </Box>
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 3,
-            alignItems: 'start',
-            gridTemplateColumns: aside ? { xs: '1fr', md: 'minmax(0, 420px) 240px' } : '1fr',
-            justifyContent: 'center',
-          }}
-        >
+        <Box sx={{ position: 'relative' }}>
           <Paper
             variant="outlined"
             sx={(theme) => ({
@@ -72,7 +67,21 @@ export function AuthLayout({
               <Box sx={{ mt: 3 }}>{children}</Box>
             </Box>
           </Paper>
-          {aside}
+          {aside && (
+            // Beside the card on wide screens without taking part in the layout, so the card
+            // stays exactly centred; below it on narrower ones, where there is no room beside.
+            <Box
+              sx={{
+                mt: { xs: 3, lg: 0 },
+                width: { lg: ASIDE_WIDTH },
+                position: { lg: 'absolute' },
+                top: { lg: 0 },
+                left: { lg: `calc(100% + ${ASIDE_GAP}px)` },
+              }}
+            >
+              {aside}
+            </Box>
+          )}
         </Box>
       </Box>
     </Box>
