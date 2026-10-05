@@ -322,6 +322,41 @@ describe('forgotten passwords (EMP02, D06, D08)', () => {
     expect(reused.body.code).toBe('INVALID_OR_EXPIRED_LINK');
   });
 
+  it('hands the reset email to the background runner, so the reply need not wait for it', async () => {
+    const handedOver: Promise<unknown>[] = [];
+    t = buildTestApp({}, (task) => {
+      handedOver.push(task);
+      return Promise.resolve();
+    });
+    const employee = await createEmployee();
+
+    expect((await forgot(employee.email)).status).toBe(202);
+    expect((await forgot('nobody@matz.test')).status).toBe(202);
+
+    expect(handedOver).toHaveLength(1);
+    await Promise.all(handedOver);
+    expect(t.mailer.lastTo(employee.email)?.subject).toMatch(/reset/i);
+  });
+
+  it('holds the reply until the email is sent when the runner has to (no waitUntil)', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    t = buildTestApp({}, async (task) => {
+      await gate;
+      await task;
+    });
+    const employee = await createEmployee();
+
+    let replied = false;
+    const pending = forgot(employee.email).then(() => (replied = true));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(replied).toBe(false);
+
+    release();
+    await pending;
+    expect(t.mailer.lastTo(employee.email)).toBeDefined();
+  });
+
   it('gives the same response for an unregistered email and sends nothing', async () => {
     const employee = await createEmployee();
     const registered = await forgot(employee.email);

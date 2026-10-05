@@ -1,9 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createServerlessHandler,
   leaveBodyToExpress,
+  vercelBackground,
   type NodeHandler,
 } from '../../src/core/http/serverless.js';
 
@@ -94,5 +95,38 @@ describe('leaveBodyToExpress', () => {
 
     expect(response.status).toBe(200);
     expect(JSON.parse(response.text)).toEqual({ email: 'a@b.test' });
+  });
+});
+
+describe('vercelBackground', () => {
+  const REQUEST_CONTEXT = Symbol.for('@vercel/request-context');
+  const published = globalThis as Record<symbol, unknown>;
+
+  afterEach(() => {
+    delete published[REQUEST_CONTEXT];
+  });
+
+  it('leaves the work to waitUntil and lets the reply go at once, when Vercel offers it', async () => {
+    const waitUntil = vi.fn();
+    published[REQUEST_CONTEXT] = { get: () => ({ waitUntil }) };
+    const neverEnds = new Promise<void>(() => undefined);
+
+    await vercelBackground(neverEnds);
+
+    expect(waitUntil).toHaveBeenCalledWith(neverEnds);
+  });
+
+  it('holds the reply until the work is done, when there is no waitUntil to rely on', async () => {
+    let finish: () => void = () => undefined;
+    const work = new Promise<void>((resolve) => (finish = resolve));
+    let released = false;
+
+    const held = vercelBackground(work).then(() => (released = true));
+    await Promise.resolve();
+    expect(released).toBe(false);
+
+    finish();
+    await held;
+    expect(released).toBe(true);
   });
 });

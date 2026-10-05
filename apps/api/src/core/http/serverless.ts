@@ -1,5 +1,7 @@
 import { STATUS_CODES, type IncomingMessage, type ServerResponse } from 'node:http';
 import { ERROR_CODES, type ProblemDetails } from '@matz/shared';
+import { waitUntil } from '@vercel/functions';
+import type { BackgroundRunner } from '../background.js';
 
 /** What Node's HTTP server, Express and a Vercel Function all call for each request. */
 export type NodeHandler = (req: IncomingMessage, res: ServerResponse) => void;
@@ -66,3 +68,27 @@ export function leaveBodyToExpress(handler: NodeHandler): NodeHandler {
     handler(req, res);
   };
 }
+
+/** Where Vercel's runtime publishes the current request, the way @vercel/functions looks it up. */
+const REQUEST_CONTEXT = Symbol.for('@vercel/request-context');
+
+function canWaitUntil(): boolean {
+  const published = (globalThis as Record<symbol, { get?: () => unknown } | undefined>)[
+    REQUEST_CONTEXT
+  ];
+  const context = published?.get?.() as { waitUntil?: unknown } | undefined;
+  return typeof context?.waitUntil === 'function';
+}
+
+/**
+ * A Vercel Function may be frozen the moment it replies, which would cut short an email still
+ * being sent. `waitUntil` keeps it alive until the work settles; if the runtime does not offer it
+ * for this request, the only way to be sure the work finishes is to hold the reply until it has.
+ */
+export const vercelBackground: BackgroundRunner = (task) => {
+  if (canWaitUntil()) {
+    waitUntil(task);
+    return Promise.resolve();
+  }
+  return task.then(() => undefined);
+};

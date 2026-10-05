@@ -6,7 +6,11 @@ import { createApp } from './app.js';
 import { ConfigError, loadConfig } from './config/env.js';
 import { createContainer } from './container.js';
 import { connectDatabase } from './core/db/connection.js';
-import { createServerlessHandler, leaveBodyToExpress } from './core/http/serverless.js';
+import {
+  createServerlessHandler,
+  leaveBodyToExpress,
+  vercelBackground,
+} from './core/http/serverless.js';
 import { createLogger } from './core/logger.js';
 
 const handler = createServerlessHandler(
@@ -14,7 +18,7 @@ const handler = createServerlessHandler(
     const config = loadConfig(process.env);
     const logger = createLogger(config);
     await connectDatabase(config.database.uri, { maxPoolSize: config.database.maxPoolSize });
-    return createApp(createContainer({ config, logger }));
+    return createApp(createContainer({ config, logger, background: vercelBackground }));
   },
   (error) => {
     // The platform's log is where a deployer looks, so the reason is spelled out there.

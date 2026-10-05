@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type AppConfig } from '../../src/config/env.js';
 import { createContainer, type Container } from '../../src/container.js';
+import type { BackgroundRunner } from '../../src/core/background.js';
 import { connectDatabase, ensureIndexes } from '../../src/core/db/connection.js';
 import type { Clock } from '../../src/core/time/clock.js';
 import type { MailMessage, Mailer } from '../../src/modules/mail/mailer.js';
@@ -62,11 +63,20 @@ export interface TestApp {
 }
 
 /** Builds a fresh app (fresh clock, mailer and rate-limit counters) on the test database. */
-export function buildTestApp(envOverrides: Record<string, string> = {}): TestApp {
+export function buildTestApp(
+  envOverrides: Record<string, string> = {},
+  background?: BackgroundRunner,
+): TestApp {
   const config = loadConfig({ ...TEST_ENV, MONGODB_URI: inject('mongoUri'), ...envOverrides });
   const clock = new TestClock();
   const mailer = new RecordingMailer();
-  const container = createContainer({ config, logger: pino({ level: 'silent' }), clock, mailer });
+  const container = createContainer({
+    config,
+    logger: pino({ level: 'silent' }),
+    clock,
+    mailer,
+    background,
+  });
   return { app: createApp(container), config, container, clock, mailer };
 }
 

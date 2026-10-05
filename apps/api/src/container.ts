@@ -1,5 +1,6 @@
 import type { Logger } from 'pino';
 import type { AppConfig } from './config/env.js';
+import { detachedBackground, type BackgroundRunner } from './core/background.js';
 import { requirePermission } from './core/http/authorize.js';
 import type { RouteDefinition, RouteGuards } from './core/http/route.js';
 import { PasswordHasher } from './core/security/password-hasher.js';
@@ -47,6 +48,8 @@ export interface ContainerDependencies {
   /** Overridable for tests. */
   clock?: Clock;
   mailer?: Mailer;
+  /** Runs work after the reply; a serverless host supplies one that keeps it alive. */
+  background?: BackgroundRunner;
 }
 
 export interface Container {
@@ -96,6 +99,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     sessions,
     loginThrottle: new LoginThrottle(config.auth.lockout, clock),
     accountLinks,
+    background: deps.background ?? detachedBackground,
     logger,
   });
   const teams = new TeamsService();

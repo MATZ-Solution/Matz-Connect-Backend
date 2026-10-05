@@ -10,6 +10,7 @@ import {
 import type { Types } from 'mongoose';
 import type { Logger } from 'pino';
 import type { AuthContext } from '../../core/auth-context.js';
+import type { BackgroundRunner } from '../../core/background.js';
 import { withTransaction } from '../../core/db/transaction.js';
 import { Errors } from '../../core/errors.js';
 import type { PasswordHasher } from '../../core/security/password-hasher.js';
@@ -32,6 +33,8 @@ export interface AuthServiceDependencies {
   sessions: SessionService;
   loginThrottle: LoginThrottle;
   accountLinks: AccountLinkService;
+  /** Where the "forgot password" email is sent from, so the reply need not wait for it. */
+  background: BackgroundRunner;
   logger: Logger;
 }
 
@@ -103,8 +106,8 @@ export class AuthService {
 
   /**
    * "Forgot password" (EMP02). Sends a link only to current employees, and returns the same way
-   * either way. The email is sent without waiting, so response time does not reveal whether the
-   * address is registered.
+   * either way. The email is handed to the background runner rather than awaited, so response
+   * time does not reveal whether the address is registered.
    */
   async requestPasswordReset(email: string): Promise<void> {
     const employee = await EmployeeModel.findOne({
@@ -113,7 +116,7 @@ export class AuthService {
     }).lean();
     if (!employee) return;
     const token = await this.deps.accountLinks.issue(employee._id, 'reset');
-    void this.deps.accountLinks.deliver(employee, 'reset', token);
+    await this.deps.background(this.deps.accountLinks.deliver(employee, 'reset', token));
   }
 
   /** Sets a password from an invitation or reset link, then ends every existing session. */
