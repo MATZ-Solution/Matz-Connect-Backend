@@ -10,11 +10,12 @@
     "e2e"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": "22.x"
   },
   "scripts": {
     "build:shared": "npm run build -w @matz/shared",
     "build": "npm run build:shared && npm run build -w @matz/api && npm run build -w @matz/web",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,cyan,magenta \"npm run dev -w @matz/shared\" \"npm run dev -w @matz/api\" \"npm run dev -w @matz/web\"",
     "setup:admin": "npm run build:shared && npm run build -w @matz/api && npm run setup:admin -w @matz/api",
     "start": "npm run start -w @matz/api",

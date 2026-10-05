@@ -2,11 +2,12 @@ import mongoose from 'mongoose';
 
 export async function connectDatabase(
   uri: string,
-  options: { dbName?: string } = {},
+  options: { dbName?: string; maxPoolSize?: number | undefined } = {},
 ): Promise<void> {
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri, {
     ...(options.dbName ? { dbName: options.dbName } : {}),
+    ...(options.maxPoolSize ? { maxPoolSize: options.maxPoolSize } : {}),
     serverSelectionTimeoutMS: 10_000,
   });
 }

@@ -177,7 +177,12 @@ company and serves the app at http://localhost:4100. The data starts fresh every
 the demo in a real database instead, set `MONGODB_URI` in `.env.demo` to one whose name ends in
 `demo`, and run `npm run demo`.
 
-### Online preview (free)
+### Online preview on Vercel (free)
+
+The app can also run on Vercel's free plan with an Atlas free cluster: see
+[docs/deploy-vercel.md](docs/deploy-vercel.md).
+
+### Online preview on Render (free)
 
 [`render.yaml`](render.yaml) describes a free preview on Render with a free MongoDB Atlas
 cluster. It is for showing the app, not for real data: it sleeps after 15 minutes without
