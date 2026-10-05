@@ -15,6 +15,7 @@
     "db:init-replica-set": "tsx --env-file-if-exists=.env scripts/init-replica-set.ts",
     "setup:admin": "node --env-file-if-exists=.env dist/scripts/create-first-admin.js",
     "demo:seed": "node --env-file-if-exists=.env.demo dist/scripts/seed-demo.js",
+    "demo:seed:atlas": "node --env-file=.env.vercel dist/scripts/seed-demo.js",
     "demo:start": "node --env-file-if-exists=.env.demo dist/server.js",
     "demo:local": "tsx --env-file-if-exists=.env.test scripts/demo-local.ts",
     "load:seed": "tsx --env-file-if-exists=.env.load-test scripts/load-test/seed.ts",

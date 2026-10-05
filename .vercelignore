@@ -1,0 +1,13 @@
+# What a command-line deploy does not upload. (With this file present, Vercel does not read
+# .gitignore, so the local-only folders are named here too.)
+.claude
+.data
+**/.data
+.env*
+**/.env*
+node_modules
+**/node_modules
+apps/*/dist
+packages/*/dist
+docs
+scripts/windows

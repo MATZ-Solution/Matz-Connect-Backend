@@ -18,7 +18,11 @@ export interface AppConfig {
     /** Built web app to serve from the same address as the API; unset in development. */
     readonly webDistDir: string | undefined;
   };
-  readonly database: { readonly uri: string };
+  readonly database: {
+    readonly uri: string;
+    /** Most connections one app instance may hold; unset keeps the driver's default of 100. */
+    readonly maxPoolSize: number | undefined;
+  };
   readonly app: {
     /** Public address of the web app: the only allowed CORS origin and the base of emailed links. */
     readonly origin: string;
@@ -86,6 +90,9 @@ const envSchema = z
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     ENFORCE_HTTPS: booleanText.optional(),
     WEB_DIST_DIR: z.string().optional(),
+    // Serverless platforms run many instances at once, and a small database allows few connections
+    // in all (Atlas M0: 500), so each instance should hold only a handful.
+    MONGODB_MAX_POOL_SIZE: positiveInt.optional(),
     MONGODB_URI: z
       .string({ error: 'Required' })
       .regex(/^mongodb(\+srv)?:\/\//, 'Must be a mongodb:// or mongodb+srv:// connection string'),
@@ -143,14 +150,20 @@ const envSchema = z
     }
   });
 
+/** Vercel gives its addresses without a scheme: the stable production one, else this deployment's. */
+function vercelOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  const host = env.VERCEL_PROJECT_PRODUCTION_URL ?? env.VERCEL_URL;
+  return host ? `https://${host}` : undefined;
+}
+
 /** Parses and validates the environment once at start-up, failing fast with every problem listed. */
 export function loadConfig(source: Readonly<Record<string, string | undefined>>): AppConfig {
   // Treat empty values as unset, so "PORT=" in a .env file falls back to the default.
   const present: Record<string, string | undefined> = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ''),
   );
-  // Render gives every service its public address, so a Render deployment need not repeat it.
-  present.APP_ORIGIN ??= present.RENDER_EXTERNAL_URL;
+  // Render and Vercel give every deployment its public address, so it need not be repeated.
+  present.APP_ORIGIN ??= present.RENDER_EXTERNAL_URL ?? vercelOrigin(present);
   const parsed = envSchema.safeParse(present);
   if (!parsed.success) {
     throw new ConfigError(
@@ -168,7 +181,7 @@ export function loadConfig(source: Readonly<Record<string, string | undefined>>)
       enforceHttps: env.ENFORCE_HTTPS ?? isProduction,
       webDistDir: env.WEB_DIST_DIR,
     },
-    database: { uri: env.MONGODB_URI },
+    database: { uri: env.MONGODB_URI, maxPoolSize: env.MONGODB_MAX_POOL_SIZE },
     app: {
       origin: new URL(env.APP_ORIGIN).origin,
       companyName: env.COMPANY_NAME ?? DEFAULT_COMPANY_NAME,
