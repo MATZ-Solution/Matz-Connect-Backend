@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
 import { useAuth, useCurrentUser } from '../../core/auth/AuthProvider';
+import { COMPANY_NAME } from '../../core/branding';
 import { useNotify } from '../feedback/Notifier';
 import { BrandMark } from './BrandMark';
 
@@ -89,7 +90,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Box sx={{ px: 2.5, py: 2.5 }}>
-        <BrandMark subtitle="MATZ Solutions" />
+        <BrandMark subtitle={COMPANY_NAME} />
       </Box>
       <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: 'auto', px: 1.5 }}>
         {sections.map((section) => (

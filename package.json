@@ -18,6 +18,8 @@
     "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,cyan,magenta \"npm run dev -w @matz/shared\" \"npm run dev -w @matz/api\" \"npm run dev -w @matz/web\"",
     "setup:admin": "npm run build:shared && npm run build -w @matz/api && npm run setup:admin -w @matz/api",
     "start": "npm run start -w @matz/api",
+    "demo": "npm run build && npm run demo:seed -w @matz/api && npm run demo:start -w @matz/api",
+    "demo:local": "npm run build && npm run demo:local -w @matz/api",
     "lint": "npm run build:shared && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

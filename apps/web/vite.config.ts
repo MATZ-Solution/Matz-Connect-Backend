@@ -53,6 +53,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), precompress()],
+    // DEC-018: one COMPANY_NAME setting names the company in both the API and the web app.
+    define: { 'import.meta.env.VITE_COMPANY_NAME': JSON.stringify(env.COMPANY_NAME ?? '') },
     server: {
       port: 5173,
       strictPort: true,

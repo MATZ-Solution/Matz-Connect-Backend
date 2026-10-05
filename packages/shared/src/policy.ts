@@ -1,6 +1,12 @@
 export const PRODUCT_NAME = 'MATZ Daily Log';
 
 /**
+ * DEC-018: each company runs its own installation and names itself with COMPANY_NAME, which
+ * production requires. This name is used only where it is not set, in development and tests.
+ */
+export const DEFAULT_COMPANY_NAME = 'MATZ Solutions';
+
+/**
  * Rules from the SRS that the web app and the API must apply identically.
  * Server-only operational settings (token lifetimes, lockout thresholds, bcrypt cost)
  * live in the API's environment configuration instead.

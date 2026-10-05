@@ -16,6 +16,7 @@ export interface LinkRecipient {
 
 export interface AccountLinkOptions {
   appOrigin: string;
+  companyName: string;
   inviteLinkTtlMs: number;
   resetLinkTtlMs: number;
 }
@@ -77,6 +78,7 @@ export class AccountLinkService {
   ): Promise<boolean> {
     const message = accountLinkEmail({
       purpose,
+      companyName: this.options.companyName,
       recipientName: recipient.name,
       url: `${this.options.appOrigin}${ACCOUNT_LINK_PATHS[purpose]}#token=${token}`,
       validForMs: this.ttlFor(purpose),

@@ -39,7 +39,7 @@ owner.
 | ---- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VA01 | Each story's acceptance criteria pass on staging           | Staging | Walk through the Appendix B.2 stories on staging. Each criterion and its automated test are listed in [acceptance-traceability.md](acceptance-traceability.md). |
 | VA02 | Each NFR verified by its method                            | —       | The table above.                                                                                                                                                |
-| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests (174), including the access matrix.                                                                                                       |
+| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests on every pull request, including the access matrix.                                                                                       |
 | VA04 | E2E: sign in, log an entry on a phone, view a dashboard    | Done    | Playwright suite in `e2e/`, run by CI.                                                                                                                          |
 | VA05 | Tests on every PR; merge only when they pass               | Done    | CI on every PR. Branch protection makes it enforced (below).                                                                                                    |
 | VA06 | Each phase's stories carried out on staging by all roles   | Owner   | One Employee, one Team Lead and one Admin run the Appendix B.2 stories; the project owner signs off.                                                            |
@@ -53,14 +53,16 @@ owner.
 2. **Create the Atlas cluster.** Add a database user and allow the host's addresses, then copy the
    connection string.
 3. **Create the web service** (Render or Railway), using the build and start commands, health check
-   and environment variables in the README's "Deployment" section. Generate the token secret with:
+   and environment variables in the README's "Deployment" section, with `COMPANY_NAME` set to
+   the company's name (DEC-018). Generate the token secret with:
 
    ```bash
    node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
    ```
 
-4. **Set up email.** Choose an SMTP provider for invitations and password resets, and fill in the
-   `SMTP_*` variables.
+4. **Set up email through Gmail (DEC-017).** Create an app password for the app's mailbox and
+   fill in the `SMTP_*` variables and `MAIL_FROM`, as in the README's "Email through Gmail".
+   Render's free plan blocks email, so this needs the paid instance from step 1.
 5. **Deploy to staging first.** Run `npm run setup:admin` once in the service shell, then set a
    password from the invitation email.
 6. **Run the VA07 checks on staging.**

@@ -119,6 +119,61 @@ npm run dev
 This starts the API on http://localhost:4000 and the web app on http://localhost:5173, which
 forwards `/api` requests to the API. Open the invitation link, choose a password and sign in.
 
+## Demo (sample company)
+
+A made-up company with 4 teams, 14 people and six weeks of entries, for trying the app and
+showing it to others (DEC-019). Every demo account shares one password, `DEMO_PASSWORD`:
+
+| Sign in as             | Email                  |
+| ---------------------- | ---------------------- |
+| Admin                  | `admin@example.com`    |
+| Team Lead (MERN Stack) | `lead@example.com`     |
+| Employee (MERN Stack)  | `employee@example.com` |
+
+The demo only writes to a database whose name ends in `demo`, so it cannot touch real data.
+
+### On this computer
+
+Create `apps/api/.env.demo` (git-ignored) from `apps/api/.env.example`, with `PORT=4100`,
+`APP_ORIGIN=http://localhost:4100`, `WEB_DIST_DIR=../web/dist`, a new `JWT_ACCESS_SECRET` and a
+`DEMO_PASSWORD` of at least 8 characters. Then:
+
+```bash
+npm run demo:local
+```
+
+It builds the app, starts a throwaway MongoDB (nothing to install), fills it with the demo
+company and serves the app at http://localhost:4100. The data starts fresh every time. To keep
+the demo in a real database instead, set `MONGODB_URI` in `.env.demo` to one whose name ends in
+`demo`, and run `npm run demo`.
+
+### Online preview (free)
+
+[`render.yaml`](render.yaml) describes a free preview on Render with a free MongoDB Atlas
+cluster. It is for showing the app, not for real data: it sleeps after 15 minutes without
+visits (the next visit takes about a minute), it cannot send email (Render blocks SMTP on free
+services), and the free cluster has no backups.
+
+1. **MongoDB Atlas** ([sign up](https://www.mongodb.com/cloud/atlas/register)): create a free
+   **M0** cluster (AWS, Singapore).
+   - **Database Access:** add a database user with a generated password and the role "Read and
+     write to any database".
+   - **Network Access:** allow access from anywhere (`0.0.0.0/0`), because Render's free plan
+     has no fixed address.
+   - **Connect → Drivers:** copy the connection string, put the password in, and add the
+     database name `matz_demo` before the `?`:
+     `mongodb+srv://<user>:<password>@<cluster>/matz_demo?retryWrites=true&w=majority`.
+2. **Render** ([sign up](https://render.com)): sign in with GitHub and allow access to this
+   repository. Choose **New → Blueprint** and this repository; Render reads `render.yaml`. Paste
+   the Atlas connection string into `MONGODB_URI` and apply.
+3. When the deploy is live, open the address Render shows, such as
+   `https://matz-daily-log-demo.onrender.com`. The demo password is `DEMO_PASSWORD` on the
+   service's **Environment** page.
+
+Each push to `main` redeploys the preview and keeps its data. To refresh the dates, run
+`npm run demo:seed -w @matz/api -- --reset` with `MONGODB_URI` set to the Atlas connection
+string.
+
 ## Scripts
 
 | Command                                    | What it does                                           |
@@ -131,6 +186,9 @@ forwards `/api` requests to the API. Open the invitation link, choose a password
 | `npm run build`                            | Production build of all workspaces                     |
 | `npm start`                                | Start the built API (which can also serve the web app) |
 | `npm run setup:admin`                      | Create the first Admin                                 |
+| `npm run demo:local`                       | Demo on a throwaway database (see Demo)                |
+| `npm run demo`                             | Build, seed the demo database once, and serve the demo |
+| `npm run demo:seed -w @matz/api`           | Seed a demo database (add `-- --reset` to refresh it)  |
 | `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set               |
 | `npm run e2e`                              | Build, then run the end-to-end tests (see Testing)     |
 | `npm run load:seed -w @matz/api`           | Seed a load-test database (see Load testing)           |
@@ -218,16 +276,63 @@ minimum: the heavy writes make the crash described in Getting started almost cer
 The API serves the built web app from the same address, so the refresh cookie can stay
 `SameSite=Strict` and no cross-origin access is needed.
 
-- **Build command:** `npm ci && npm run build`
+- **Build command:** `npm ci --include=dev && npm run build` (with `NODE_ENV=production` set,
+  plain `npm ci` would skip the build tools).
 - **Start command:** `npm start`
 - **Health check path:** `/api/v1/health`
-- **Environment:** `NODE_ENV=production`, `MONGODB_URI` (Atlas), `APP_ORIGIN=https://<your address>`,
-  `JWT_ACCESS_SECRET`, `TRUST_PROXY=1`, `WEB_DIST_DIR=../web/dist`, `MAIL_TRANSPORT=smtp`,
-  `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. The platform sets `PORT`.
+- **Environment:** `NODE_ENV=production`, `COMPANY_NAME`, `MONGODB_URI` (Atlas),
+  `APP_ORIGIN=https://<your address>`, `JWT_ACCESS_SECRET`, `TRUST_PROXY=1`,
+  `WEB_DIST_DIR=../web/dist`, `MONGOMS_DISABLE_POSTINSTALL=1`, and the email settings below. The
+  platform sets `PORT`. On Render, `APP_ORIGIN` defaults to the service's own address.
+- **Plan:** a paid instance. Free instances sleep (NFR04), and Render's free plan blocks email.
 - After the first deploy, run `npm run setup:admin` once in the service shell, with
   `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` set.
 
-Production start-up refuses a bcrypt cost below 12, a non-HTTPS `APP_ORIGIN`, and console email.
+Production start-up refuses a missing `COMPANY_NAME`, a bcrypt cost below 12, a non-HTTPS
+`APP_ORIGIN`, and console email.
+
+### Email through Gmail (DEC-017)
+
+Invitations and password resets go through Google's SMTP server.
+
+1. Use a mailbox for the app, such as `dailylog@<company domain>` on Google Workspace or a new
+   Gmail address, rather than a person's own inbox.
+2. Turn on 2-Step Verification for that account, then create an app password at
+   [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), named
+   "MATZ Daily Log". Google shows the 16 characters once. On Google Workspace, an administrator
+   may need to allow app passwords first.
+3. Set:
+
+   ```bash
+   MAIL_TRANSPORT=smtp
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_SECURE=true
+   SMTP_USER=<the mailbox address>
+   SMTP_PASS=<the app password, without spaces>
+   MAIL_FROM=MATZ Daily Log <the mailbox address>
+   ```
+
+Gmail sends as the signed-in address, so `MAIL_FROM` must use it, or an alias added under
+Gmail's "Send mail as". A Gmail account can send about 500 emails a day and a Workspace account
+2,000, far more than invitations and resets need. The host must allow outgoing SMTP: Render's
+paid plans do, its free plan does not. If the server cannot be reached, the app stops trying
+after 10 seconds and tells the Admin the email was not sent (ERR11).
+
+## Setting it up for another company (DEC-018)
+
+Each company gets its own installation: its own server and its own database. No company can
+ever see another's data, and each one can be updated, backed up or removed on its own. Follow
+Deployment, with:
+
+- `COMPANY_NAME`: the company's name, shown on the sign-in screen, in the menu and in emails.
+- `COMPANY_TIMEZONE`: its timezone (default `Asia/Karachi`).
+- `APP_ORIGIN`: its own address, for example `https://dailylog.<company domain>`.
+- `MAIL_FROM` and the SMTP settings: its own mailbox (see Email through Gmail).
+- `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL`: its first Admin, who then adds its teams,
+  projects, skills and people in the app.
+
+The product name, MATZ Daily Log, and its look stay the same for every company.
 
 ## Backups and restore (NFR05)
 

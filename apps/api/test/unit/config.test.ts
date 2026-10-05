@@ -1,3 +1,4 @@
+import { DEFAULT_COMPANY_NAME } from '@matz/shared';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../src/config/env.js';
 
@@ -11,6 +12,7 @@ const PRODUCTION_ENV = {
   ...MINIMAL_ENV,
   NODE_ENV: 'production',
   APP_ORIGIN: 'https://dailylog.matz.example',
+  COMPANY_NAME: 'Acme Traders',
   MAIL_TRANSPORT: 'smtp',
   SMTP_HOST: 'smtp.example.com',
 };
@@ -57,6 +59,23 @@ describe('loadConfig', () => {
     expect(config.mail.smtp?.secure).toBe(false);
   });
 
+  it('names the company from COMPANY_NAME, with a default outside production (DEC-018)', () => {
+    expect(loadConfig({ ...MINIMAL_ENV, COMPANY_NAME: ' Acme Traders ' }).app.companyName).toBe(
+      'Acme Traders',
+    );
+    expect(loadConfig(MINIMAL_ENV).app.companyName).toBe(DEFAULT_COMPANY_NAME);
+  });
+
+  it("takes the app's address from Render when APP_ORIGIN is not set", () => {
+    const { APP_ORIGIN: _unset, ...withoutOrigin } = PRODUCTION_ENV;
+    const onRender = { ...withoutOrigin, RENDER_EXTERNAL_URL: 'https://matz-demo.onrender.com' };
+
+    expect(loadConfig(onRender).app.origin).toBe('https://matz-demo.onrender.com');
+    expect(
+      loadConfig({ ...onRender, APP_ORIGIN: 'https://dailylog.matz.example' }).app.origin,
+    ).toBe('https://dailylog.matz.example');
+  });
+
   it('accepts a complete production configuration with secure defaults', () => {
     const config = loadConfig(PRODUCTION_ENV);
     expect(config.auth.cookieSecure).toBe(true);
@@ -67,6 +86,7 @@ describe('loadConfig', () => {
     ['a bcrypt cost below 12 (NFR06)', { BCRYPT_COST: '10' }, /BCRYPT_COST/],
     ['an http address (CI01)', { APP_ORIGIN: 'http://dailylog.matz.example' }, /APP_ORIGIN/],
     ['console email, which would log account links', { MAIL_TRANSPORT: 'console' }, /MAIL/],
+    ['no company name (DEC-018)', { COMPANY_NAME: '' }, /COMPANY_NAME/],
   ])('refuses %s in production', (_label, override, message) => {
     expect(() => loadConfig({ ...PRODUCTION_ENV, ...override })).toThrow(message);
   });
