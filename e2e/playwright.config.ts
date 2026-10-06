@@ -25,6 +25,9 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
+  // A real browser on a shared CI runner now and then hangs on its first page load (seen in
+  // Firefox). One retry absorbs that; a test that fails twice still fails the run.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: E2E_BASE_URL,
