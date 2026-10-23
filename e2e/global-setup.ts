@@ -9,13 +9,13 @@ import {
   connectDatabase,
   disconnectDatabase,
   ensureIndexes,
-} from '../apps/api/src/core/db/connection.js';
-import { PasswordHasher } from '../apps/api/src/core/security/password-hasher.js';
-import { EmployeeModel } from '../apps/api/src/modules/employees/employee.model.js';
-import { LogEntryModel } from '../apps/api/src/modules/entries/log-entry.model.js';
-import { ProjectModel } from '../apps/api/src/modules/projects/project.model.js';
-import { SkillModel } from '../apps/api/src/modules/skills/skill.model.js';
-import { TeamModel } from '../apps/api/src/modules/teams/team.model.js';
+} from '../backend/src/database/connection.js';
+import { PasswordHasher } from '../backend/src/utils/password-hasher.js';
+import { EmployeeModel } from '../backend/src/models/employee.model.js';
+import { LogEntryModel } from '../backend/src/models/log-entry.model.js';
+import { ProjectModel } from '../backend/src/models/project.model.js';
+import { SkillModel } from '../backend/src/models/skill.model.js';
+import { TeamModel } from '../backend/src/models/team.model.js';
 import {
   E2E_BASE_URL,
   E2E_DATABASE_SUFFIX,
@@ -27,8 +27,8 @@ import {
 
 const COMPANY_TIMEZONE = 'Asia/Karachi';
 const DATABASE_NAME = 'matz_e2e';
-const SERVER_ENTRY = fileURLToPath(new URL('../apps/api/dist/server.js', import.meta.url));
-const WEB_DIST = fileURLToPath(new URL('../apps/web/dist', import.meta.url));
+const SERVER_ENTRY = fileURLToPath(new URL('../backend/dist/server.js', import.meta.url));
+const WEB_DIST = fileURLToPath(new URL('../frontend/dist', import.meta.url));
 const SERVER_START_TIMEOUT_MS = 60_000;
 /** Fast hashing: these throwaway accounts only need to verify, not to resist attack. */
 const TEST_BCRYPT_COST = 4;

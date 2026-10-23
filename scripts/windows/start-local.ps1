@@ -11,13 +11,13 @@
   deployed demo, with the same sign-ins and password) is filled in the first time, when the
   database is empty. Links in emails open this same address.
 
-  Sign-in emails (invitations and password resets) go out the way apps/api/.env.demo says
+  Sign-in emails (invitations and password resets) go out the way backend/.env.demo says
   (MAIL_TRANSPORT): through Gmail, or, with MAIL_TRANSPORT=console, written to the server window.
 
   A part that is already running is left alone. To stop the app, press Ctrl+C in the server
   window and then in the database window (the database then shuts down cleanly), and close them.
 
-  The settings (database, password, mail) are in apps/api/.env.demo. Local use only.
+  The settings (database, password, mail) are in backend/.env.demo. Local use only.
 
 .PARAMETER Rebuild
   Build the app again before starting, even if the code has not changed.
@@ -45,7 +45,7 @@ $startDelaySeconds = 5
 $startupLimitSeconds = 90
 $companyName = 'MATZ Solutions'
 # Marks the end of a successful build; the app is rebuilt when any code is newer than this.
-$buildStamp = 'apps/api/dist/.local-build'
+$buildStamp = 'backend/dist/.local-build'
 
 function Test-PortOpen([int]$Port) {
   $client = [System.Net.Sockets.TcpClient]::new()
@@ -61,12 +61,12 @@ function Test-PortOpen([int]$Port) {
 # True when the app is built and nothing it is built from has changed since, so the script never
 # opens an old screen (an old build once showed the old logo).
 function Test-BuildCurrent {
-  $outputs = @('apps/api/dist/server.js', 'apps/web/dist/index.html', $buildStamp)
+  $outputs = @('backend/dist/server.js', 'frontend/dist/index.html', $buildStamp)
   foreach ($output in $outputs) { if (-not (Test-Path $output)) { return $false } }
-  $sources = @('packages/shared/src', 'apps/api/src', 'apps/web/src', 'apps/web/public') |
+  $sources = @('shared/src', 'backend/src', 'frontend/src', 'frontend/public') |
     Where-Object { Test-Path $_ }
   $files = @(Get-ChildItem $sources -Recurse -File) +
-    @(Get-Item 'package-lock.json', 'apps/web/index.html', 'apps/web/vite.config.ts')
+    @(Get-Item 'package-lock.json', 'frontend/index.html', 'frontend/vite.config.ts')
   $newest = ($files | Measure-Object -Property LastWriteTime -Maximum).Maximum
   return $newest -le (Get-Item $buildStamp).LastWriteTime
 }

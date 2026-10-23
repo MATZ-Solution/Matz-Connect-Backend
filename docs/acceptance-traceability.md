@@ -19,9 +19,9 @@ partly done. Three stories added afterwards, at the owner's request, are listed 
 
 Test names are quoted from the test files; `<…>` stands for the value a repeated test runs with. Prefixes:
 
-- **A:** API integration and unit tests, `apps/api/test/`
-- **W:** Web app tests, `apps/web/src/` (next to each screen)
-- **S:** Shared validation tests, `packages/shared/src/`
+- **A:** API integration and unit tests, `backend/test/`
+- **W:** Web app tests, `frontend/src/` (next to each screen)
+- **S:** Shared validation tests, `shared/src/`
 - **E:** End-to-end tests in real browsers, `e2e/tests/`
 
 ## Stories
@@ -85,7 +85,7 @@ As an employee, I want to log an entry with a date, entry type, description, sta
 | --- | ----------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Date defaults to today and can be set up to 7 days earlier; future dates are refused.                                   | Met (test)      | W:new-entry (date defaults to today); A:entries 'accepts a date up to 7 days back, and refuses older or future dates'                     |
 | 2   | Employee Name is locked to me; the server saves the entry against the logged-in employee whatever the request contains. | Met (test)      | W:new-entry '…locked to the signed-in employee'; A:entries 'always saves the entry for the signed-in employee, whatever the request says' |
-| 3   | Entry Type offers: Project Work, Learning/Upskilling, Meeting, Admin/Documentation, Leave/Off, Bench.                   | Met (by design) | ENTRY_TYPES (packages/shared/src/domain/entry.ts) drives both the form and the API; E:phone and E:keyboard choose from it                 |
+| 3   | Entry Type offers: Project Work, Learning/Upskilling, Meeting, Admin/Documentation, Leave/Off, Bench.                   | Met (by design) | ENTRY_TYPES (shared/src/domain/entry.ts) drives both the form and the API; E:phone and E:keyboard choose from it                          |
 | 4   | Status offers: Completed, In Progress, Blocked, Ongoing, Not Started.                                                   | Met (by design) | ENTRY_STATUSES in the same file; E:phone and E:keyboard choose Completed                                                                  |
 | 5   | Date, entry type, description, start time, end time and status are required; notes are optional.                        | Met (test)      | S:entry entrySchema tests (required fields, 'treats notes as optional'); W:new-entry validation                                           |
 

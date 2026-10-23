@@ -44,19 +44,36 @@ TypeScript is pinned to 6.0 because typescript-eslint does not support TypeScrip
 ## Repository layout
 
 ```
-apps/api          REST API under /api/v1 (MVC: models, services, controllers, routes, presenters)
-apps/web          React single-page app
-packages/shared   Code both apps import: roles and permissions, statuses, validation schemas,
+backend           REST API under /api/v1 (Express + MongoDB)
+frontend          React single-page app (Vite)
+shared            Code both apps import: roles and permissions, statuses, validation schemas,
                   API types, error codes. One definition of every rule the two sides must share.
-scripts/windows   Local MongoDB set-up helper
+e2e               Playwright browser tests
+docs              Decisions, security review, checklists and guides
+scripts/windows   Local start script and MongoDB set-up helpers
 .github/workflows CI: format, lint, typecheck, test and build on every pull request
 ```
 
-Inside `apps/api/src`, each feature module (`auth`, `employees`, `teams`, `projects`, `skills`,
-`audit`, `mail`, `setup`, `system`) holds its model, service, controller and routes. `core/`
-holds what they share: configuration, errors, the route table with its access rules, database
-helpers and HTTP middleware. `container.ts` wires everything together, which keeps each part
-replaceable in tests.
+Inside `backend/src`, the code is grouped by kind, one file per feature in each folder:
+
+```
+routes/       URL, access rule and validation for each endpoint (auth.routes.ts, ...)
+controllers/  turn an HTTP request into a service call and back
+services/     the business rules and transactions (auth, employees, entries, reports, mail, ...)
+models/       Mongoose schemas and indexes
+middleware/   permission checks, security headers, validation, error handler, rate limit
+database/     connection, transactions, locks, pagination
+utils/        errors, clock, password hashing, tokens, route helpers, presenters
+config/       settings, read and checked at start-up
+scripts/      demo data and first-Admin set-up
+```
+
+`container.ts` wires everything together, which keeps each part replaceable in tests.
+
+Inside `frontend/src`: `pages/` holds one folder per screen area (`auth`, `entries`, `home`,
+`profile`, `reports`, `team`, `admin/...`), `components/` the shared UI pieces, `api/` the HTTP
+client and the data hooks (`api/hooks`), `context/` the sign-in state and route guards, `hooks/`
+and `utils/` the shared helpers, and `app/` the routes, theme and providers.
 
 ## Getting started
 
@@ -87,7 +104,7 @@ on current hardware.
 MongoDB 4.4 predates the requirement and is the oldest server the app's driver supports (the app
 uses nothing newer), so use it for local development. It is out of support: never for real data.
 
-1. Create `apps/api/.env.test` (a per-computer file that Git ignores). The second line keeps the
+1. Create `backend/.env.test` (a per-computer file that Git ignores). The second line keeps the
    download inside this repository; write its full path:
 
    ```
@@ -106,28 +123,28 @@ uses nothing newer), so use it for local development. It is out of support: neve
    npm run setup:admin
    ```
 
-   Its files are in `apps/api/.data/` (ignored by Git). `MONGODB_URI` needs no change.
+   Its files are in `backend/.data/` (ignored by Git). `MONGODB_URI` needs no change.
 
 ### 2. Install and configure
 
 ```bash
 npm install
-cp apps/api/.env.example apps/api/.env
+cp backend/.env.example backend/.env
 ```
 
-Edit `apps/api/.env`: set `MONGODB_URI`, and set `JWT_ACCESS_SECRET` to a new random value:
+Edit `backend/.env`: set `MONGODB_URI`, and set `JWT_ACCESS_SECRET` to a new random value:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
 Every setting, with its SRS default, is documented in
-[`apps/api/.env.example`](apps/api/.env.example). The API refuses to start if a setting is missing
+[`backend/.env.example`](backend/.env.example). The API refuses to start if a setting is missing
 or unsafe, and lists every problem at once.
 
 ### 3. Create the first Admin (ADM15)
 
-Set `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` in `apps/api/.env`, then:
+Set `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` in `backend/.env`, then:
 
 ```bash
 npm run setup:admin
@@ -164,7 +181,7 @@ The demo only writes to a database whose name ends in `demo`, so it cannot touch
 
 ### On this computer
 
-Create `apps/api/.env.demo` (git-ignored) from `apps/api/.env.example`, with `PORT=4100`,
+Create `backend/.env.demo` (git-ignored) from `backend/.env.example`, with `PORT=4100`,
 `APP_ORIGIN=http://localhost:4100`, `WEB_DIST_DIR=../web/dist`, a new `JWT_ACCESS_SECRET` and a
 `DEMO_PASSWORD` of at least 8 characters. Then:
 
@@ -180,7 +197,7 @@ the demo in a real database instead, set `MONGODB_URI` in `.env.demo` to one who
 On Windows, `scripts\windows\start-local.ps1` (right-click, Run with PowerShell) does the same
 with a database that lasts between runs, and opens the app for you. It shows the same screens
 as the online demo: it builds the app again whenever the code has changed, fills an empty
-database with the same demo company, and uses the settings in `apps/api/.env.demo` (set
+database with the same demo company, and uses the settings in `backend/.env.demo` (set
 `MONGODB_URI` there to a database whose name ends in `demo`, and `DEMO_PASSWORD` to the password
 the sign-in page shows). Add `-Reseed` to start the demo data again with fresh dates.
 
@@ -268,7 +285,7 @@ npm test
   screen, and fails on any serious or critical issue. jsdom cannot measure colour contrast, so
   that is checked with Lighthouse on staging.
 
-The API tests use `TEST_MONGODB_URI` from `apps/api/.env.test` when it is set (for example
+The API tests use `TEST_MONGODB_URI` from `backend/.env.test` when it is set (for example
 `mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
 Without it, they start a throwaway in-memory MongoDB, as CI does.
 
@@ -280,7 +297,7 @@ test on staging before go-live, because only the real hosting shows real perform
 
 1. Point `LOAD_TEST_MONGODB_URI` at a **separate** database whose name ends in `load_test` (for
    example the staging cluster's `matz_load_test`), and set `LOAD_TEST_PASSWORD` to a random
-   password of 12 or more characters. Both can go in `apps/api/.env.load-test`, which git
+   password of 12 or more characters. Both can go in `backend/.env.load-test`, which git
    ignores.
 2. `npm run load:seed -w @matz/api` creates 100 synthetic users on `load-test.matz.invalid` and
    five years of entries. It refuses any other database, a database that already has data

@@ -33,7 +33,7 @@ source maps.
 
 ### SR-02: Control characters in the sign-in return path (Low, fixed)
 
-- **Where:** `apps/web/src/core/navigation/safe-redirect.ts`.
+- **Where:** `frontend/src/core/navigation/safe-redirect.ts`.
 - **Issue:** `?next=` was checked for `//` and `/\` at the start. Browsers remove tabs and line
   breaks from URLs, so `/<tab>/evil.example` would become `//evil.example`, another site.
   React Router's history API refuses to change origin, so this was not exploitable in practice.
@@ -43,7 +43,7 @@ source maps.
 
 ### SR-03: Public source maps (Info, fixed)
 
-- **Where:** `apps/web/vite.config.ts` built source maps, and the API served them with the app.
+- **Where:** `frontend/vite.config.ts` built source maps, and the API served them with the app.
 - **Impact:** anyone could read the web app's original source. It contains no secrets (the
   browser never holds any), but a ZAP scan would list it.
 - **Fix:** at the owner's request, maps are now built as `hidden`: the published files no longer

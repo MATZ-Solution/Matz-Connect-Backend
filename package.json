@@ -5,8 +5,9 @@
   "description": "MATZ Daily Log: internal daily time and learning log for MATZ Solutions (SRS v0.9).",
   "type": "module",
   "workspaces": [
-    "packages/*",
-    "apps/*",
+    "shared",
+    "backend",
+    "frontend",
     "e2e"
   ],
   "engines": {

@@ -26,8 +26,8 @@ export default defineConfig(
           // Config files outside every tsconfig "include".
           allowDefaultProject: [
             'eslint.config.js',
-            'apps/api/vitest.config.ts',
-            'packages/shared/vitest.config.ts',
+            'backend/vitest.config.ts',
+            'shared/vitest.config.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,
@@ -49,7 +49,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['apps/api/**/*.ts', 'packages/**/*.ts', 'e2e/**/*.ts'],
+    files: ['backend/**/*.ts', 'shared/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -61,7 +61,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
+    files: ['frontend/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs['recommended-latest'].rules,
     languageOptions: { globals: globals.browser },

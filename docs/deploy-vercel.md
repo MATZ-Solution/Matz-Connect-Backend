@@ -31,7 +31,7 @@ files.
 4. **Connect → Drivers:** copy the connection string, put the password in, and add the database
    name before the `?`: `mongodb+srv://<user>:<password>@<cluster>/matz_demo?retryWrites=true&w=majority`.
    The name must end in `demo` (the seed refuses anything else).
-5. Paste it into `MONGODB_URI` in `apps/api/.env.vercel` (git-ignored).
+5. Paste it into `MONGODB_URI` in `backend/.env.vercel` (git-ignored).
 
 ### 2. Fill the database with the demo company
 
@@ -40,7 +40,7 @@ npm run build
 npm run demo:seed:atlas -w @matz/api
 ```
 
-It prints the three sign-in addresses; the password is `DEMO_PASSWORD` in `apps/api/.env.vercel`.
+It prints the three sign-in addresses; the password is `DEMO_PASSWORD` in `backend/.env.vercel`.
 Run it again with `-- --reset` to start over with fresh dates.
 
 ### 3. Vercel
