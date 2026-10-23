@@ -28,7 +28,7 @@ services:
       - key: TRUST_PROXY
         value: '1'
       - key: WEB_DIST_DIR
-        value: ../web/dist
+        value: ../frontend/dist
       - key: COMPANY_NAME
         value: MATZ Solutions
       # The Atlas connection string. The database name must end in "demo", for example

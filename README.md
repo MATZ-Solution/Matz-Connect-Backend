@@ -182,7 +182,7 @@ The demo only writes to a database whose name ends in `demo`, so it cannot touch
 ### On this computer
 
 Create `backend/.env.demo` (git-ignored) from `backend/.env.example`, with `PORT=4100`,
-`APP_ORIGIN=http://localhost:4100`, `WEB_DIST_DIR=../web/dist`, a new `JWT_ACCESS_SECRET` and a
+`APP_ORIGIN=http://localhost:4100`, `WEB_DIST_DIR=../frontend/dist`, a new `JWT_ACCESS_SECRET` and a
 `DEMO_PASSWORD` of at least 8 characters. Then:
 
 ```bash
@@ -341,7 +341,7 @@ The API serves the built web app from the same address, so the refresh cookie ca
 - **Health check path:** `/api/v1/health`
 - **Environment:** `NODE_ENV=production`, `COMPANY_NAME`, `MONGODB_URI` (Atlas),
   `APP_ORIGIN=https://<your address>`, `JWT_ACCESS_SECRET`, `TRUST_PROXY=1`,
-  `WEB_DIST_DIR=../web/dist`, `MONGOMS_DISABLE_POSTINSTALL=1`, and the email settings below. The
+  `WEB_DIST_DIR=../frontend/dist`, `MONGOMS_DISABLE_POSTINSTALL=1`, and the email settings below. The
   platform sets `PORT`. On Render, `APP_ORIGIN` defaults to the service's own address.
 - **Plan:** a paid instance. Free instances sleep (NFR04), and Render's free plan blocks email.
 - After the first deploy, run `npm run setup:admin` once in the service shell, with
