@@ -98,7 +98,7 @@ export class EntriesService {
     const { id, dayMinutes } = await withTransaction(async (session) => {
       this.assertNotFuture(input.date);
       this.assertWithinLoggingWindow(input.date);
-      await assertReferencesOpen(input, null, session);
+      await assertReferencesOpen(input, null, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, null, session, 'own');
       const [created] = await LogEntryModel.create(
         [{ ...storedFields(input), employeeId: auth.employeeId, teamId: auth.teamId }],
@@ -123,7 +123,7 @@ export class EntriesService {
       this.assertEditable(entry);
       this.assertNotFuture(input.date);
       this.assertWithinLoggingWindow(input.date);
-      await assertReferencesOpen(input, entry, session);
+      await assertReferencesOpen(input, entry, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, entry._id, session, 'own');
       entry.set(storedFields(input));
       await entry.save({ session });
@@ -155,7 +155,8 @@ export class EntriesService {
       const entry = await LogEntryModel.findOne({ _id: entryId, employeeId }).session(session);
       if (!entry) throw Errors.notFound();
       this.assertNotFuture(input.date);
-      await assertReferencesOpen(input, entry, session);
+      // An Admin's correction keeps the entry in the team it was logged under (D01).
+      await assertReferencesOpen(input, entry, entry.teamId?.toString() ?? null, session);
       await this.assertNoOverlap(employeeId, input, entry._id, session, 'other');
 
       const before = await auditSnapshot(entry.toObject(), session);
@@ -227,12 +228,17 @@ export class EntriesService {
   }
 
   /**
-   * EMP07, EMP08: projects open for entries from every team, the caller's own team first (D18),
-   * and active skills (D14). Read live, so roster changes show at once (Section 6).
+   * EMP07, EMP08: the open projects and active skills (D14) the New Entry form offers, read live
+   * so roster changes show at once (Section 6). A member of a team sees only their own team's
+   * projects, as a company keeps other teams' work private (DEC-028, which replaces D18); a person
+   * with no team, such as the Admin, sees every team's. Skills are company-wide.
    */
   async entryOptions(auth: AuthContext): Promise<EntryOptionsDto> {
     const [projects, skills] = await Promise.all([
-      ProjectModel.find({ status: { $in: [...OPEN_PROJECT_STATUSES] } })
+      ProjectModel.find({
+        status: { $in: [...OPEN_PROJECT_STATUSES] },
+        ...(auth.teamId && { teamId: auth.teamId }),
+      })
         .select('name teamId')
         .populate<{ teamId: PopulatedTeam }>('teamId', 'name')
         .lean(),
@@ -395,19 +401,26 @@ function storedFields(input: EntryData) {
 /**
  * D14: new choices must be an open project or an active skill. An edit may keep the project or
  * skill the entry already had, even if it has closed since.
+ *
+ * DEC-028: for someone in a team, a new project must also be one of that team's, whatever the
+ * browser sends; `teamId` is null for a person with no team, who may use any team's.
  */
 async function assertReferencesOpen(
   input: EntryData,
   existing: Pick<LogEntry, 'projectId' | 'skillId'> | null,
+  teamId: string | null,
   session: ClientSession,
 ): Promise<void> {
   if (input.projectId && input.projectId !== existing?.projectId?.toString()) {
     const project = await ProjectModel.findById(input.projectId)
-      .select('status')
+      .select('status teamId')
       .session(session)
       .lean();
     if (!project || !isProjectOpen(project.status)) {
       throw Errors.invalidField('projectId', 'Choose a project that is open for time entries');
+    }
+    if (teamId && project.teamId.toString() !== teamId) {
+      throw Errors.invalidField('projectId', 'Choose a project that belongs to your team');
     }
   }
   if (input.skillId && input.skillId !== existing?.skillId?.toString()) {

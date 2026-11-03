@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { EmployeeModel } from '../../src/models/employee.model.js';
 import { LogEntryModel } from '../../src/models/log-entry.model.js';
 import { createProject, createSkill, createTeam } from '../support/factories.js';
+import { TeamModel } from '../../src/models/team.model.js';
 import { api, bearer, signIn, signInAs, type SignedInEmployee } from '../support/http.js';
 import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
 
@@ -28,6 +29,13 @@ beforeEach(async () => {
   me = await signInAs(t, 'employee');
   today = todayIn('Asia/Karachi', t.clock.now());
 });
+
+/** The team a signed-in person belongs to, for creating projects that are theirs to log against. */
+async function teamOf(who: SignedInEmployee) {
+  const team = await TeamModel.findById(who.employee.teamId);
+  if (!team) throw new Error('This employee has no team');
+  return team;
+}
 
 const meeting = (overrides: Record<string, unknown> = {}) => ({
   date: today,
@@ -112,9 +120,9 @@ describe('logging an entry (EMP06, EMP09, EMP10)', () => {
   });
 });
 
-describe('projects and skills on an entry (EMP07, EMP08, D14, D18)', () => {
-  it('logs Project Work against a project of another team (D18)', async () => {
-    const project = await createProject(await createTeam(), { name: 'Website' });
+describe('projects and skills on an entry (EMP07, EMP08, D14, DEC-028)', () => {
+  it('logs Project Work against a project of my own team (D14, DEC-028)', async () => {
+    const project = await createProject(await teamOf(me), { name: 'Website' });
 
     const entry = await createOk(
       meeting({ entryType: 'project_work', projectId: project.id, status: 'in_progress' }),
@@ -124,7 +132,7 @@ describe('projects and skills on an entry (EMP07, EMP08, D14, D18)', () => {
   });
 
   it.each(['dormant', 'completed'] as const)('refuses a %s project', async (status) => {
-    const project = await createProject(await createTeam(), { status });
+    const project = await createProject(await teamOf(me), { status });
 
     const response = await create(meeting({ entryType: 'project_work', projectId: project.id }));
 
@@ -243,7 +251,7 @@ describe('Today and My History (EMP05, EMP13, EMP14)', () => {
   });
 
   it('filters by date range, project and skill', async () => {
-    const project = await createProject(await createTeam());
+    const project = await createProject(await teamOf(me));
     const skill = await createSkill();
     await createOk(meeting({ date: addDays(today, -3), description: 'Old meeting' }));
     await createOk(
@@ -271,8 +279,8 @@ describe('Today and My History (EMP05, EMP13, EMP14)', () => {
 
   it('offers only the projects and skills found in my own entries as filters', async () => {
     const colleague = await signInAs(t, 'employee');
-    const mine = await createProject(await createTeam(), { name: 'Mine' });
-    const theirs = await createProject(await createTeam(), { name: 'Theirs' });
+    const mine = await createProject(await teamOf(me), { name: 'Mine' });
+    const theirs = await createProject(await teamOf(colleague), { name: 'Theirs' });
     const skill = await createSkill({ name: 'SQL' });
     await createOk(meeting({ entryType: 'project_work', projectId: mine.id }));
     await createOk(
@@ -320,7 +328,7 @@ describe('editing and deleting my entries (EMP15, ERR09)', () => {
   });
 
   it('keeps a project that has since closed when editing other details', async () => {
-    const project = await createProject(await createTeam());
+    const project = await createProject(await teamOf(me));
     const entry = await createOk(meeting({ entryType: 'project_work', projectId: project.id }));
     await project.updateOne({ status: 'completed' });
 
@@ -369,8 +377,8 @@ describe('editing and deleting my entries (EMP15, ERR09)', () => {
   });
 });
 
-describe('New Log Entry choices (EMP07, EMP08, D14, D18)', () => {
-  it("lists open projects from every team with my team's first, and only active skills", async () => {
+describe('New Log Entry choices (EMP07, EMP08, D14, DEC-028)', () => {
+  it("lists only my own team's open projects, and every active skill", async () => {
     const myTeam = await createTeam({ name: 'Zebra team' });
     const otherTeam = await createTeam({ name: 'Alpha team' });
     const member = await signInAs(t, 'employee', { team: myTeam });
@@ -385,11 +393,53 @@ describe('New Log Entry choices (EMP07, EMP08, D14, D18)', () => {
     const response = await request(t.app).get(api('/me/entry-options')).set(member.headers);
 
     const options = response.body.data as EntryOptionsDto;
+    // Another team's "Alpha site" is not offered at all, and neither is a dormant project.
     expect(options.projects.map((project) => [project.name, project.ownTeam])).toEqual([
       ['Reviving tool', true],
       ['Zebra app', true],
-      ['Alpha site', false],
     ]);
     expect(options.skills.map((skill) => skill.name)).toEqual(['Prompting', 'React']);
+  });
+
+  it("offers a person with no team, such as the Admin, every team's open projects", async () => {
+    const admin = await signInAs(t, 'admin');
+    await createProject(await createTeam({ name: 'Alpha team' }), { name: 'Alpha site' });
+    await createProject(await createTeam({ name: 'Beta team' }), { name: 'Beta site' });
+
+    const response = await request(t.app).get(api('/me/entry-options')).set(admin.headers);
+
+    const options = response.body.data as EntryOptionsDto;
+    expect(options.projects.map((project) => project.name)).toEqual(['Alpha site', 'Beta site']);
+  });
+
+  it("refuses another team's project when logging, even if the form is bypassed", async () => {
+    const theirs = await createProject(await createTeam(), { name: 'Their secret project' });
+
+    const response = await create(
+      meeting({ entryType: 'project_work', projectId: theirs.id, status: 'in_progress' }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual([
+      { field: 'projectId', message: 'Choose a project that belongs to your team' },
+    ]);
+  });
+
+  it("refuses moving an existing entry onto another team's project", async () => {
+    const mine = await createProject(await teamOf(me), { name: 'Mine' });
+    const theirs = await createProject(await createTeam(), { name: 'Theirs' });
+    const entry = await createOk(
+      meeting({ entryType: 'project_work', projectId: mine.id, status: 'in_progress' }),
+    );
+
+    const response = await replace(
+      entry.id,
+      meeting({ entryType: 'project_work', projectId: theirs.id, status: 'in_progress' }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual([
+      { field: 'projectId', message: 'Choose a project that belongs to your team' },
+    ]);
   });
 });

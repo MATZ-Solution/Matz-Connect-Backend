@@ -93,7 +93,7 @@ export interface SaveEntryResponse {
 
 export interface ProjectOptionDto extends EntityRef {
   team: EntityRef;
-  /** Projects of the employee's own team are listed first (D18). */
+  /** Whether the project is the employee's own team's; they are offered no others (DEC-028). */
   ownTeam: boolean;
 }
 

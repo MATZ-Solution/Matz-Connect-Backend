@@ -92,7 +92,8 @@ function fromEntry(entry: LogEntryDto): EntryInput {
 }
 
 /**
- * Projects grouped by team, own team first (D18). When editing, the entry's current project stays
+ * Projects grouped by team: the server offers a team member only their own team's (DEC-028), and
+ * an Admin every team's. When editing, the entry's current project stays
  * selectable even if it has closed since (D14 only restricts new choices).
  */
 function projectChoices(options: EntryOptionsDto | undefined, entry?: LogEntryDto): SelectOption[] {
