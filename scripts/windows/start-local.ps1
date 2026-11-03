@@ -6,10 +6,9 @@
   Starts the local database and the demo server (each in its own window, so their output stays
   visible), waits 5 seconds, then opens http://localhost:4100 as soon as the app answers.
 
-  It shows the same app as the deployed one: the app is built again whenever the code has changed
-  since the last build, and the demo company (the same people, teams and weeks of entries as the
-  deployed demo, with the same sign-ins and password) is filled in the first time, when the
-  database is empty. Links in emails open this same address.
+  The app is built again whenever the code has changed since the last build. The database is
+  left exactly as it is: nothing is filled in for you (add -SeedDemo for the sample company).
+  Links in emails open this same address.
 
   Sign-in emails (invitations and password resets) go out the way backend/.env.demo says
   (MAIL_TRANSPORT): through Gmail, or, with MAIL_TRANSPORT=console, written to the server window.
@@ -22,9 +21,9 @@
 .PARAMETER Rebuild
   Build the app again before starting, even if the code has not changed.
 
-.PARAMETER Reseed
-  Clear the demo database and fill it again with fresh dates, so the latest weeks have entries.
-  This removes anything added to that database by hand.
+.PARAMETER SeedDemo
+  Clear the local database and fill it with the sample company (people, teams, projects and
+  weeks of entries) for trying the app out. This removes everything already in that database.
 
 .PARAMETER NoBrowser
   Start everything but do not open the browser.
@@ -32,7 +31,7 @@
 [CmdletBinding()]
 param(
   [switch]$Rebuild,
-  [switch]$Reseed,
+  [switch]$SeedDemo,
   [switch]$NoBrowser
 )
 
@@ -125,15 +124,16 @@ try {
     Wait-Until { Test-PortOpen $databasePort } 'The database' 30
   }
 
-  # Fills an empty database with the demo company; leaves one that has people in it alone.
-  $seedArguments = if ($Reseed) { ' -- --reset' } else { '' }
-  Write-Host 'Demo data: checking...'
-  $seedOutput = cmd /c "npm run demo:seed -w @matz/api$seedArguments 2>&1"
-  if ($LASTEXITCODE -ne 0) {
-    $seedOutput | ForEach-Object { Write-Host $_ }
-    throw 'The demo data could not be set up. The messages above say why.'
+  # Only when asked: a real database is never filled with sample data behind your back.
+  if ($SeedDemo) {
+    Write-Host 'Sample data: filling in (this clears the local database first)...'
+    $seedOutput = cmd /c "npm run demo:seed -w @matz/api -- --reset 2>&1"
+    if ($LASTEXITCODE -ne 0) {
+      $seedOutput | ForEach-Object { Write-Host $_ }
+      throw 'The sample data could not be set up. The messages above say why.'
+    }
+    Write-Host 'Sample data: ready.'
   }
-  Write-Host ($(if ($Reseed) { 'Demo data: filled in again.' } else { 'Demo data: ready.' }))
 
   if (Test-AppAnswers) {
     if ($rebuilt) {

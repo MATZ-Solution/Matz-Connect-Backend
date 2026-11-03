@@ -194,12 +194,12 @@ company and serves the app at http://localhost:4100. The data starts fresh every
 the demo in a real database instead, set `MONGODB_URI` in `.env.demo` to one whose name ends in
 `demo`, and run `npm run demo`.
 
-On Windows, `scripts\windows\start-local.ps1` (right-click, Run with PowerShell) does the same
-with a database that lasts between runs, and opens the app for you. It shows the same screens
-as the online demo: it builds the app again whenever the code has changed, fills an empty
-database with the same demo company, and uses the settings in `backend/.env.demo` (set
-`MONGODB_URI` there to a database whose name ends in `demo`, and `DEMO_PASSWORD` to the password
-the sign-in page shows). Add `-Reseed` to start the demo data again with fresh dates.
+On Windows, `scripts\windows\start-local.ps1` (right-click, Run with PowerShell) starts a local
+database that lasts between runs and the app, and opens it for you. It builds the app again
+whenever the code has changed and reads its settings from `backend/.env.demo`. It does **not**
+fill the database with anything: to try the app with the sample company, add `-SeedDemo` (this
+clears the local database first). For a real first Admin on the local database, run
+`npm run setup:admin -w @matz/api` with `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` set.
 
 ### Online preview on Vercel (free)
 
