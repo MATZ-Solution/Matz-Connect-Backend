@@ -10,6 +10,7 @@ import {
   todayIn,
   type CalendarDate,
   type DashboardDto,
+  type DashboardSelectionDto,
   type DashboardTilesDto,
   type DateRangeDto,
   type EmployeeHoursRow,
@@ -89,12 +90,13 @@ export class ReportsService {
   }
 
   async dashboard(scope: ReportScope): Promise<DashboardDto> {
-    const [team, tiles, reports] = await Promise.all([
+    const [team, tiles, selected, reports] = await Promise.all([
       scope.teamId ? teamRef(scope.teamId) : null,
       this.tiles(scope.teamId),
+      this.selected(scope),
       this.reports(scope),
     ]);
-    return { team, range: scope.range, tiles, ...reports };
+    return { team, range: scope.range, tiles, selected, ...reports };
   }
 
   async reports(scope: ReportScope): Promise<ReportsDto> {
@@ -141,6 +143,16 @@ export class ReportsService {
         notes: entry.notes ?? '',
       };
     }
+  }
+
+  /** The Today and single-date views: hours, entries and people for exactly the range asked for. */
+  private async selected(scope: ReportScope): Promise<DashboardSelectionDto> {
+    const [minutes, entries, employeeIds] = await Promise.all([
+      workedMinutes(scope),
+      LogEntryModel.countDocuments(entryMatch(scope)),
+      LogEntryModel.distinct('employeeId', entryMatch(scope)),
+    ]);
+    return { hours: minutesToHours(minutes), entries, people: employeeIds.length };
   }
 
   /** TL01, ADM01: this week and month are fixed periods, whatever the range filter says. */

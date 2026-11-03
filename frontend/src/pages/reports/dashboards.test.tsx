@@ -222,7 +222,15 @@ describe('date range of a report (Section 7)', () => {
     renderAppAt('/admin/dashboard');
 
     expect(await periodChoice('This month')).toBeChecked();
-    for (const name of ['This week', 'Last week', 'Last month', 'This year', 'Custom range']) {
+    for (const name of [
+      'Today',
+      'This week',
+      'Last week',
+      'Last month',
+      'This year',
+      'Pick a date',
+      'Custom range',
+    ]) {
       expect(await periodChoice(name)).not.toBeChecked();
     }
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
@@ -242,6 +250,89 @@ describe('date range of a report (Section 7)', () => {
     );
     expect(await periodChoice('Last month')).toBeChecked();
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+  });
+
+  /** Answers like the server: the range asked for, one day's figures. */
+  const stubDays = () =>
+    stubApi({ role: 'admin' }, (request) => {
+      if (request.path === '/teams/options') return respond(200, { data: [MERN] });
+      if (request.path !== '/reports/company-dashboard') return undefined;
+      const data = dashboardFixture(null);
+      const from = request.query.get('from');
+      const to = request.query.get('to');
+      if (from && to) data.range = { from, to };
+      return respond(200, { data });
+    });
+
+  it('shows Today: this day only, with a summary of the day ahead of the week and month', async () => {
+    const requests = stubDays();
+
+    renderAppAt('/admin/dashboard');
+    await waitFor(async () => expect(await periodChoice('Today')).toBeEnabled());
+    await userEvent.click(await periodChoice('Today'));
+
+    await waitFor(() =>
+      expect(lastRange(requests)).toEqual({ from: '2026-09-26', to: '2026-09-26' }),
+    );
+    const day = await screen.findByRole('list', { name: 'Today' });
+    expect(within(day).getByText('Hours today').parentElement).toHaveTextContent('6');
+    expect(within(day).getByText('Entries today').parentElement).toHaveTextContent('4');
+    expect(within(day).getByText('People who logged today').parentElement).toHaveTextContent('2');
+    // The week and month tiles stay (DEC-013).
+    expect(screen.getByRole('list', { name: 'Summary' })).toBeInTheDocument();
+    expect(await periodChoice('Today')).toBeChecked();
+  });
+
+  it('leaves the day summary out for a longer period', async () => {
+    stubDays();
+
+    renderAppAt('/admin/dashboard');
+
+    await screen.findByRole('list', { name: 'Summary' });
+    expect(screen.queryByRole('list', { name: 'Today' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Selected day' })).not.toBeInTheDocument();
+  });
+
+  it('shows the figures of one picked date, starting on today and not beyond it', async () => {
+    const requests = stubDays();
+
+    renderAppAt('/admin/dashboard');
+    await waitFor(async () => expect(await periodChoice('Pick a date')).toBeEnabled());
+    await userEvent.click(await periodChoice('Pick a date'));
+
+    const date = await screen.findByLabelText('Date');
+    expect(date).toHaveValue('2026-09-26');
+    expect(date).toHaveAttribute('max', '2026-09-26');
+    fireEvent.change(date, { target: { value: '2026-09-10' } });
+
+    await waitFor(() =>
+      expect(lastRange(requests)).toEqual({ from: '2026-09-10', to: '2026-09-10' }),
+    );
+    const day = await screen.findByRole('list', { name: 'Selected day' });
+    expect(within(day).getByText('Hours on this day')).toBeInTheDocument();
+    expect(await periodChoice('Pick a date')).toBeChecked();
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+  });
+
+  it('opens on Pick a date when the address holds one day that is not today', async () => {
+    stubDays();
+
+    renderAppAt('/admin/dashboard?from=2026-09-10&to=2026-09-10');
+
+    // Whether a day is today is only known once the company timezone has loaded.
+    await waitFor(async () => expect(await periodChoice('Pick a date')).toBeChecked());
+    expect(await screen.findByLabelText('Date')).toHaveValue('2026-09-10');
+  });
+
+  it('offers Today on the Team Dashboard too', async () => {
+    stubApi({ role: 'team_lead', team: MERN }, (request) =>
+      request.path === '/reports/team-dashboard' ? respond(200, dashboard(MERN)) : undefined,
+    );
+
+    renderAppAt('/team/dashboard');
+
+    expect(await periodChoice('Today')).toBeInTheDocument();
+    expect(await periodChoice('Pick a date')).toBeInTheDocument();
   });
 
   it('opens the date fields on the range in view when Custom range is chosen, and applies edits', async () => {

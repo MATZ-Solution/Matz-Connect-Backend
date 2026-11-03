@@ -2,8 +2,10 @@ import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined';
-import type { DashboardTilesDto } from '@matz/shared';
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
+import { todayIn, type DashboardSelectionDto, type DashboardTilesDto } from '@matz/shared';
 import { StatTile, StatTileGrid } from '../../../components/data/StatTile';
+import { useAppSettings } from '../../../hooks/useAppSettings';
 import { formatDateRange, formatHours } from '../../../utils/format/format';
 
 /**
@@ -37,6 +39,40 @@ export function StatTiles({ tiles }: { tiles: DashboardTilesDto }) {
         label="Entries this week"
         value={String(tiles.entriesThisWeek)}
         detail={week}
+      />
+    </StatTileGrid>
+  );
+}
+
+/**
+ * The Today and single-date views: the same measures for exactly the day chosen, ahead of the
+ * fixed week and month tiles. Hours exclude Leave/Off (D17).
+ */
+export function DayTiles({ day, selected }: { day: string; selected: DashboardSelectionDto }) {
+  const settings = useAppSettings();
+  const timeZone = settings.data?.companyTimezone;
+  const isToday = timeZone !== undefined && todayIn(timeZone) === day;
+  const when = isToday ? 'today' : 'on this day';
+  const date = formatDateRange(day, day);
+  return (
+    <StatTileGrid label={isToday ? 'Today' : 'Selected day'}>
+      <StatTile
+        icon={AccessTimeOutlined}
+        label={`Hours ${when}`}
+        value={formatHours(selected.hours)}
+        detail={date}
+      />
+      <StatTile
+        icon={ListAltOutlined}
+        label={`Entries ${when}`}
+        value={String(selected.entries)}
+        detail={date}
+      />
+      <StatTile
+        icon={PeopleAltOutlined}
+        label={isToday ? 'People who logged today' : 'People who logged'}
+        value={String(selected.people)}
+        detail={date}
       />
     </StatTileGrid>
   );

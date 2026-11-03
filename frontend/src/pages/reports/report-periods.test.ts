@@ -6,6 +6,7 @@ const TODAY = '2026-09-24';
 
 describe('report periods', () => {
   it('turns each preset into a date range in the company calendar', () => {
+    expect(periodRange('today', TODAY)).toEqual({ from: TODAY, to: TODAY });
     expect(periodRange('this-month', TODAY)).toEqual({ from: '2026-09-01', to: '2026-09-30' });
     expect(periodRange('last-month', TODAY)).toEqual({ from: '2026-08-01', to: '2026-08-31' });
     expect(periodRange('this-week', TODAY)).toEqual({ from: '2026-09-21', to: '2026-09-27' });
@@ -25,5 +26,11 @@ describe('report periods', () => {
     expect(periodOf({ from: '2026-08-01', to: '2026-08-31' }, TODAY)).toBe('last-month');
     expect(periodOf({ from: '2026-09-02', to: '2026-09-30' }, TODAY)).toBe('custom');
     expect(periodOf({ from: '2026-09-01' }, TODAY)).toBe('custom');
+  });
+
+  it('tells today from one other day, and one day from a longer range', () => {
+    expect(periodOf({ from: TODAY, to: TODAY }, TODAY)).toBe('today');
+    expect(periodOf({ from: '2026-09-10', to: '2026-09-10' }, TODAY)).toBe('date');
+    expect(periodOf({ from: '2026-09-10', to: '2026-09-11' }, TODAY)).toBe('custom');
   });
 });

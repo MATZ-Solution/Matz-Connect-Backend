@@ -102,11 +102,13 @@ export function DateFilter({
   value,
   onChange,
   min,
+  max,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   min?: string;
+  max?: string;
 }) {
   return (
     <TextField
@@ -116,7 +118,7 @@ export function DateFilter({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 } }}
-      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min } }}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min, max } }}
     />
   );
 }

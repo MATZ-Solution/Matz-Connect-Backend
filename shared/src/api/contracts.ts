@@ -177,11 +177,22 @@ export interface ReportsDto {
   skills: SkillSummaryRow[];
 }
 
+/**
+ * The figures for the chosen date range as a whole. The Today and single-date views lead with
+ * them. Hours exclude Leave/Off (D17); `people` is how many different employees logged an entry.
+ */
+export interface DashboardSelectionDto {
+  hours: number;
+  entries: number;
+  people: number;
+}
+
 export interface DashboardDto extends ReportsDto {
   /** The team shown, or null for the whole company. */
   team: EntityRef | null;
   range: DateRangeDto;
   tiles: DashboardTilesDto;
+  selected: DashboardSelectionDto;
 }
 
 /** Who a profile is about (EMP18, TL06, ADM16). */

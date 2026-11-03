@@ -74,6 +74,35 @@ describe('Company Dashboard (ADM01)', () => {
     expect(data.team).toBeNull();
   });
 
+  it('totals exactly the range asked for, for the Today and single-date views (D17)', async () => {
+    const ali = await createEmployee({ name: 'Ali' });
+    const sana = await createEmployee({ name: 'Sana' });
+    await createEntry(ali, { date: '2026-09-24', startTime: '09:00', endTime: '11:00' });
+    await createEntry(ali, { date: '2026-09-24', startTime: '11:00', endTime: '12:30' });
+    await createEntry(sana, { date: '2026-09-24', startTime: '09:00', endTime: '10:00' });
+    await createEntry(sana, {
+      date: '2026-09-24',
+      entryType: 'leave_off',
+      startTime: '10:00',
+      endTime: '17:00',
+    });
+    await createEntry(ali, { date: '2026-09-23', startTime: '09:00', endTime: '17:00' });
+
+    const day = await dashboard('/reports/company-dashboard', {
+      from: '2026-09-24',
+      to: '2026-09-24',
+    });
+    const empty = await dashboard('/reports/company-dashboard', {
+      from: '2026-09-20',
+      to: '2026-09-20',
+    });
+
+    // 2 h + 1.5 h + 1 h worked; Leave/Off is an entry and a person, but not worked time.
+    expect(day.selected).toEqual({ hours: 4.5, entries: 4, people: 2 });
+    expect(day.range).toEqual({ from: '2026-09-24', to: '2026-09-24' });
+    expect(empty.selected).toEqual({ hours: 0, entries: 0, people: 0 });
+  });
+
   it('shows Leave/Off and Bench as their own categories, counting only Bench as worked (D17)', async () => {
     const ali = await createEmployee({ name: 'Ali' });
     const skill = await createSkill();
