@@ -8,6 +8,12 @@ import ListSubheader from '@mui/material/ListSubheader';
 import { NavLink } from 'react-router';
 import type { NavSection } from '../../app/navigation';
 
+/**
+ * Space above and below each link: a little roomier on a tall window, closing up on a short one
+ * so the whole menu, an Admin's thirteen links included, still fits without a scrollbar.
+ */
+const LINK_PADDING_Y = 'clamp(0px, calc((100vh - 615px) / 26), 8px)';
+
 /** The menu the signed-in role may use (UI01), one list per section. It only draws what it is given. */
 export function SidebarNav({
   sections,
@@ -22,12 +28,11 @@ export function SidebarNav({
       {sections.map((section) => (
         <List
           key={section.title ?? 'main'}
-          dense
           subheader={
             section.title ? (
               <ListSubheader
                 disableSticky
-                sx={{ bgcolor: 'transparent', lineHeight: '32px', mt: 1 }}
+                sx={{ bgcolor: 'transparent', lineHeight: '32px', mt: 1, fontSize: '0.875rem' }}
               >
                 {section.title}
               </ListSubheader>
@@ -45,6 +50,8 @@ export function SidebarNav({
                 sx={{
                   borderRadius: 1,
                   mb: 0.25,
+                  py: LINK_PADDING_Y,
+                  minHeight: 0,
                   '&.active': {
                     bgcolor: 'action.selected',
                     color: 'primary.main',
@@ -52,12 +59,13 @@ export function SidebarNav({
                   },
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 36 }}>
-                  <item.icon fontSize="small" />
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <item.icon />
                 </ListItemIcon>
                 <ListItemText
                   primary={item.label}
-                  slotProps={{ primary: { sx: { fontWeight: 600 } } }}
+                  sx={{ my: 0 }}
+                  slotProps={{ primary: { sx: { fontWeight: 600, fontSize: '1rem' } } }}
                 />
               </ListItemButton>
             </ListItem>

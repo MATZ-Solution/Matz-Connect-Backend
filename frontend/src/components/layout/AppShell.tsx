@@ -18,7 +18,7 @@ import { AmbientGlow } from './AmbientGlow';
 import { BrandMark } from './BrandMark';
 import { SidebarNav } from './SidebarNav';
 
-const SIDEBAR_WIDTH = 240;
+const SIDEBAR_WIDTH = 264;
 const MAIN_CONTENT_ID = 'main-content';
 const NEW_ENTRY_PATH = '/entries/new';
 

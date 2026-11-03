@@ -36,10 +36,10 @@ export function AccountFooter() {
           readable in full rather than silently losing the end to an ellipsis. */}
       <Tooltip title={`${user.name} · ${roleLine}`}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="subtitle2" noWrap>
+          <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600 }}>
             {user.name}
           </Typography>
-          <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
+          <Typography variant="body2" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
             {roleLine}
           </Typography>
         </Box>
