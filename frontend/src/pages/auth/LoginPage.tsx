@@ -21,7 +21,6 @@ import {
   type RememberedAccount,
 } from '../../context/remembered-account';
 import { firstName } from '../../utils/format/format';
-import { DemoAccountsPanel } from './DemoAccountsPanel';
 import { WelcomeBackCard } from './WelcomeBackCard';
 
 /**
@@ -69,19 +68,10 @@ export function LoginPage() {
     setValue('email', '');
   };
 
-  const fillIn = (credentials: { email: string; password: string }) => {
-    forgetRememberedAccount();
-    setAccount(null);
-    setFormError(null);
-    setValue('email', credentials.email);
-    setValue('password', credentials.password);
-  };
-
   return (
     <AuthLayout
       title={account ? `Welcome back, ${firstName(account.name)}` : 'Sign in'}
       description={account ? undefined : 'Use your work email and password.'}
-      aside={<DemoAccountsPanel onPick={fillIn} />}
     >
       {account && (
         <WelcomeBackCard

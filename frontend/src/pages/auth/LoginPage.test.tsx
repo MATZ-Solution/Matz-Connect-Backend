@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMPANY_NAME } from '../../utils/branding';
 import { readRememberedAccount, rememberAccount } from '../../context/remembered-account';
 import { renderAppAt } from '../../test/render';
-import { DEMO_PASSWORD } from './DemoAccountsPanel';
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -115,17 +114,14 @@ describe('Login screen (EMP01)', () => {
     expect(await screen.findByText(COMPANY_NAME)).toBeInTheDocument();
   });
 
-  it('lists the demo accounts and fills the form from the one picked', async () => {
+  it('shows no sample accounts, emails or passwords: only the sign-in form', async () => {
     renderAppAt('/login');
 
-    expect(await screen.findByRole('heading', { name: 'Demo accounts' })).toBeInTheDocument();
-    expect(screen.getByText('ahmed.raza@matzsolutions.com')).toBeInTheDocument();
-    expect(screen.getByText(DEMO_PASSWORD)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: /Fill in the Admin sign-in/ }));
-
-    expect(screen.getByLabelText('Email')).toHaveValue('talha.sheikh@matzsolutions.com');
-    expect(screen.getByLabelText('Password')).toHaveValue(DEMO_PASSWORD);
+    expect(await screen.findByLabelText('Email')).toHaveValue('');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByText(/demo accounts/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /fill in the/i })).not.toBeInTheDocument();
   });
 
   it('offers "Forgot password?", which opens the reset request (EMP02)', async () => {
