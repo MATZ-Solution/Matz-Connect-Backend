@@ -106,37 +106,26 @@ describe('changePasswordSchema (EMP04)', () => {
 describe('what each entry type asks for (DEC-030)', () => {
   const base = { date: '2026-09-25', description: 'Day', startTime: '', endTime: '' };
 
-  it('takes no times and no status for Leave/Off, and fills the working day', () => {
-    const entry = entrySchema.parse({ ...base, entryType: 'leave_off' });
+  it.each(['leave_off', 'bench'])('keeps the times of %s but needs no status', (entryType) => {
+    const entry = entrySchema.parse({ ...base, entryType, startTime: '14:00', endTime: '16:30' });
 
-    expect(entry).toMatchObject({ startTime: '09:00', endTime: '17:00', status: 'completed' });
-  });
-
-  it("keeps Bench's times but needs no status, and stores completed", () => {
-    const bench = entrySchema.parse({
-      ...base,
-      entryType: 'bench',
-      startTime: '14:00',
-      endTime: '16:30',
-    });
-
-    expect(bench).toMatchObject({ startTime: '14:00', endTime: '16:30', status: 'completed' });
-    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType: 'bench' }))).toEqual([
+    expect(entry).toMatchObject({ startTime: '14:00', endTime: '16:30', status: 'completed' });
+    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType }))).toEqual([
       'startTime',
       'endTime',
     ]);
   });
 
-  it('replaces any times or status sent for Leave/Off', () => {
+  it('replaces any status sent for Leave/Off', () => {
     const entry = entrySchema.parse({
       ...base,
       entryType: 'leave_off',
       startTime: '13:00',
-      endTime: '13:10',
+      endTime: '14:00',
       status: 'blocked',
     });
 
-    expect(entry).toMatchObject({ startTime: '09:00', endTime: '17:00', status: 'completed' });
+    expect(entry).toMatchObject({ startTime: '13:00', endTime: '14:00', status: 'completed' });
   });
 
   it("keeps a meeting's times but needs no status, and stores completed", () => {

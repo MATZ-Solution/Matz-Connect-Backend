@@ -189,46 +189,37 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     expect(screen.getByLabelText('End time')).toBeInTheDocument();
   });
 
-  it('asks Leave/Off for neither a status nor times, and says it is a full working day (DEC-030)', async () => {
-    renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+  it.each(['Leave/Off', 'Bench'])(
+    'asks %s for its times but not for a status (DEC-030)',
+    async (type) => {
+      renderAppAt('/entries/new');
+      await screen.findByLabelText('Employee');
 
-    await choose('Entry type', 'Leave/Off');
+      await choose('Entry type', type);
 
-    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Leave/Off is recorded as a full working day (09:00–17:00).',
-    );
-  });
+      expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Start time')).toBeInTheDocument();
+      expect(screen.getByLabelText('End time')).toBeInTheDocument();
+      expect(screen.getByText(/set automatically/)).toHaveTextContent('Status: Completed');
+    },
+  );
 
-  it('asks Bench for its times but not for a status (DEC-030)', async () => {
-    renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
-
-    await choose('Entry type', 'Bench');
-
-    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Start time')).toBeInTheDocument();
-    expect(screen.getByLabelText('End time')).toBeInTheDocument();
-    expect(screen.queryByText(/full working day/)).not.toBeInTheDocument();
-  });
-
-  it('saves Leave/Off with just a description, sending no times or status (DEC-030)', async () => {
+  it('saves Leave/Off for the times chosen, marked Completed (DEC-030)', async () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
     await choose('Entry type', 'Leave/Off');
     await userEvent.type(screen.getByLabelText('Description'), 'Family event');
+    setTime('Start time', '13:00');
+    setTime('End time', '15:00');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
     await waitFor(() => expect(savedEntries).toHaveLength(1));
     expect(savedEntries[0]).toMatchObject({
       entryType: 'leave_off',
-      description: 'Family event',
-      startTime: '09:00',
-      endTime: '17:00',
+      startTime: '13:00',
+      endTime: '15:00',
+      status: 'completed',
     });
   });
 

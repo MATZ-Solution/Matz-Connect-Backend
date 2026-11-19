@@ -26,8 +26,6 @@ export const PAGINATION = {
 } as const;
 
 export const ENTRY_POLICY = {
-  /** DEC-030: Leave/Off takes the whole working day, so it takes no times. */
-  workday: { startTime: '09:00', endTime: '17:00' },
   /** D03: saving is allowed above this daily total, with a warning. */
   dailyHoursWarning: 12,
 } as const;

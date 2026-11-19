@@ -13,7 +13,6 @@ import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   LEARNING_COMPLETED_HINT,
-  coversWholeDay,
   durationMinutes,
   entrySchema,
   friendlyErrorMap,
@@ -188,15 +187,11 @@ export function EntryForm({
     name: ['date', 'entryType', 'startTime', 'endTime'],
   });
   const needs = entryType ? requiredReference(entryType) : null;
-  // DEC-030: until a type is chosen everything is shown; then only what that type uses.
-  const wholeDay = entryType ? coversWholeDay(entryType) : false;
+  // DEC-030: until a type is chosen the status is shown; then only for types that use it.
   const asksStatus = entryType ? usesStatus(entryType) : true;
-  const minutes = wholeDay
-    ? durationMinutes(ENTRY_POLICY.workday.startTime, ENTRY_POLICY.workday.endTime)
-    : isValidClockTime(startTime ?? '') &&
-        isValidClockTime(endTime ?? '') &&
-        (endTime ?? '') > (startTime ?? '')
-      ? durationMinutes(startTime ?? '', endTime ?? '')
+  const minutes =
+    isValidClockTime(startTime) && isValidClockTime(endTime) && endTime > startTime
+      ? durationMinutes(startTime, endTime)
       : null;
 
   const { projectedHours, overDailyLimit, lastEnd } = useDayProjection({
@@ -302,19 +297,12 @@ export function EntryForm({
         maxRows={5}
       />
 
-      {wholeDay ? (
-        <Typography role="status" sx={{ color: 'text.secondary' }}>
-          {ENTRY_TYPE_LABELS[entryType ?? 'leave_off']} is recorded as a full working day (
-          {ENTRY_POLICY.workday.startTime}–{ENTRY_POLICY.workday.endTime}).
-        </Typography>
-      ) : (
-        <TimeRangeFields
-          control={control}
-          startTime={startTime ?? ''}
-          minutes={minutes}
-          onPickEnd={setEndTime}
-        />
-      )}
+      <TimeRangeFields
+        control={control}
+        startTime={startTime}
+        minutes={minutes}
+        onPickEnd={setEndTime}
+      />
       {overDailyLimit && (
         <Alert severity="warning">
           This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}

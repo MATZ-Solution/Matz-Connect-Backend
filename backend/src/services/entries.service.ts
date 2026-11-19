@@ -3,7 +3,6 @@ import {
   ENTRY_POLICY,
   ERROR_CODES,
   OPEN_PROJECT_STATUSES,
-  coversWholeDay,
   durationMinutes,
   isProjectOpen,
   minutesToHours,
@@ -378,17 +377,10 @@ export class EntriesService {
       .session(session)
       .lean();
     if (clash) {
-      const whose = owner === 'own' ? 'your' : 'their';
-      // A whole-day type has no time field to point at, so the message goes on the type.
-      throw coversWholeDay(input.entryType)
-        ? Errors.invalidField(
-            'entryType',
-            `This takes the whole day, but ${whose} ${clash.startTime}–${clash.endTime} entry is already on it.`,
-          )
-        : Errors.invalidField(
-            'startTime',
-            `Overlaps ${whose} ${clash.startTime}–${clash.endTime} entry.`,
-          );
+      throw Errors.invalidField(
+        'startTime',
+        `Overlaps ${owner === 'own' ? 'your' : 'their'} ${clash.startTime}–${clash.endTime} entry.`,
+      );
     }
   }
 }
