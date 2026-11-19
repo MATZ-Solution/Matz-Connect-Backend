@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import {
   ENTRY_POLICY,
   ENTRY_STATUSES,
@@ -12,7 +13,7 @@ import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   LEARNING_COMPLETED_HINT,
-  addDays,
+  coversWholeDay,
   durationMinutes,
   entrySchema,
   friendlyErrorMap,
@@ -20,6 +21,7 @@ import {
   requiredReference,
   todayIn,
   toOptions,
+  usesStatus,
   type EntityRef,
   type EntryData,
   type EntryInput,
@@ -134,7 +136,7 @@ export interface EntryFormProps {
   timeZone: string;
   /**
    * Whose entry an Admin is correcting (ADM12). Absent for the caller's own entries. A correction
-   * may use any past date: the 7-day window applies to owners only (D10).
+   * may use any past date: the today-only rule applies to owners only (DEC-030, D10).
    */
   owner?: EntityRef;
   submitLabel: string;
@@ -167,7 +169,6 @@ export function EntryForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(Boolean(entry?.notes));
   const today = todayIn(timeZone);
-  const earliest = owner ? undefined : addDays(today, -ENTRY_POLICY.maxDaysBack);
 
   const {
     control,
@@ -187,9 +188,15 @@ export function EntryForm({
     name: ['date', 'entryType', 'startTime', 'endTime'],
   });
   const needs = entryType ? requiredReference(entryType) : null;
-  const minutes =
-    isValidClockTime(startTime) && isValidClockTime(endTime) && endTime > startTime
-      ? durationMinutes(startTime, endTime)
+  // DEC-030: until a type is chosen everything is shown; then only what that type uses.
+  const wholeDay = entryType ? coversWholeDay(entryType) : false;
+  const asksStatus = entryType ? usesStatus(entryType) : true;
+  const minutes = wholeDay
+    ? durationMinutes(ENTRY_POLICY.workday.startTime, ENTRY_POLICY.workday.endTime)
+    : isValidClockTime(startTime ?? '') &&
+        isValidClockTime(endTime ?? '') &&
+        (endTime ?? '') > (startTime ?? '')
+      ? durationMinutes(startTime ?? '', endTime ?? '')
       : null;
 
   const { projectedHours, overDailyLimit, lastEnd } = useDayProjection({
@@ -230,11 +237,14 @@ export function EntryForm({
           label="Date"
           type="date"
           helperText={
-            owner
-              ? 'Corrections can use any past date.'
-              : `Today or up to ${ENTRY_POLICY.maxDaysBack} days back`
+            owner ? 'Corrections can use any past date.' : 'Entries are logged for today only.'
           }
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: earliest, max: today } }}
+          slotProps={{
+            inputLabel: { shrink: true },
+            // DEC-030: an employee's date is locked to today; only an Admin correction may move it.
+            input: { readOnly: !owner },
+            htmlInput: owner ? { max: today } : { min: today, max: today },
+          }}
         />
         <TextField
           label="Employee"
@@ -292,12 +302,19 @@ export function EntryForm({
         maxRows={5}
       />
 
-      <TimeRangeFields
-        control={control}
-        startTime={startTime}
-        minutes={minutes}
-        onPickEnd={setEndTime}
-      />
+      {wholeDay ? (
+        <Typography role="status" sx={{ color: 'text.secondary' }}>
+          {ENTRY_TYPE_LABELS[entryType ?? 'leave_off']} is recorded as a full working day (
+          {ENTRY_POLICY.workday.startTime}–{ENTRY_POLICY.workday.endTime}).
+        </Typography>
+      ) : (
+        <TimeRangeFields
+          control={control}
+          startTime={startTime ?? ''}
+          minutes={minutes}
+          onPickEnd={setEndTime}
+        />
+      )}
       {overDailyLimit && (
         <Alert severity="warning">
           This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}
@@ -305,13 +322,15 @@ export function EntryForm({
         </Alert>
       )}
 
-      <FormChoiceField
-        control={control}
-        name="status"
-        label="Status"
-        choices={STATUS_CHOICES}
-        helperText={entryType === 'learning' ? LEARNING_COMPLETED_HINT : undefined}
-      />
+      {asksStatus && (
+        <FormChoiceField
+          control={control}
+          name="status"
+          label="Status"
+          choices={STATUS_CHOICES}
+          helperText={entryType === 'learning' ? LEARNING_COMPLETED_HINT : undefined}
+        />
+      )}
 
       {showNotes ? (
         <FormTextField

@@ -1,7 +1,14 @@
 import { z } from 'zod';
-import { ENTRY_STATUSES, ENTRY_TYPES, requiredReference } from '../domain/entry.js';
+import {
+  ENTRY_STATUSES,
+  ENTRY_TYPES,
+  NO_STATUS_VALUE,
+  coversWholeDay,
+  requiredReference,
+  usesStatus,
+} from '../domain/entry.js';
 import { isValidClockTime } from '../lib/clock-time.js';
-import { FIELD_LIMITS } from '../policy.js';
+import { ENTRY_POLICY, FIELD_LIMITS } from '../policy.js';
 import {
   calendarDateSchema,
   createListQuerySchema,
@@ -9,12 +16,13 @@ import {
   passwordSchema,
 } from './common.js';
 
-export const clockTimeSchema = z.string().refine(isValidClockTime, 'Enter a time as HH:mm');
-
 /**
- * A log entry as submitted from New Log Entry or an edit (EMP06, D15). The date window (D04),
+ * A log entry as submitted from New Log Entry or an edit (EMP06, D15). The date rule (DEC-030),
  * overlaps (D03) and project/skill availability (D14) need the database and are checked by
  * the server. Unknown fields, including any "hours" the browser sends, are dropped (EMP09).
+ *
+ * DEC-030: Leave/Off and Bench take no times (they are the standard working day), and Meeting,
+ * Leave/Off and Bench take no status; whatever the browser sends for those is replaced.
  */
 export const entrySchema = z
   .object({
@@ -30,9 +38,10 @@ export const entrySchema = z
         FIELD_LIMITS.descriptionMaxLength,
         `Use at most ${FIELD_LIMITS.descriptionMaxLength} characters`,
       ),
-    startTime: clockTimeSchema,
-    endTime: clockTimeSchema,
-    status: z.enum(ENTRY_STATUSES),
+    // Checked below, because a whole-day type sends none.
+    startTime: z.string().nullish(),
+    endTime: z.string().nullish(),
+    status: z.enum(ENTRY_STATUSES).nullish(),
     notes: z
       .string()
       .trim()
@@ -43,19 +52,29 @@ export const entrySchema = z
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
 
-    // D03: also rules out entries that cross midnight.
-    if (isValidClockTime(entry.startTime) && isValidClockTime(entry.endTime)) {
-      if (entry.endTime <= entry.startTime)
+    if (!coversWholeDay(entry.entryType)) {
+      const startValid = isValidClockTime(entry.startTime ?? '');
+      const endValid = isValidClockTime(entry.endTime ?? '');
+      if (!startValid) issue('startTime', 'Enter a time as HH:mm');
+      if (!endValid) issue('endTime', 'Enter a time as HH:mm');
+      // D03: also rules out entries that cross midnight.
+      if (startValid && endValid && (entry.endTime ?? '') <= (entry.startTime ?? '')) {
         issue('endTime', 'End time must be later than start time');
+      }
     }
+    if (usesStatus(entry.entryType) && !entry.status) issue('status', 'Required');
     const needs = requiredReference(entry.entryType);
     if (needs === 'project' && !entry.projectId) issue('projectId', 'Choose a project');
     if (needs === 'skill' && !entry.skillId) issue('skillId', 'Choose a skill');
   })
   .transform((entry) => {
     const needs = requiredReference(entry.entryType);
+    const wholeDay = coversWholeDay(entry.entryType);
     return {
       ...entry,
+      startTime: wholeDay ? ENTRY_POLICY.workday.startTime : (entry.startTime ?? ''),
+      endTime: wholeDay ? ENTRY_POLICY.workday.endTime : (entry.endTime ?? ''),
+      status: usesStatus(entry.entryType) ? (entry.status ?? NO_STATUS_VALUE) : NO_STATUS_VALUE,
       // Section 6: a project or skill the entry type does not use is not stored.
       projectId: needs === 'project' ? (entry.projectId ?? null) : null,
       skillId: needs === 'skill' ? (entry.skillId ?? null) : null,

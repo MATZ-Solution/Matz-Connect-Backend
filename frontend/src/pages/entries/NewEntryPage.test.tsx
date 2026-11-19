@@ -124,6 +124,74 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     expect(screen.getByLabelText('Date')).toHaveValue(todayIn(TIMEZONE));
   });
 
+  it('locks the date to today: it cannot be changed, and there is no going back (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+
+    const date = await screen.findByLabelText('Date');
+
+    expect(date).toHaveValue(todayIn(TIMEZONE));
+    expect(date).toHaveAttribute('readonly');
+    expect(date).toHaveAttribute('min', todayIn(TIMEZONE));
+    expect(date).toHaveAttribute('max', todayIn(TIMEZONE));
+    expect(screen.getByText('Entries are logged for today only.')).toBeInTheDocument();
+  });
+
+  it('asks a meeting for its times but not for a status (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    expect(screen.getByRole('radiogroup', { name: 'Status' })).toBeInTheDocument();
+
+    await choose('Entry type', 'Meeting');
+
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Start time')).toBeInTheDocument();
+    expect(screen.getByLabelText('End time')).toBeInTheDocument();
+  });
+
+  it.each(['Leave/Off', 'Bench'])(
+    'asks %s for neither a status nor times, and says it is a full working day (DEC-030)',
+    async (type) => {
+      renderAppAt('/entries/new');
+      await screen.findByLabelText('Employee');
+
+      await choose('Entry type', type);
+
+      expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        `${type} is recorded as a full working day (09:00–17:00).`,
+      );
+    },
+  );
+
+  it('saves Leave/Off with just a description, sending no times or status (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    await choose('Entry type', 'Leave/Off');
+    await userEvent.type(screen.getByLabelText('Description'), 'Family event');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+    expect(savedEntries[0]).toMatchObject({
+      entryType: 'leave_off',
+      description: 'Family event',
+      startTime: '09:00',
+      endTime: '17:00',
+    });
+  });
+
+  it('still asks Project Work for a status', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await choose('Entry type', 'Project Work');
+
+    expect(screen.getByRole('radiogroup', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Start time')).toBeInTheDocument();
+  });
+
   it('shows the project field only for Project Work and the skill field only for learning', async () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
@@ -164,7 +232,6 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     await userEvent.type(screen.getByLabelText('Description'), 'Stand-up');
     setTime('Start time', '17:00');
     setTime('End time', '09:00');
-    await choose('Status', 'Completed');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 

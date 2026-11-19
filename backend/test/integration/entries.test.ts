@@ -11,7 +11,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EmployeeModel } from '../../src/models/employee.model.js';
 import { LogEntryModel } from '../../src/models/log-entry.model.js';
-import { createProject, createSkill, createTeam } from '../support/factories.js';
+import { createEntry, createProject, createSkill, createTeam } from '../support/factories.js';
 import { TeamModel } from '../../src/models/team.model.js';
 import { api, bearer, signIn, signInAs, type SignedInEmployee } from '../support/http.js';
 import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
@@ -209,22 +209,34 @@ describe('time checks (EMP17, D03, D04, ERR08)', () => {
     });
   });
 
-  it('accepts a date up to 7 days back, and refuses older or future dates (D04)', async () => {
-    const sevenDaysAgo = addDays(today, -7);
-
-    await createOk(meeting({ date: sevenDaysAgo }));
-    const tooOld = await create(meeting({ date: addDays(today, -8) }));
+  it('logs for today only: yesterday and any earlier day are refused, and so is the future (DEC-030)', async () => {
+    const yesterday = await create(meeting({ date: addDays(today, -1) }));
+    const lastWeek = await create(meeting({ date: addDays(today, -7) }));
     const future = await create(meeting({ date: addDays(today, 1) }));
+    const todays = await create(meeting());
 
-    expect(tooOld.body.errors).toEqual([
+    const onlyToday = [
       {
         field: 'date',
-        message: 'You can log entries up to 7 days back. Ask an Admin to add older ones.',
+        message: 'You can only log entries for today. Ask an Admin to add or correct other days.',
       },
-    ]);
+    ];
+    expect(yesterday.body.errors).toEqual(onlyToday);
+    expect(lastWeek.body.errors).toEqual(onlyToday);
     expect(future.body.errors).toEqual([
       { field: 'date', message: "Entries can't be dated in the future." },
     ]);
+    expect(todays.status).toBe(201);
+    expect(await LogEntryModel.countDocuments()).toBe(1);
+  });
+
+  it('does not let an edit move an entry to another day (DEC-030)', async () => {
+    const entry = await createOk(meeting());
+
+    const response = await replace(entry.id, meeting({ date: addDays(today, -1) }));
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors[0].field).toBe('date');
   });
 
   it('saves only one of two overlapping entries sent at the same moment', async () => {
@@ -241,7 +253,8 @@ describe('time checks (EMP17, D03, D04, ERR08)', () => {
 describe('Today and My History (EMP05, EMP13, EMP14)', () => {
   it('returns only my own entries, newest first', async () => {
     const colleague = await signInAs(t, 'employee');
-    await createOk(meeting({ date: addDays(today, -1), description: 'Yesterday' }));
+    // Past days cannot be logged through the API any more, so this one is stored directly.
+    await createEntry(me.employee, { date: addDays(today, -1), description: 'Yesterday' });
     await createOk(meeting({ description: 'Today' }));
     await createOk(meeting({ description: 'Not mine' }), colleague);
 
@@ -253,7 +266,7 @@ describe('Today and My History (EMP05, EMP13, EMP14)', () => {
   it('filters by date range, project and skill', async () => {
     const project = await createProject(await teamOf(me));
     const skill = await createSkill();
-    await createOk(meeting({ date: addDays(today, -3), description: 'Old meeting' }));
+    await createEntry(me.employee, { date: addDays(today, -3), description: 'Old meeting' });
     await createOk(
       meeting({ entryType: 'project_work', projectId: project.id, description: 'Coding' }),
     );
@@ -303,7 +316,12 @@ describe('editing and deleting my entries (EMP15, ERR09)', () => {
 
     const response = await replace(
       entry.id,
-      meeting({ startTime: '09:00', endTime: '10:15', status: 'ongoing' }),
+      meeting({
+        entryType: 'admin_documentation',
+        startTime: '09:00',
+        endTime: '10:15',
+        status: 'ongoing',
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -440,6 +458,105 @@ describe('New Log Entry choices (EMP07, EMP08, D14, DEC-028)', () => {
     expect(response.status).toBe(400);
     expect(response.body.errors).toEqual([
       { field: 'projectId', message: 'Choose a project that belongs to your team' },
+    ]);
+  });
+});
+
+describe('what each entry type asks for (DEC-030)', () => {
+  const leave = (overrides: Record<string, unknown> = {}) => ({
+    date: today,
+    entryType: 'leave_off',
+    description: 'Day off',
+    ...overrides,
+  });
+
+  it.each(['leave_off', 'bench'] as const)(
+    'records %s as a full working day, with no times and no status sent',
+    async (entryType) => {
+      const entry = await createOk(leave({ entryType }));
+
+      expect(entry).toMatchObject({
+        startTime: '09:00',
+        endTime: '17:00',
+        minutes: 480,
+        hours: 8,
+        status: 'completed',
+      });
+    },
+  );
+
+  it('ignores times and a status sent for a whole-day type: the server decides', async () => {
+    const entry = await createOk(
+      leave({ startTime: '13:00', endTime: '13:15', status: 'blocked' }),
+    );
+
+    expect(entry).toMatchObject({ startTime: '09:00', endTime: '17:00', hours: 8 });
+  });
+
+  it('asks a meeting for its times but not for a status', async () => {
+    const withoutStatus = await createOk({
+      date: today,
+      entryType: 'meeting',
+      description: 'Client call',
+      startTime: '10:00',
+      endTime: '11:30',
+    });
+    const withoutTimes = await create({
+      date: today,
+      entryType: 'meeting',
+      description: 'No times',
+    });
+
+    expect(withoutStatus).toMatchObject({ minutes: 90, status: 'completed' });
+    expect(withoutTimes.status).toBe(400);
+    expect(withoutTimes.body.errors.map((error: { field: string }) => error.field)).toEqual([
+      'startTime',
+      'endTime',
+    ]);
+  });
+
+  it.each(['project_work', 'learning', 'admin_documentation'] as const)(
+    'still requires a status for %s',
+    async (entryType) => {
+      const project = await createProject(await teamOf(me));
+      const skill = await createSkill();
+      const response = await create({
+        date: today,
+        entryType,
+        description: 'Work',
+        startTime: '09:00',
+        endTime: '10:00',
+        projectId: entryType === 'project_work' ? project.id : undefined,
+        skillId: entryType === 'learning' ? skill.id : undefined,
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toEqual([{ field: 'status', message: 'Required' }]);
+    },
+  );
+
+  it('refuses a whole-day entry on a day that already has other entries, saying why', async () => {
+    await createOk(meeting({ startTime: '10:00', endTime: '11:00' }));
+
+    const response = await create(leave());
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual([
+      {
+        field: 'entryType',
+        message: 'This takes the whole day, but your 10:00–11:00 entry is already on it.',
+      },
+    ]);
+  });
+
+  it('keeps other entries off a day already taken by leave', async () => {
+    await createOk(leave());
+
+    const response = await create(meeting({ startTime: '12:00', endTime: '13:00' }));
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toEqual([
+      { field: 'startTime', message: 'Overlaps your 09:00–17:00 entry.' },
     ]);
   });
 });

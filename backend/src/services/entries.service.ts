@@ -3,7 +3,7 @@ import {
   ENTRY_POLICY,
   ERROR_CODES,
   OPEN_PROJECT_STATUSES,
-  addDays,
+  coversWholeDay,
   durationMinutes,
   isProjectOpen,
   minutesToHours,
@@ -97,7 +97,7 @@ export class EntriesService {
   async createOwn(auth: AuthContext, input: EntryData): Promise<SavedEntry> {
     const { id, dayMinutes } = await withTransaction(async (session) => {
       this.assertNotFuture(input.date);
-      this.assertWithinLoggingWindow(input.date);
+      this.assertToday(input.date);
       await assertReferencesOpen(input, null, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, null, session, 'own');
       const [created] = await LogEntryModel.create(
@@ -122,7 +122,7 @@ export class EntriesService {
       if (!entry) throw Errors.notFound();
       this.assertEditable(entry);
       this.assertNotFuture(input.date);
-      this.assertWithinLoggingWindow(input.date);
+      this.assertToday(input.date);
       await assertReferencesOpen(input, entry, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, entry._id, session, 'own');
       entry.set(storedFields(input));
@@ -344,12 +344,15 @@ export class EntriesService {
       throw Errors.invalidField('date', "Entries can't be dated in the future.");
   }
 
-  /** D04: employees may log up to the policy's number of days back; older ones need an Admin. */
-  private assertWithinLoggingWindow(date: CalendarDate): void {
-    if (date < addDays(this.today(), -ENTRY_POLICY.maxDaysBack)) {
+  /**
+   * DEC-030 (replaces D04's seven days): an employee logs for today only, so the day's record is
+   * made on the day. Another past date needs an Admin's correction (D10), which skips this.
+   */
+  private assertToday(date: CalendarDate): void {
+    if (date !== this.today()) {
       throw Errors.invalidField(
         'date',
-        `You can log entries up to ${ENTRY_POLICY.maxDaysBack} days back. Ask an Admin to add older ones.`,
+        'You can only log entries for today. Ask an Admin to add or correct other days.',
       );
     }
   }
@@ -375,10 +378,17 @@ export class EntriesService {
       .session(session)
       .lean();
     if (clash) {
-      throw Errors.invalidField(
-        'startTime',
-        `Overlaps ${owner === 'own' ? 'your' : 'their'} ${clash.startTime}–${clash.endTime} entry.`,
-      );
+      const whose = owner === 'own' ? 'your' : 'their';
+      // A whole-day type has no time field to point at, so the message goes on the type.
+      throw coversWholeDay(input.entryType)
+        ? Errors.invalidField(
+            'entryType',
+            `This takes the whole day, but ${whose} ${clash.startTime}–${clash.endTime} entry is already on it.`,
+          )
+        : Errors.invalidField(
+            'startTime',
+            `Overlaps ${whose} ${clash.startTime}–${clash.endTime} entry.`,
+          );
     }
   }
 }

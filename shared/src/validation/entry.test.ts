@@ -102,3 +102,63 @@ describe('changePasswordSchema (EMP04)', () => {
     expect(fieldsWithErrors(tooShort).sort()).toEqual(['currentPassword', 'newPassword']);
   });
 });
+
+describe('what each entry type asks for (DEC-030)', () => {
+  const base = { date: '2026-09-25', description: 'Day', startTime: '', endTime: '' };
+
+  it.each(['leave_off', 'bench'])(
+    'takes no times and no status for %s, and fills the working day',
+    (entryType) => {
+      const entry = entrySchema.parse({ ...base, entryType });
+
+      expect(entry).toMatchObject({
+        startTime: '09:00',
+        endTime: '17:00',
+        status: 'completed',
+      });
+    },
+  );
+
+  it('replaces any times or status sent for a whole-day type', () => {
+    const entry = entrySchema.parse({
+      ...base,
+      entryType: 'leave_off',
+      startTime: '13:00',
+      endTime: '13:10',
+      status: 'blocked',
+    });
+
+    expect(entry).toMatchObject({ startTime: '09:00', endTime: '17:00', status: 'completed' });
+  });
+
+  it("keeps a meeting's times but needs no status, and stores completed", () => {
+    const meeting = entrySchema.parse({
+      ...base,
+      entryType: 'meeting',
+      startTime: '10:00',
+      endTime: '11:00',
+    });
+
+    expect(meeting).toMatchObject({ startTime: '10:00', endTime: '11:00', status: 'completed' });
+    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType: 'meeting' }))).toEqual([
+      'startTime',
+      'endTime',
+    ]);
+  });
+
+  it.each(['project_work', 'learning', 'admin_documentation'])(
+    'still needs a status for %s',
+    (entryType) => {
+      const result = entrySchema.safeParse({
+        ...base,
+        entryType,
+        startTime: '09:00',
+        endTime: '10:00',
+        projectId: PROJECT_ID,
+        skillId: SKILL_ID,
+      });
+
+      expect(fieldsWithErrors(result)).toEqual(['status']);
+    },
+  );
+});

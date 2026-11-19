@@ -96,7 +96,8 @@ describe('CSV export (D19, TL05, ADM03)', () => {
       'Date,Employee,Team,Type,Project,Skill,Description,Start,End,Hours,Status,Notes',
     );
     expect(lines.slice(1)).toEqual([
-      '2026-09-03,Ali Raza,MERN,Meeting,,,Sprint planning,09:00,10:00,1.00,Completed,',
+      // A meeting has no status to report (DEC-030).
+      '2026-09-03,Ali Raza,MERN,Meeting,,,Sprint planning,09:00,10:00,1.00,,',
     ]);
   });
 });
@@ -209,7 +210,7 @@ describe('large exports (NFR03: five years of entries)', () => {
       .trim()
       .split('\r\n');
     expect(lines).toHaveLength(ENTRIES + 1);
-    expect(lines[1]).toBe('2026-01-01,Ali Raza,MERN,Meeting,,,Entry 0,08:00,08:30,0.50,Completed,');
+    expect(lines[1]).toBe('2026-01-01,Ali Raza,MERN,Meeting,,,Entry 0,08:00,08:30,0.50,,');
     expect(lines.at(-1)).toContain(`Entry ${ENTRIES - 1}`);
   });
 

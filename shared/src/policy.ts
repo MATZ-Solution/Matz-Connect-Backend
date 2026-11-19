@@ -26,8 +26,8 @@ export const PAGINATION = {
 } as const;
 
 export const ENTRY_POLICY = {
-  /** D04: entries can be dated today or up to this many days earlier. */
-  maxDaysBack: 7,
+  /** DEC-030: Leave/Off and Bench take the whole working day, so they take no times. */
+  workday: { startTime: '09:00', endTime: '17:00' },
   /** D03: saving is allowed above this daily total, with a warning. */
   dailyHoursWarning: 12,
 } as const;

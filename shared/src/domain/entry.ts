@@ -45,6 +45,22 @@ export function requiredReference(type: EntryType): 'project' | 'skill' | null {
   return null;
 }
 
+/**
+ * DEC-030: only work that has progress to report takes a status. A meeting happens, and leave and
+ * bench are simply a state, so asking whether they are "blocked" or "in progress" makes no sense.
+ */
+export function usesStatus(type: EntryType): boolean {
+  return type === 'project_work' || type === 'learning' || type === 'admin_documentation';
+}
+
+/** The status stored for a type that takes none, so every entry still has one. */
+export const NO_STATUS_VALUE: EntryStatus = 'completed';
+
+/** DEC-030: Leave/Off and Bench cover the whole working day, so no start or end time is asked for. */
+export function coversWholeDay(type: EntryType): boolean {
+  return type === 'leave_off' || type === 'bench';
+}
+
 /** D17: Leave/Off is not worked time; every other type, including Bench, is. */
 export function isWorkedTime(type: EntryType): boolean {
   return type !== 'leave_off';
