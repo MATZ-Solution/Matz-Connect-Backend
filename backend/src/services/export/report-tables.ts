@@ -5,7 +5,6 @@ import {
   EXPORT_KIND_LABELS,
   type ExportKind,
   type ReportsDto,
-  usesStatus,
 } from '@matz/shared';
 import type { RawEntryRow } from '../reports.service.js';
 import type { CellValue, ExportTable } from './spreadsheet.js';
@@ -106,8 +105,7 @@ async function* rawEntryCells(rows: AsyncIterable<RawEntryRow>): AsyncGenerator<
       row.startTime,
       row.endTime,
       row.hours,
-      // A meeting, leave or bench has no status to report (DEC-030).
-      usesStatus(row.entryType) ? ENTRY_STATUS_LABELS[row.status] : '',
+      ENTRY_STATUS_LABELS[row.status],
       row.notes,
     ];
   }

@@ -470,22 +470,46 @@ describe('what each entry type asks for (DEC-030)', () => {
     ...overrides,
   });
 
-  it.each(['leave_off', 'bench'] as const)(
-    'records %s as a full working day, with no times and no status sent',
-    async (entryType) => {
-      const entry = await createOk(leave({ entryType }));
+  it('records Leave/Off as a full working day, with no times and no status sent', async () => {
+    const entry = await createOk(leave());
 
-      expect(entry).toMatchObject({
-        startTime: '09:00',
-        endTime: '17:00',
-        minutes: 480,
-        hours: 8,
-        status: 'completed',
-      });
-    },
-  );
+    expect(entry).toMatchObject({
+      startTime: '09:00',
+      endTime: '17:00',
+      minutes: 480,
+      hours: 8,
+      status: 'completed',
+    });
+  });
 
-  it('ignores times and a status sent for a whole-day type: the server decides', async () => {
+  it('records Bench for the part of the day given, with no status sent', async () => {
+    const entry = await createOk({
+      date: today,
+      entryType: 'bench',
+      description: 'Waiting for the next project',
+      startTime: '14:00',
+      endTime: '16:30',
+    });
+    const withoutTimes = await create({
+      date: today,
+      entryType: 'bench',
+      description: 'No times',
+    });
+
+    expect(entry).toMatchObject({
+      startTime: '14:00',
+      endTime: '16:30',
+      hours: 2.5,
+      status: 'completed',
+    });
+    expect(withoutTimes.status).toBe(400);
+    expect(withoutTimes.body.errors.map((error: { field: string }) => error.field)).toEqual([
+      'startTime',
+      'endTime',
+    ]);
+  });
+
+  it('ignores times and a status sent for Leave/Off: the server decides', async () => {
     const entry = await createOk(
       leave({ startTime: '13:00', endTime: '13:15', status: 'blocked' }),
     );
@@ -535,7 +559,7 @@ describe('what each entry type asks for (DEC-030)', () => {
     },
   );
 
-  it('refuses a whole-day entry on a day that already has other entries, saying why', async () => {
+  it('refuses Leave/Off on a day that already has other entries, saying why', async () => {
     await createOk(meeting({ startTime: '10:00', endTime: '11:00' }));
 
     const response = await create(leave());

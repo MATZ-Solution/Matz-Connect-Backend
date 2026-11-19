@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
-import { ENTRY_STATUS_LABELS, ENTRY_TYPE_LABELS, usesStatus, type LogEntryDto } from '@matz/shared';
+import { ENTRY_STATUS_LABELS, ENTRY_TYPE_LABELS, type LogEntryDto } from '@matz/shared';
 import { RowActionsMenu, type RowAction } from '../../components/data/RowActionsMenu';
 import { STATUS_TONES, StatusChip } from '../../components/data/StatusChip';
 import { formatHours, formatTimeRange } from '../../utils/format/format';
@@ -82,12 +82,10 @@ export function EntryList({
                 </Box>
               </Box>
               <Box>
-                {usesStatus(entry.entryType) && (
-                  <StatusChip
-                    tone={STATUS_TONES.entry[entry.status]}
-                    label={ENTRY_STATUS_LABELS[entry.status]}
-                  />
-                )}
+                <StatusChip
+                  tone={STATUS_TONES.entry[entry.status]}
+                  label={ENTRY_STATUS_LABELS[entry.status]}
+                />
               </Box>
             </Box>
           </ListItem>

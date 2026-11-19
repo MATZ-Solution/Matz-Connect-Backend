@@ -322,6 +322,11 @@ export function EntryForm({
         </Alert>
       )}
 
+      {!asksStatus && (
+        <Typography sx={{ color: 'text.secondary' }}>
+          Status: <strong>Completed</strong> (set automatically)
+        </Typography>
+      )}
       {asksStatus && (
         <FormChoiceField
           control={control}

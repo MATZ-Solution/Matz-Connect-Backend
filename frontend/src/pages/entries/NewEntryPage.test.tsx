@@ -136,6 +136,47 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     expect(screen.getByText('Entries are logged for today only.')).toBeInTheDocument();
   });
 
+  it('does not save an empty form: every required field is flagged and nothing is sent', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    expect(await screen.findAllByText('Required')).not.toHaveLength(0);
+    expect(savedEntries).toHaveLength(0);
+  });
+
+  it('does not save Project Work without a status or a project, and sends nothing', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    await choose('Entry type', 'Project Work');
+    await userEvent.type(screen.getByLabelText('Description'), 'Built the form');
+    setTime('Start time', '09:00');
+    setTime('End time', '10:00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    expect(await screen.findByText('Choose a project')).toBeInTheDocument();
+    expect(await screen.findAllByText('Required')).not.toHaveLength(0);
+    expect(savedEntries).toHaveLength(0);
+    expect(screen.getByRole('heading', { level: 1, name: 'New log entry' })).toBeInTheDocument();
+  });
+
+  it('says a meeting is marked Completed automatically, and saves it that way', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await choose('Entry type', 'Meeting');
+    expect(screen.getByText(/set automatically/)).toHaveTextContent('Status: Completed');
+    await userEvent.type(screen.getByLabelText('Description'), 'Stand-up');
+    setTime('Start time', '09:00');
+    setTime('End time', '09:30');
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+    expect(savedEntries[0]).toMatchObject({ entryType: 'meeting', status: 'completed' });
+  });
+
   it('asks a meeting for its times but not for a status (DEC-030)', async () => {
     renderAppAt('/entries/new');
     await screen.findByLabelText('Employee');
@@ -148,22 +189,31 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     expect(screen.getByLabelText('End time')).toBeInTheDocument();
   });
 
-  it.each(['Leave/Off', 'Bench'])(
-    'asks %s for neither a status nor times, and says it is a full working day (DEC-030)',
-    async (type) => {
-      renderAppAt('/entries/new');
-      await screen.findByLabelText('Employee');
+  it('asks Leave/Off for neither a status nor times, and says it is a full working day (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
 
-      await choose('Entry type', type);
+    await choose('Entry type', 'Leave/Off');
 
-      expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
-      expect(screen.getByRole('status')).toHaveTextContent(
-        `${type} is recorded as a full working day (09:00–17:00).`,
-      );
-    },
-  );
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Leave/Off is recorded as a full working day (09:00–17:00).',
+    );
+  });
+
+  it('asks Bench for its times but not for a status (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await choose('Entry type', 'Bench');
+
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Start time')).toBeInTheDocument();
+    expect(screen.getByLabelText('End time')).toBeInTheDocument();
+    expect(screen.queryByText(/full working day/)).not.toBeInTheDocument();
+  });
 
   it('saves Leave/Off with just a description, sending no times or status (DEC-030)', async () => {
     renderAppAt('/entries/new');

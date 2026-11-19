@@ -2,7 +2,6 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import {
   ENTRY_STATUS_LABELS,
-  usesStatus,
   ENTRY_TYPE_LABELS,
   type EntryType,
   type ListResponse,
@@ -76,13 +75,12 @@ const COLUMNS: Column<LogEntryDto>[] = [
     id: 'status',
     header: 'Status',
     hideBelow: 'sm',
-    render: (entry) =>
-      usesStatus(entry.entryType) ? (
-        <StatusChip
-          tone={STATUS_TONES.entry[entry.status]}
-          label={ENTRY_STATUS_LABELS[entry.status]}
-        />
-      ) : null,
+    render: (entry) => (
+      <StatusChip
+        tone={STATUS_TONES.entry[entry.status]}
+        label={ENTRY_STATUS_LABELS[entry.status]}
+      />
+    ),
   },
 ];
 

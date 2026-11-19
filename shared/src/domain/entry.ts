@@ -56,9 +56,12 @@ export function usesStatus(type: EntryType): boolean {
 /** The status stored for a type that takes none, so every entry still has one. */
 export const NO_STATUS_VALUE: EntryStatus = 'completed';
 
-/** DEC-030: Leave/Off and Bench cover the whole working day, so no start or end time is asked for. */
+/**
+ * DEC-030: Leave/Off covers the whole working day, so no start or end time is asked for. Bench does
+ * not: time on the bench can be a part of the day, so it keeps its times.
+ */
 export function coversWholeDay(type: EntryType): boolean {
-  return type === 'leave_off' || type === 'bench';
+  return type === 'leave_off';
 }
 
 /** D17: Leave/Off is not worked time; every other type, including Bench, is. */
