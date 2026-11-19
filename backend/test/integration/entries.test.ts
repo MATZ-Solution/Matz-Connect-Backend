@@ -503,7 +503,7 @@ describe('what each entry type asks for (DEC-030)', () => {
       status: 'completed',
     });
     expect(withoutTimes.status).toBe(400);
-    expect(withoutTimes.body.errors.map((error: { field: string }) => error.field)).toEqual([
+    expect((withoutTimes.body.errors as { field: string }[]).map((error) => error.field)).toEqual([
       'startTime',
       'endTime',
     ]);
@@ -533,7 +533,7 @@ describe('what each entry type asks for (DEC-030)', () => {
 
     expect(withoutStatus).toMatchObject({ minutes: 90, status: 'completed' });
     expect(withoutTimes.status).toBe(400);
-    expect(withoutTimes.body.errors.map((error: { field: string }) => error.field)).toEqual([
+    expect((withoutTimes.body.errors as { field: string }[]).map((error) => error.field)).toEqual([
       'startTime',
       'endTime',
     ]);
