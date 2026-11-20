@@ -27,7 +27,7 @@
     }
   },
   "dependencies": {
-    "@vercel/functions": "^3.9.11",
+    "@vercel/functions": "^3.11.3",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -36,8 +36,8 @@
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.3.0",
     "jose": "^6.2.12",
-    "mongoose": "^9.10.2",
-    "nodemailer": "^10.0.10",
+    "mongoose": "^9.12.2",
+    "nodemailer": "^10.6.1",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
     "zod": "^4.6.5"
