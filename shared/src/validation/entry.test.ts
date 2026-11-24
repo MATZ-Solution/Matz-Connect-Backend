@@ -54,6 +54,33 @@ describe('entrySchema (EMP06, D15)', () => {
     expect(fieldsWithErrors(result)).toEqual(['skillId']);
   });
 
+  it('requires the team for Talked with a team (DEC-031)', () => {
+    const talk = {
+      ...projectWork,
+      entryType: 'team_talk',
+      projectId: null,
+      status: undefined,
+    };
+    expect(fieldsWithErrors(entrySchema.safeParse(talk))).toEqual(['withTeamId']);
+    const saved = entrySchema.parse({ ...talk, withTeamId: PROJECT_ID });
+    expect(saved).toMatchObject({ withTeamId: PROJECT_ID, status: 'completed', projectId: null });
+  });
+
+  it('takes no status, project or team for Other, and sets Completed (DEC-031)', () => {
+    const other = entrySchema.parse({
+      ...projectWork,
+      entryType: 'other',
+      status: undefined,
+      withTeamId: PROJECT_ID,
+    });
+    expect(other).toMatchObject({ status: 'completed', projectId: null, withTeamId: null });
+  });
+
+  it('drops a team on every type but Talked with a team', () => {
+    const entry = entrySchema.parse({ ...projectWork, withTeamId: SKILL_ID });
+    expect(entry.withTeamId).toBeNull();
+  });
+
   it('drops a project or skill that the entry type does not use (Section 6)', () => {
     const meeting = entrySchema.parse({
       ...projectWork,

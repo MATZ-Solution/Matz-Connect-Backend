@@ -1,13 +1,27 @@
 import {
+  ADMIN_ENTRY_TYPES,
   ENTRY_STATUS_LABELS,
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   EXPORT_KIND_LABELS,
+  type EntryType,
   type ExportKind,
   type ReportsDto,
 } from '@matz/shared';
 import type { RawEntryRow } from '../reports.service.js';
 import type { CellValue, ExportTable } from './spreadsheet.js';
+
+/**
+ * The hour columns of the Employee Hours Summary. The Admin's two types (DEC-031) get a column
+ * only when some hours were logged against them, so existing files keep their layout.
+ */
+function hourTypes(reports: ReportsDto): EntryType[] {
+  return ENTRY_TYPES.filter(
+    (type) =>
+      !ADMIN_ENTRY_TYPES.some((adminType) => adminType === type) ||
+      reports.employeeHours.some((row) => row.hoursByType[type] > 0),
+  );
+}
 
 /** How each Section 7 report and the raw entries look when downloaded (D19). */
 export function reportTable(
@@ -16,13 +30,14 @@ export function reportTable(
 ): ExportTable {
   const sheetName = EXPORT_KIND_LABELS[kind];
   switch (kind) {
-    case 'employee-hours':
+    case 'employee-hours': {
+      const types = hourTypes(reports);
       return {
         sheetName,
         columns: [
           { header: 'Employee', kind: 'text' },
           { header: 'Worked hours', kind: 'hours' },
-          ...ENTRY_TYPES.map((type) => ({
+          ...types.map((type) => ({
             header: ENTRY_TYPE_LABELS[type],
             kind: 'hours' as const,
           })),
@@ -31,10 +46,11 @@ export function reportTable(
         rows: reports.employeeHours.map((row) => [
           row.employee.name,
           row.workedHours,
-          ...ENTRY_TYPES.map((type) => row.hoursByType[type]),
+          ...types.map((type) => row.hoursByType[type]),
           row.learningShare * 100,
         ]),
       };
+    }
     case 'project-hours':
       return {
         sheetName,

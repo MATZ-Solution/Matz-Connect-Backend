@@ -25,6 +25,7 @@ const entry: LogEntryDto = {
   entryType: 'meeting',
   project: null,
   skill: null,
+  withTeam: null,
   description: 'Sprint planning',
   startTime: '09:00',
   endTime: '10:00',

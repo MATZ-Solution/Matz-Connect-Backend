@@ -7,14 +7,15 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
+  ADMIN_ENTRY_TYPES,
   ENTRY_POLICY,
   ENTRY_STATUSES,
   ENTRY_STATUS_LABELS,
-  ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
   LEARNING_COMPLETED_HINT,
   durationMinutes,
   entrySchema,
+  entryTypesFor,
   friendlyErrorMap,
   isValidClockTime,
   requiredReference,
@@ -26,6 +27,7 @@ import {
   type EntryInput,
   type EntryOptionsDto,
   type LogEntryDto,
+  type Role,
   type SaveEntryResponse,
 } from '@matz/shared';
 import { useState } from 'react';
@@ -47,16 +49,20 @@ import { TimeRangeFields } from './TimeRangeFields';
 import { useDayProjection } from './useDayProjection';
 import { useStartTimePrefill } from './useStartTimePrefill';
 
-const TYPE_CHOICES: Choice[] = ENTRY_TYPES.map((type) => {
-  const Icon = ENTRY_TYPE_ICONS[type];
-  return { value: type, label: ENTRY_TYPE_LABELS[type], icon: <Icon fontSize="small" /> };
-});
+/** DEC-031: the Admin chooses between two types; everyone else between the six. */
+function typeChoices(role: Role): Choice[] {
+  return entryTypesFor(role).map((type) => {
+    const Icon = ENTRY_TYPE_ICONS[type];
+    return { value: type, label: ENTRY_TYPE_LABELS[type], icon: <Icon fontSize="small" /> };
+  });
+}
 const STATUS_CHOICES: Choice[] = toOptions(ENTRY_STATUSES, ENTRY_STATUS_LABELS);
 const FIELDS = [
   'date',
   'entryType',
   'projectId',
   'skillId',
+  'withTeamId',
   'description',
   'startTime',
   'endTime',
@@ -70,6 +76,7 @@ function blankEntry(date: string, startTime = ''): DefaultValues<EntryInput> {
     entryType: undefined,
     projectId: null,
     skillId: null,
+    withTeamId: null,
     description: '',
     startTime,
     endTime: '',
@@ -84,6 +91,7 @@ function fromEntry(entry: LogEntryDto): EntryInput {
     entryType: entry.entryType,
     projectId: entry.project?.id ?? null,
     skillId: entry.skill?.id ?? null,
+    withTeamId: entry.withTeam?.id ?? null,
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,
@@ -129,6 +137,28 @@ function skillChoices(options: EntryOptionsDto | undefined, entry?: LogEntryDto)
   return choices;
 }
 
+function teamChoices(options: EntryOptionsDto | undefined, entry?: LogEntryDto): SelectOption[] {
+  const choices: SelectOption[] = (options?.teams ?? []).map((team) => ({
+    value: team.id,
+    label: team.name,
+  }));
+  if (entry?.withTeam && !choices.some((choice) => choice.value === entry.withTeam?.id)) {
+    choices.unshift({ value: entry.withTeam.id, label: `${entry.withTeam.name} (inactive)` });
+  }
+  return choices;
+}
+
+/**
+ * Which set of types the form offers (DEC-031): an entry that already has an Admin type keeps
+ * that set; an Admin correcting someone else's entry sees the employee types; a new entry follows
+ * the signed-in person's role.
+ */
+function typeRoleFor(userRole: Role, entry?: LogEntryDto, owner?: EntityRef): Role {
+  if (entry)
+    return ADMIN_ENTRY_TYPES.some((type) => type === entry.entryType) ? 'admin' : 'employee';
+  return owner ? 'employee' : userRole;
+}
+
 export interface EntryFormProps {
   /** Present when editing an entry; absent for New Log Entry. */
   entry?: LogEntryDto;
@@ -168,6 +198,7 @@ export function EntryForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(Boolean(entry?.notes));
   const today = todayIn(timeZone);
+  const typeRole = typeRoleFor(user.role, entry, owner);
 
   const {
     control,
@@ -188,7 +219,7 @@ export function EntryForm({
   });
   const needs = entryType ? requiredReference(entryType) : null;
   // DEC-030: until a type is chosen the status is shown; then only for types that use it.
-  const asksStatus = entryType ? usesStatus(entryType) : true;
+  const asksStatus = entryType ? usesStatus(entryType) : typeRole !== 'admin';
   const minutes =
     isValidClockTime(startTime) && isValidClockTime(endTime) && endTime > startTime
       ? durationMinutes(startTime, endTime)
@@ -259,7 +290,7 @@ export function EntryForm({
         name="entryType"
         label="Entry type"
         variant="tiles"
-        choices={TYPE_CHOICES}
+        choices={typeChoices(typeRole)}
       />
       {needs === 'project' && (
         <FormSelectField
@@ -271,6 +302,19 @@ export function EntryForm({
             options.isError
               ? 'Projects could not be loaded. Refresh the page to try again.'
               : 'Projects of your own team are listed first.'
+          }
+        />
+      )}
+      {needs === 'team' && (
+        <FormSelectField
+          control={control}
+          name="withTeamId"
+          label="Team"
+          options={teamChoices(options.data, entry)}
+          helperText={
+            options.isError
+              ? 'Teams could not be loaded. Refresh the page to try again.'
+              : 'The team you talked with.'
           }
         />
       )}

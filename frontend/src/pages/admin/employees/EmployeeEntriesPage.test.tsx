@@ -25,6 +25,7 @@ const OLD_ENTRY: LogEntryDto = {
   entryType: 'meeting',
   project: null,
   skill: null,
+  withTeam: null,
   description: 'Client call',
   startTime: '09:00',
   endTime: '10:00',

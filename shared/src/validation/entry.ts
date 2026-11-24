@@ -31,6 +31,8 @@ export const entrySchema = z
     entryType: z.enum(ENTRY_TYPES),
     projectId: objectIdSchema.nullish(),
     skillId: objectIdSchema.nullish(),
+    /** DEC-031: the team an Admin talked with. Not the team the person belongs to (D01). */
+    withTeamId: objectIdSchema.nullish(),
     description: z
       .string()
       .trim()
@@ -61,6 +63,7 @@ export const entrySchema = z
     const needs = requiredReference(entry.entryType);
     if (needs === 'project' && !entry.projectId) issue('projectId', 'Choose a project');
     if (needs === 'skill' && !entry.skillId) issue('skillId', 'Choose a skill');
+    if (needs === 'team' && !entry.withTeamId) issue('withTeamId', 'Choose a team');
   })
   .transform((entry) => {
     const needs = requiredReference(entry.entryType);
@@ -70,6 +73,7 @@ export const entrySchema = z
       // Section 6: a project or skill the entry type does not use is not stored.
       projectId: needs === 'project' ? (entry.projectId ?? null) : null,
       skillId: needs === 'skill' ? (entry.skillId ?? null) : null,
+      withTeamId: needs === 'team' ? (entry.withTeamId ?? null) : null,
       notes: entry.notes || null,
     };
   });

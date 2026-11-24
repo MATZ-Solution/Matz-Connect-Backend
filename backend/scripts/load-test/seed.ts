@@ -16,7 +16,7 @@ import {
   todayIn,
   type CalendarDate,
   type EntryStatus,
-  type EntryType,
+  type EmployeeEntryType,
 } from '@matz/shared';
 import mongoose, { type Types } from 'mongoose';
 import { PasswordHasher } from '../../src/utils/password-hasher.js';
@@ -47,7 +47,7 @@ const LEAVE_DAY_SHARE = 0.03;
 /** Most days have five entries, some four: about 625,000 entries in total. */
 const FIVE_ENTRY_DAY_SHARE = 0.9;
 
-const TYPE_WEIGHTS: readonly [EntryType, number][] = [
+const TYPE_WEIGHTS: readonly [EmployeeEntryType, number][] = [
   ['project_work', 0.55],
   ['learning', 0.15],
   ['meeting', 0.17],
@@ -61,7 +61,7 @@ const STATUS_WEIGHTS: readonly [EntryStatus, number][] = [
   ['blocked', 0.03],
   ['not_started', 0.02],
 ];
-const DESCRIPTIONS: Readonly<Record<EntryType, readonly string[]>> = {
+const DESCRIPTIONS: Readonly<Record<EmployeeEntryType, readonly string[]>> = {
   project_work: ['Built the feature', 'Fixed review comments', 'Wrote tests', 'Paired on a bug'],
   learning: ['Course module', 'Read the documentation', 'Practice exercises'],
   meeting: ['Stand-up', 'Sprint planning', 'Client call', 'Retrospective'],
@@ -115,7 +115,7 @@ interface SeedEntry {
   employeeId: Types.ObjectId;
   teamId: Types.ObjectId | null;
   date: CalendarDate;
-  entryType: EntryType;
+  entryType: EmployeeEntryType;
   projectId: Types.ObjectId | null;
   skillId: Types.ObjectId | null;
   description: string;
@@ -222,7 +222,7 @@ function* userEntries(
         ? null
         : dayBlocks(random, random() < FIVE_ENTRY_DAY_SHARE ? 5 : 4);
 
-    const entries: [EntryType, number, number][] = blocks
+    const entries: [EmployeeEntryType, number, number][] = blocks
       ? blocks.map(([start, end]) => [weighted(random, TYPE_WEIGHTS), start, end])
       : [['leave_off', DAY_START, DAY_START + DAY_MINUTES]];
 

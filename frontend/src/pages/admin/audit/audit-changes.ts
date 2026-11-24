@@ -44,6 +44,7 @@ const FIELDS: readonly { key: string; label: string; format: Formatter }[] = [
   { key: 'entryType', label: 'Type', format: labelled(ENTRY_TYPE_LABELS) },
   { key: 'project', label: 'Project', format: text },
   { key: 'skill', label: 'Skill', format: text },
+  { key: 'withTeam', label: 'Team talked with', format: text },
   { key: 'description', label: 'Description', format: text },
   { key: 'startTime', label: 'Start', format: text },
   { key: 'endTime', label: 'End', format: text },

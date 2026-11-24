@@ -25,7 +25,7 @@ const session = {
       email: 'ayesha@matz.test',
       role: 'employee',
       status: 'active',
-      team: { id: 't1', name: 'MERN Stack' },
+      team: { id: 't1', name: 'MERN Stack' } as { id: string; name: string } | null,
       permissions: ['entries:log-own', 'entries:edit-own', 'entries:view-own'],
     },
   },
@@ -351,5 +351,89 @@ describe('logging an entry quickly (NFR13)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add notes' }));
 
     expect(screen.getByLabelText('Notes (optional)')).toBeInTheDocument();
+  });
+});
+
+describe('New Log Entry as the Admin (DEC-031)', () => {
+  const RESEARCH_ID = '64b7f0c2a1b2c3d4e5f60804';
+  const employeeUser = { ...session.data.user };
+  const optionsBefore = { ...options.data };
+
+  beforeEach(() => {
+    session.data.user = { ...employeeUser, name: 'Talha Sheikh', role: 'admin', team: null };
+    options.data = {
+      ...optionsBefore,
+      teams: [
+        { id: RESEARCH_ID, name: 'Research' },
+        { id: 't1', name: 'MERN Stack' },
+      ],
+    } as typeof options.data;
+  });
+
+  afterEach(() => {
+    session.data.user = employeeUser;
+    options.data = optionsBefore;
+  });
+
+  it('offers only Talked with a team and Other', async () => {
+    renderAppAt('/entries/new');
+    const types = await screen.findByRole('radiogroup', { name: 'Entry type' });
+
+    expect(
+      within(types)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['team_talk', 'other']);
+    expect(within(types).queryByRole('radio', { name: 'Bench' })).not.toBeInTheDocument();
+    expect(within(types).queryByRole('radio', { name: 'Meeting' })).not.toBeInTheDocument();
+  });
+
+  it('asks for the team talked with, takes no status, and saves the team', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await choose('Entry type', 'Talked with a team');
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+    await chooseOption('Team', 'Research');
+    await userEvent.type(screen.getByLabelText('Description'), 'Agreed the scope');
+    setTime('Start time', '10:00');
+    setTime('End time', '10:30');
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+    expect(savedEntries[0]).toMatchObject({
+      entryType: 'team_talk',
+      withTeamId: RESEARCH_ID,
+      status: 'completed',
+    });
+  });
+
+  it('does not save Talked with a team until a team is chosen', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    await choose('Entry type', 'Talked with a team');
+    await userEvent.type(screen.getByLabelText('Description'), 'Agreed the scope');
+    setTime('Start time', '10:00');
+    setTime('End time', '10:30');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    expect(await screen.findByText('Choose a team')).toBeInTheDocument();
+    expect(savedEntries).toHaveLength(0);
+  });
+
+  it('saves Other with just a description and times', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+
+    await choose('Entry type', 'Other');
+    expect(screen.queryByRole('combobox', dropdown('Team'))).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Description'), 'Budget review');
+    setTime('Start time', '11:00');
+    setTime('End time', '12:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+    expect(savedEntries[0]).toMatchObject({ entryType: 'other', status: 'completed' });
   });
 });

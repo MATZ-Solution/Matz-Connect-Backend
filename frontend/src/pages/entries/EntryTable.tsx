@@ -37,10 +37,10 @@ const COLUMNS: Column<LogEntryDto>[] = [
   { id: 'type', header: 'Type', render: (entry) => <EntryTypeLabel type={entry.entryType} /> },
   {
     id: 'reference',
-    header: 'Project / skill',
+    header: 'Project / skill / team',
     hideBelow: 'sm',
     render: (entry) => {
-      const reference = entry.project?.name ?? entry.skill?.name;
+      const reference = entry.project?.name ?? entry.skill?.name ?? entry.withTeam?.name;
       return (
         <Box sx={{ minWidth: 220, whiteSpace: 'normal' }}>
           {reference && <Typography sx={{ fontWeight: 600 }}>{reference}</Typography>}

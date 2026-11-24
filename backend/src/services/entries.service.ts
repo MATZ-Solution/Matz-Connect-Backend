@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   OPEN_PROJECT_STATUSES,
   durationMinutes,
+  entryTypesFor,
   isProjectOpen,
   minutesToHours,
   todayIn,
@@ -13,8 +14,10 @@ import {
   type EntryFiltersDto,
   type EntryListQuery,
   type EntryOptionsDto,
+  type EntryType,
   type EntryWarning,
   type LogEntryDto,
+  type Role,
   type TeamEntryListQuery,
 } from '@matz/shared';
 import { Types, type ClientSession, type QueryFilter } from 'mongoose';
@@ -30,6 +33,7 @@ import { EmployeeModel } from '../models/employee.model.js';
 import type { PopulatedTeam } from '../utils/employee.presenter.js';
 import { ProjectModel } from '../models/project.model.js';
 import { SkillModel } from '../models/skill.model.js';
+import { TeamModel } from '../models/team.model.js';
 import { ENTRY_REFERENCES, toLogEntryDto, type EntryWithRefs } from '../utils/entry.presenter.js';
 import { LogEntryModel, type LogEntry } from '../models/log-entry.model.js';
 
@@ -97,6 +101,7 @@ export class EntriesService {
     const { id, dayMinutes } = await withTransaction(async (session) => {
       this.assertNotFuture(input.date);
       this.assertToday(input.date);
+      assertTypeAllowed(auth.role, input.entryType, null);
       await assertReferencesOpen(input, null, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, null, session, 'own');
       const [created] = await LogEntryModel.create(
@@ -122,6 +127,7 @@ export class EntriesService {
       this.assertEditable(entry);
       this.assertNotFuture(input.date);
       this.assertToday(input.date);
+      assertTypeAllowed(auth.role, input.entryType, entry.entryType);
       await assertReferencesOpen(input, entry, auth.teamId, session);
       await this.assertNoOverlap(auth.employeeId, input, entry._id, session, 'own');
       entry.set(storedFields(input));
@@ -154,6 +160,9 @@ export class EntriesService {
       const entry = await LogEntryModel.findOne({ _id: entryId, employeeId }).session(session);
       if (!entry) throw Errors.notFound();
       this.assertNotFuture(input.date);
+      // The type must be one its owner may log, not the Admin's own (DEC-031).
+      const owner = await EmployeeModel.findById(employeeId).select('role').session(session).lean();
+      assertTypeAllowed(owner?.role ?? 'employee', input.entryType, entry.entryType);
       // An Admin's correction keeps the entry in the team it was logged under (D01).
       await assertReferencesOpen(input, entry, entry.teamId?.toString() ?? null, session);
       await this.assertNoOverlap(employeeId, input, entry._id, session, 'other');
@@ -233,7 +242,7 @@ export class EntriesService {
    * with no team, such as the Admin, sees every team's. Skills are company-wide.
    */
   async entryOptions(auth: AuthContext): Promise<EntryOptionsDto> {
-    const [projects, skills] = await Promise.all([
+    const [projects, skills, teams] = await Promise.all([
       ProjectModel.find({
         status: { $in: [...OPEN_PROJECT_STATUSES] },
         ...(auth.teamId && { teamId: auth.teamId }),
@@ -246,6 +255,14 @@ export class EntriesService {
         .sort({ category: 1, name: 1 })
         .collation(LIST_COLLATION)
         .lean(),
+      // DEC-031: only the Admin logs time talking with a team.
+      auth.role === 'admin'
+        ? TeamModel.find({ status: 'active' })
+            .select('name')
+            .sort({ name: 1 })
+            .collation(LIST_COLLATION)
+            .lean()
+        : [],
     ]);
 
     const projectOptions = projects
@@ -265,6 +282,7 @@ export class EntriesService {
     return {
       projects: projectOptions,
       skills: skills.map((skill) => ({ ...toEntityRef(skill), category: skill.category })),
+      teams: teams.map(toEntityRef),
     };
   }
 
@@ -289,7 +307,7 @@ export class EntriesService {
       count: () => LogEntryModel.countDocuments(filter),
       fetch: (skip, limit) =>
         LogEntryModel.find(filter)
-          .populate<Pick<EntryWithRefs, 'projectId' | 'skillId'>>(ENTRY_REFERENCES)
+          .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId'>>(ENTRY_REFERENCES)
           .sort({ date: direction, startTime: direction, _id: 1 })
           .skip(skip)
           .limit(limit)
@@ -306,7 +324,7 @@ export class EntriesService {
     canEdit: (entry: { createdAt: Date }) => boolean,
   ): Promise<SavedEntry> {
     const entry = await LogEntryModel.findOne({ _id: id, employeeId })
-      .populate<Pick<EntryWithRefs, 'projectId' | 'skillId'>>(ENTRY_REFERENCES)
+      .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId'>>(ENTRY_REFERENCES)
       .lean();
     if (!entry) throw Errors.notFound();
     const dayTotalHours = minutesToHours(dayMinutes);
@@ -391,6 +409,7 @@ function storedFields(input: EntryData) {
     entryType: input.entryType,
     projectId: input.projectId,
     skillId: input.skillId,
+    withTeamId: input.withTeamId,
     description: input.description,
     startTime: input.startTime,
     endTime: input.endTime,
@@ -409,7 +428,7 @@ function storedFields(input: EntryData) {
  */
 async function assertReferencesOpen(
   input: EntryData,
-  existing: Pick<LogEntry, 'projectId' | 'skillId'> | null,
+  existing: Pick<LogEntry, 'projectId' | 'skillId' | 'withTeamId'> | null,
   teamId: string | null,
   session: ClientSession,
 ): Promise<void> {
@@ -429,6 +448,24 @@ async function assertReferencesOpen(
     const skill = await SkillModel.findById(input.skillId).select('status').session(session).lean();
     if (skill?.status !== 'active') throw Errors.invalidField('skillId', 'Choose an active skill');
   }
+  if (input.withTeamId && input.withTeamId !== existing?.withTeamId?.toString()) {
+    const team = await TeamModel.findById(input.withTeamId)
+      .select('status')
+      .session(session)
+      .lean();
+    if (team?.status !== 'active') throw Errors.invalidField('withTeamId', 'Choose an active team');
+  }
+}
+
+/**
+ * DEC-031: the Admin logs only Talked with a team and Other; everyone else the six employee types.
+ * Enforced here because the browser's choice of types is only a convenience. An entry may keep
+ * the type it already has, so an old entry can still be edited.
+ */
+function assertTypeAllowed(role: Role, type: EntryType, current: EntryType | null): void {
+  if (type !== current && !entryTypesFor(role).includes(type)) {
+    throw Errors.invalidField('entryType', 'That entry type is not available to you.');
+  }
 }
 
 async function dayMinutesOf(
@@ -447,12 +484,15 @@ type EntrySnapshot = Record<string, string | number | null>;
 
 /** How an entry reads in the audit log: names rather than ids, and hours (D11). */
 async function auditSnapshot(entry: LogEntry, session: ClientSession): Promise<EntrySnapshot> {
-  const [project, skill] = await Promise.all([
+  const [project, skill, withTeam] = await Promise.all([
     entry.projectId
       ? ProjectModel.findById(entry.projectId).select('name').session(session).lean()
       : null,
     entry.skillId
       ? SkillModel.findById(entry.skillId).select('name').session(session).lean()
+      : null,
+    entry.withTeamId
+      ? TeamModel.findById(entry.withTeamId).select('name').session(session).lean()
       : null,
   ]);
   return {
@@ -460,6 +500,7 @@ async function auditSnapshot(entry: LogEntry, session: ClientSession): Promise<E
     entryType: entry.entryType,
     project: project?.name ?? null,
     skill: skill?.name ?? null,
+    withTeam: withTeam?.name ?? null,
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,

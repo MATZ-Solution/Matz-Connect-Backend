@@ -67,6 +67,8 @@ export interface LogEntryDto extends Timestamps {
   entryType: EntryType;
   project: EntityRef | null;
   skill: EntityRef | null;
+  /** DEC-031: the team an Admin talked with; null for every other entry. */
+  withTeam: EntityRef | null;
   description: string;
   startTime: ClockTime;
   endTime: ClockTime;
@@ -105,6 +107,8 @@ export interface SkillOptionDto extends EntityRef {
 export interface EntryOptionsDto {
   projects: ProjectOptionDto[];
   skills: SkillOptionDto[];
+  /** DEC-031: the teams an Admin may talk with; empty for everyone else. */
+  teams: EntityRef[];
 }
 
 /** Projects and skills that appear in the user's own entries, for My History filters (EMP14). */

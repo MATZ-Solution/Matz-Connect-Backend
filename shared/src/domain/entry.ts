@@ -1,5 +1,7 @@
-/** D16: stored codes; screens show the labels, which can change without touching stored entries. */
-export const ENTRY_TYPES = [
+import type { Role } from './roles.js';
+
+/** The six types employees and Team Leads log (Section 3). */
+export const EMPLOYEE_ENTRY_TYPES = [
   'project_work',
   'learning',
   'meeting',
@@ -7,7 +9,20 @@ export const ENTRY_TYPES = [
   'leave_off',
   'bench',
 ] as const;
+
+export type EmployeeEntryType = (typeof EMPLOYEE_ENTRY_TYPES)[number];
+
+/** DEC-031: the only two types the Admin logs. */
+export const ADMIN_ENTRY_TYPES = ['team_talk', 'other'] as const;
+
+/** D16: stored codes; screens show the labels, which can change without touching stored entries. */
+export const ENTRY_TYPES = [...EMPLOYEE_ENTRY_TYPES, ...ADMIN_ENTRY_TYPES] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
+
+/** The types a role may log: the Admin the two admin types, everyone else the six (DEC-031). */
+export function entryTypesFor(role: Role): readonly EntryType[] {
+  return role === 'admin' ? ADMIN_ENTRY_TYPES : EMPLOYEE_ENTRY_TYPES;
+}
 
 export const ENTRY_TYPE_LABELS: Readonly<Record<EntryType, string>> = {
   project_work: 'Project Work',
@@ -16,6 +31,8 @@ export const ENTRY_TYPE_LABELS: Readonly<Record<EntryType, string>> = {
   admin_documentation: 'Admin/Documentation',
   leave_off: 'Leave/Off',
   bench: 'Bench',
+  team_talk: 'Talked with a team',
+  other: 'Other',
 };
 
 export const ENTRY_STATUSES = [
@@ -37,11 +54,12 @@ export const ENTRY_STATUS_LABELS: Readonly<Record<EntryStatus, string>> = {
 
 /**
  * Section 6 conditional fields: Project Work needs a project and Learning/Upskilling a skill;
- * every other type uses neither.
+ * Talked with a team (DEC-031) needs the team talked with; every other type uses none.
  */
-export function requiredReference(type: EntryType): 'project' | 'skill' | null {
+export function requiredReference(type: EntryType): 'project' | 'skill' | 'team' | null {
   if (type === 'project_work') return 'project';
   if (type === 'learning') return 'skill';
+  if (type === 'team_talk') return 'team';
   return null;
 }
 

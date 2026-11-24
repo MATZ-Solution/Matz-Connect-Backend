@@ -6,7 +6,14 @@ import {
   minutesToHours,
   rangesOverlap,
 } from '../lib/clock-time.js';
-import { ENTRY_TYPE_LABELS, requiredReference } from './entry.js';
+import {
+  ENTRY_TYPE_LABELS,
+  ENTRY_TYPES,
+  entryTypesFor,
+  isWorkedTime,
+  requiredReference,
+  usesStatus,
+} from './entry.js';
 
 describe('clock times (NFR18: 24-hour HH:mm)', () => {
   it.each(['00:00', '09:05', '23:59'])('accepts %s', (time) => {
@@ -66,6 +73,8 @@ describe('entry types (D16, Section 6)', () => {
       'Admin/Documentation',
       'Leave/Off',
       'Bench',
+      'Talked with a team',
+      'Other',
     ]);
   });
 
@@ -75,5 +84,32 @@ describe('entry types (D16, Section 6)', () => {
     for (const type of ['meeting', 'admin_documentation', 'leave_off', 'bench'] as const) {
       expect(requiredReference(type)).toBeNull();
     }
+  });
+});
+
+describe('entry types by role (DEC-031)', () => {
+  it('offers the Admin only Talked with a team and Other', () => {
+    expect(entryTypesFor('admin')).toEqual(['team_talk', 'other']);
+  });
+
+  it.each(['employee', 'team_lead'] as const)('keeps the six types for a %s', (role) => {
+    expect(entryTypesFor(role)).toEqual([
+      'project_work',
+      'learning',
+      'meeting',
+      'admin_documentation',
+      'leave_off',
+      'bench',
+    ]);
+  });
+
+  it('labels every type, takes no status for the new two and counts them as worked time', () => {
+    for (const type of ENTRY_TYPES) expect(ENTRY_TYPE_LABELS[type]).toBeTruthy();
+    expect(usesStatus('team_talk')).toBe(false);
+    expect(usesStatus('other')).toBe(false);
+    expect(isWorkedTime('team_talk')).toBe(true);
+    expect(isWorkedTime('other')).toBe(true);
+    expect(requiredReference('team_talk')).toBe('team');
+    expect(requiredReference('other')).toBeNull();
   });
 });

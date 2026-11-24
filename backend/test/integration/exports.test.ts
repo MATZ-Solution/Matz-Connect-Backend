@@ -61,6 +61,25 @@ describe('CSV export (D19, TL05, ADM03)', () => {
     expect(row).toBe('Ali Raza,1.50,0.00,0.00,1.50,0.00,0.00,0.00,0.0');
   });
 
+  it('adds columns for the Admin entry types only once hours are logged against them (DEC-031)', async () => {
+    const admin = await createEmployee({ name: 'Talha Sheikh', role: 'admin', team: null });
+    await createEntry(admin, {
+      date: '2026-09-22',
+      entryType: 'other',
+      startTime: '09:00',
+      endTime: '10:00',
+    });
+
+    const response = await download('employee-hours', { format: 'csv' });
+
+    const text = (response.body as Buffer).toString('utf8');
+    const [header, row] = text.replace(/^\uFEFF/, '').split('\r\n');
+    expect(header).toBe(
+      'Employee,Worked hours,Project Work,Learning/Upskilling,Meeting,Admin/Documentation,Leave/Off,Bench,Other,Learning share (%)',
+    );
+    expect(row).toBe('Talha Sheikh,1.00,0.00,0.00,0.00,0.00,0.00,0.00,1.00,0.0');
+  });
+
   it('escapes text that a spreadsheet would run as a formula', async () => {
     const attacker = await createEmployee({ name: FORMULA });
     await createEntry(attacker, { date: '2026-09-22' });

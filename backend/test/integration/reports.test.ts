@@ -145,6 +145,8 @@ describe('Company Dashboard (ADM01)', () => {
         admin_documentation: 0,
         leave_off: 8,
         bench: 2,
+        team_talk: 0,
+        other: 0,
       },
       learningShare: 0.25,
     });

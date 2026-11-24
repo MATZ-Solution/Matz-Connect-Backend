@@ -25,7 +25,7 @@ export function EntryList({
     <List disablePadding aria-label="Today's entries">
       {entries.map((entry, index) => {
         const timeRange = formatTimeRange(entry.startTime, entry.endTime);
-        const reference = entry.project?.name ?? entry.skill?.name;
+        const reference = entry.project?.name ?? entry.skill?.name ?? entry.withTeam?.name;
         const TypeIcon = ENTRY_TYPE_ICONS[entry.entryType];
         return (
           <ListItem

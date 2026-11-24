@@ -7,6 +7,7 @@ import {
   type EntryType,
 } from '@matz/shared';
 import { formatHours, formatPercent } from '../../../utils/format/format';
+import { typesWithHours } from '../entry-type-columns';
 import { useEntryTypeColour } from '../chart-colours';
 import { HorizontalBarChart } from '../components/HorizontalBarChart';
 import { ReportCard } from '../components/ReportCard';
@@ -15,12 +16,9 @@ import type { ReportFilters } from '../../../api/hooks/reports.api';
 
 const WORKED_TYPES = ENTRY_TYPES.filter(isWorkedTime);
 /** D17: worked categories first, then Leave/Off, which is shown but not counted as worked. */
-const TYPE_COLUMNS: readonly EntryType[] = [
-  ...WORKED_TYPES,
-  ...ENTRY_TYPES.filter((type) => !isWorkedTime(type)),
-];
+const NOT_WORKED_TYPES = ENTRY_TYPES.filter((type) => !isWorkedTime(type));
 
-const COLUMNS: LocalColumn<EmployeeHoursRow>[] = [
+const columnsFor = (workedTypes: readonly EntryType[]): LocalColumn<EmployeeHoursRow>[] => [
   {
     id: 'employee',
     header: 'Employee',
@@ -36,7 +34,7 @@ const COLUMNS: LocalColumn<EmployeeHoursRow>[] = [
       <Typography sx={{ fontWeight: 600 }}>{formatHours(row.workedHours)}</Typography>
     ),
   },
-  ...TYPE_COLUMNS.map((type): LocalColumn<EmployeeHoursRow> => ({
+  ...[...workedTypes, ...NOT_WORKED_TYPES].map((type): LocalColumn<EmployeeHoursRow> => ({
     id: type,
     header: isWorkedTime(type)
       ? ENTRY_TYPE_LABELS[type]
@@ -68,6 +66,7 @@ export function EmployeeHoursReport({
   scope: string;
 }) {
   const colour = useEntryTypeColour();
+  const workedTypes = typesWithHours(WORKED_TYPES, rows);
   return (
     <ReportCard
       title="Hours per member"
@@ -79,7 +78,7 @@ export function EmployeeHoursReport({
           title={`Worked hours per member of ${scope}, by entry type`}
           unit="hours"
           formatValue={formatHours}
-          series={WORKED_TYPES.map((type) => ({
+          series={workedTypes.map((type) => ({
             key: type,
             label: ENTRY_TYPE_LABELS[type],
             colour: colour(type),
@@ -94,7 +93,7 @@ export function EmployeeHoursReport({
     >
       <LocalDataTable
         caption="Hours per member"
-        columns={COLUMNS}
+        columns={columnsFor(workedTypes)}
         rows={rows}
         getRowId={(row) => row.employee.id}
         emptyMessage="No hours were logged in this period."

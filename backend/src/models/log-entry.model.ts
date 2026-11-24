@@ -22,6 +22,8 @@ export interface LogEntry {
   entryType: EntryType;
   projectId: Types.ObjectId | null;
   skillId: Types.ObjectId | null;
+  /** DEC-031: the team an Admin talked with. Not `teamId`, which is the person's own team (D01). */
+  withTeamId: Types.ObjectId | null;
   description: string;
   startTime: ClockTime;
   endTime: ClockTime;
@@ -54,6 +56,7 @@ const logEntrySchema = new Schema<LogEntry>(
     entryType: { type: String, enum: [...ENTRY_TYPES], required: true },
     projectId: { type: Schema.Types.ObjectId, ref: 'Project', default: null },
     skillId: { type: Schema.Types.ObjectId, ref: 'Skill', default: null },
+    withTeamId: { type: Schema.Types.ObjectId, ref: 'Team', default: null },
     description: {
       type: String,
       required: true,

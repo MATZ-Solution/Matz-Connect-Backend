@@ -28,15 +28,16 @@ import {
   type ChartSeries,
 } from '../../reports/components/chart-parts';
 import { ReportCard } from '../../reports/components/ReportCard';
+import { typesWithHours } from '../../reports/entry-type-columns';
 import { share, shortDate } from '../profile-format';
 
 const WORKED_TYPES = ENTRY_TYPES.filter(isWorkedTime);
 const MIN_WEEKS_FOR_TREND = 2;
 
 /** Every worked type keeps its colour in every chart, so a type is the same colour everywhere. */
-function useTypeSeries(): ChartSeries[] {
+function useTypeSeries(types: readonly EntryType[]): ChartSeries[] {
   const colour = useEntryTypeColour();
-  return WORKED_TYPES.map((type) => ({
+  return types.map((type) => ({
     key: type,
     label: ENTRY_TYPE_LABELS[type],
     colour: colour(type),
@@ -48,7 +49,7 @@ const totalWorked = (week: ProfileWeekDto) =>
 
 /** One bar for the whole period, split by type, with each part labelled and its share written out. */
 function TimeMix({ profile }: { profile: ProfileDto }) {
-  const series = useTypeSeries();
+  const series = useTypeSeries(typesWithHours(WORKED_TYPES, [profile.summary]));
   const { hoursByType, workedHours } = profile.summary;
   const parts = series.filter((item) => hoursByType[item.key as EntryType] > 0);
   const summary = parts
@@ -111,7 +112,7 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
 
 /** Worked hours each week by type, so a change over time shows without picking apart a table. */
 function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
-  const series = useTypeSeries();
+  const series = useTypeSeries(typesWithHours(WORKED_TYPES, weeks));
   const vars = useThemeVars();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const gradientId = useId();
@@ -188,14 +189,14 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
   );
 }
 
-const weekColumns = (): LocalColumn<ProfileWeekDto>[] => [
+const weekColumns = (types: readonly EntryType[]): LocalColumn<ProfileWeekDto>[] => [
   {
     id: 'week',
     header: 'Week starting',
     sortValue: (week) => week.weekStart,
     render: (week) => shortDate(week.weekStart),
   },
-  ...WORKED_TYPES.map((type): LocalColumn<ProfileWeekDto> => ({
+  ...types.map((type): LocalColumn<ProfileWeekDto> => ({
     id: type,
     header: ENTRY_TYPE_LABELS[type],
     align: 'right',
@@ -242,7 +243,7 @@ export function TimeSpentCard({ profile }: { profile: ProfileDto }) {
       {weeks.length > 0 && (
         <LocalDataTable
           caption="Hours each week"
-          columns={weekColumns()}
+          columns={weekColumns(typesWithHours(WORKED_TYPES, weeks))}
           rows={weeks}
           getRowId={(week) => week.weekStart}
           emptyMessage="No weeks in this period."
