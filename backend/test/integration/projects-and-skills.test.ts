@@ -98,26 +98,6 @@ describe('Manage Projects (ADM10)', () => {
 });
 
 describe('Manage Skills (ADM11)', () => {
-  const addSkill = (body: object) =>
-    request(t.app).post(api('/skills')).set(admin.headers).send(body);
-
-  it('adds a skill with a category; it starts Active', async () => {
-    const response = await addSkill({ name: 'React', category: 'MERN / Dev' });
-
-    expect(response.status).toBe(201);
-    expect((response.body as { data: SkillDto }).data).toMatchObject({
-      name: 'React',
-      category: 'MERN / Dev',
-      status: 'active',
-    });
-  });
-
-  it('refuses a duplicate skill name in different letter case (DR01)', async () => {
-    await createSkill({ name: 'Prompt Engineering' });
-    const response = await addSkill({ name: 'prompt engineering', category: 'AI / ML' });
-    expect(response.status).toBe(409);
-  });
-
   it("edits a skill's name and category", async () => {
     const skill = await createSkill({ name: 'React', category: 'Frontend' });
 

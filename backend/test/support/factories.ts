@@ -74,10 +74,17 @@ export function createProject(
 }
 
 export function createSkill(
-  overrides: { name?: string; category?: string; status?: SkillStatus } = {},
+  overrides: {
+    name?: string;
+    category?: string;
+    status?: SkillStatus;
+    /** Whose skill it is (DEC-032); omit for an old company skill with no owner. */
+    owner?: EmployeeDocument;
+  } = {},
 ) {
   return SkillModel.create({
     name: overrides.name ?? `Skill ${uniqueSuffix()}`,
+    ownerId: overrides.owner?._id ?? null,
     category: overrides.category ?? 'MERN / Dev',
     status: overrides.status ?? 'active',
   });

@@ -102,7 +102,7 @@ export class EntriesService {
       this.assertNotFuture(input.date);
       this.assertToday(input.date);
       assertTypeAllowed(auth.role, input.entryType, null);
-      await assertReferencesOpen(input, null, auth.teamId, session);
+      await assertReferencesOpen(input, null, auth, session);
       await this.assertNoOverlap(auth.employeeId, input, null, session, 'own');
       const [created] = await LogEntryModel.create(
         [{ ...storedFields(input), employeeId: auth.employeeId, teamId: auth.teamId }],
@@ -128,7 +128,7 @@ export class EntriesService {
       this.assertNotFuture(input.date);
       this.assertToday(input.date);
       assertTypeAllowed(auth.role, input.entryType, entry.entryType);
-      await assertReferencesOpen(input, entry, auth.teamId, session);
+      await assertReferencesOpen(input, entry, auth, session);
       await this.assertNoOverlap(auth.employeeId, input, entry._id, session, 'own');
       entry.set(storedFields(input));
       await entry.save({ session });
@@ -164,7 +164,12 @@ export class EntriesService {
       const owner = await EmployeeModel.findById(employeeId).select('role').session(session).lean();
       assertTypeAllowed(owner?.role ?? 'employee', input.entryType, entry.entryType);
       // An Admin's correction keeps the entry in the team it was logged under (D01).
-      await assertReferencesOpen(input, entry, entry.teamId?.toString() ?? null, session);
+      await assertReferencesOpen(
+        input,
+        entry,
+        { employeeId, teamId: entry.teamId?.toString() ?? null },
+        session,
+      );
       await this.assertNoOverlap(employeeId, input, entry._id, session, 'other');
 
       const before = await auditSnapshot(entry.toObject(), session);
@@ -250,7 +255,8 @@ export class EntriesService {
         .select('name teamId')
         .populate<{ teamId: PopulatedTeam }>('teamId', 'name')
         .lean(),
-      SkillModel.find({ status: 'active' })
+      // DEC-032: a person is offered only their own skills.
+      SkillModel.find({ status: 'active', ownerId: auth.employeeId })
         .select('name category')
         .sort({ category: 1, name: 1 })
         .collation(LIST_COLLATION)
@@ -425,13 +431,16 @@ function storedFields(input: EntryData) {
  *
  * DEC-028: for someone in a team, a new project must also be one of that team's, whatever the
  * browser sends; `teamId` is null for a person with no team, who may use any team's.
+ *
+ * DEC-032: a new skill must be one of the entry owner's own, whatever the browser sends.
  */
 async function assertReferencesOpen(
   input: EntryData,
   existing: Pick<LogEntry, 'projectId' | 'skillId' | 'withTeamId'> | null,
-  teamId: string | null,
+  owner: { employeeId: string; teamId: string | null },
   session: ClientSession,
 ): Promise<void> {
+  const { teamId } = owner;
   if (input.projectId && input.projectId !== existing?.projectId?.toString()) {
     const project = await ProjectModel.findById(input.projectId)
       .select('status teamId')
@@ -445,8 +454,13 @@ async function assertReferencesOpen(
     }
   }
   if (input.skillId && input.skillId !== existing?.skillId?.toString()) {
-    const skill = await SkillModel.findById(input.skillId).select('status').session(session).lean();
-    if (skill?.status !== 'active') throw Errors.invalidField('skillId', 'Choose an active skill');
+    const skill = await SkillModel.findById(input.skillId)
+      .select('status ownerId')
+      .session(session)
+      .lean();
+    if (skill?.status !== 'active' || skill.ownerId?.toString() !== owner.employeeId) {
+      throw Errors.invalidField('skillId', 'Choose one of your active skills');
+    }
   }
   if (input.withTeamId && input.withTeamId !== existing?.withTeamId?.toString()) {
     const team = await TeamModel.findById(input.withTeamId)

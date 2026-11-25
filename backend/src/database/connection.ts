@@ -10,6 +10,27 @@ export async function connectDatabase(
     ...(options.maxPoolSize ? { maxPoolSize: options.maxPoolSize } : {}),
     serverSelectionTimeoutMS: 10_000,
   });
+  await retireLegacyIndexes();
+}
+
+const NAMESPACE_NOT_FOUND = 26;
+
+/**
+ * DEC-032: skill names used to be unique across the company, by an index on `name` alone. They are
+ * now unique per owner, so that old index has to go or two employees could never share a name.
+ * Creating indexes never removes one, so it is dropped here; once gone this only reads the list.
+ */
+async function retireLegacyIndexes(): Promise<void> {
+  const skills = mongoose.connection.db?.collection('skills');
+  if (!skills) return;
+  try {
+    const keys = Object.entries((await skills.indexes()).filter((index) => index.unique));
+    const legacy = keys.find(([, index]) => JSON.stringify(index.key) === '{"name":1}');
+    if (legacy?.[1].name) await skills.dropIndex(legacy[1].name);
+  } catch (error) {
+    // A fresh database has no skills collection yet, and so nothing to retire.
+    if ((error as { code?: number }).code !== NAMESPACE_NOT_FOUND) throw error;
+  }
 }
 
 export async function disconnectDatabase(): Promise<void> {

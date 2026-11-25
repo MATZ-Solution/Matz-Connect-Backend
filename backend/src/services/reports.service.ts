@@ -285,6 +285,14 @@ export class ReportsService {
         .lean(),
     ]);
     const skillById = new Map(skills.map((skill) => [skill._id.toString(), skill]));
+    // DEC-032: skills are personal, so "React" from five people is five skills. The company view
+    // adds them up by name (ignoring case), under the lowest id so the row's id is stable.
+    const nameKey = (skillId: string) =>
+      skillById.get(skillId)?.name.trim().toLowerCase() ?? skillId;
+    const representative = new Map<string, string>();
+    for (const id of [...skillById.keys()].sort()) {
+      if (!representative.has(nameKey(id))) representative.set(nameKey(id), id);
+    }
 
     const perEmployee = summarise(
       sessions.map((row) => ({
@@ -299,12 +307,12 @@ export class ReportsService {
     );
     const perSkill = summarise(
       sessions.map((row) => ({
-        key: row._id.skillId.toString(),
+        key: nameKey(row._id.skillId.toString()),
         minutes: row.minutes,
         sessions: row.sessions,
       })),
       completions.map((completion) => ({
-        key: completion.skillId,
+        key: nameKey(completion.skillId),
         minutes: minutesToComplete.get(pairKey(completion)) ?? 0,
       })),
     );
@@ -320,7 +328,11 @@ export class ReportsService {
       .sort((a, b) => byName(a.employee.name, b.employee.name));
 
     const skillRows = [...perSkill]
-      .map(([id, totals]) => ({
+      .map(([key, totals]) => {
+        const id = representative.get(key) ?? key;
+        return { id, totals };
+      })
+      .map(({ id, totals }) => ({
         skill: { id, name: skillById.get(id)?.name ?? UNKNOWN_NAME },
         category: skillById.get(id)?.category ?? '',
         learningHours: minutesToHours(totals.minutes),

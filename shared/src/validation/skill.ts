@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SKILL_STATUSES } from '../domain/skill.js';
+import { DEFAULT_SKILL_CATEGORY, SKILL_STATUSES } from '../domain/skill.js';
 import { FIELD_LIMITS } from '../policy.js';
 import { NO_CHANGES_MESSAGE, createListQuerySchema, hasAnyField, nameSchema } from './common.js';
 
@@ -15,9 +15,10 @@ const skillFields = {
   status: z.enum(SKILL_STATUSES),
 };
 
-export const createSkillSchema = z.object({
-  ...skillFields,
-  status: skillFields.status.default('active'),
+/** DEC-032: an employee adds a skill of their own with just a name; it starts Active. */
+export const createOwnSkillSchema = z.object({
+  name: nameSchema,
+  category: categorySchema.default(DEFAULT_SKILL_CATEGORY),
 });
 
 export const updateSkillSchema = z
@@ -32,8 +33,8 @@ export const skillListQuerySchema = createListQuerySchema(SKILL_SORT_FIELDS).ext
   category: categorySchema.optional(),
 });
 
-export type CreateSkillInput = z.input<typeof createSkillSchema>;
-export type CreateSkillData = z.output<typeof createSkillSchema>;
+export type CreateOwnSkillInput = z.input<typeof createOwnSkillSchema>;
+export type CreateOwnSkillData = z.output<typeof createOwnSkillSchema>;
 export type UpdateSkillInput = z.input<typeof updateSkillSchema>;
 export type UpdateSkillData = z.output<typeof updateSkillSchema>;
 export type SkillListQuery = z.output<typeof skillListQuerySchema>;

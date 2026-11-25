@@ -11,16 +11,9 @@ import { skillResource } from '../../../api/hooks/skills.api';
 
 const skillFormSchema = z.object({ name: nameSchema, category: categorySchema });
 
-/** Add a skill or edit its name and category (ADM11). Status changes are row actions. */
-export function SkillFormDialog({
-  skill,
-  onClose,
-}: {
-  skill: SkillDto | null;
-  onClose: () => void;
-}) {
+/** Edit a skill's name and category (ADM11). Status changes are row actions; employees add skills (DEC-032). */
+export function SkillFormDialog({ skill, onClose }: { skill: SkillDto; onClose: () => void }) {
   const notify = useNotify();
-  const create = skillResource.useCreate();
   const update = skillResource.useUpdate();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -30,15 +23,14 @@ export function SkillFormDialog({
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(skillFormSchema, { error: friendlyErrorMap }),
-    defaultValues: { name: skill?.name ?? '', category: skill?.category ?? '' },
+    defaultValues: { name: skill.name, category: skill.category },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      if (skill) await update.mutateAsync({ id: skill.id, changes: values });
-      else await create.mutateAsync(values);
-      notify(skill ? `${values.name} was updated.` : `${values.name} was added.`);
+      await update.mutateAsync({ id: skill.id, changes: values });
+      notify(`${values.name} was updated.`);
       onClose();
     } catch (error) {
       setFormError(applyServerErrors(error, setError, ['name', 'category']));
@@ -48,8 +40,8 @@ export function SkillFormDialog({
   return (
     <FormDialog
       open
-      title={skill ? 'Edit skill' : 'Add skill'}
-      submitLabel={skill ? 'Save' : 'Add skill'}
+      title="Edit skill"
+      submitLabel="Save"
       isSubmitting={isSubmitting}
       error={formError}
       onSubmit={onSubmit}

@@ -7,6 +7,7 @@ import { renderAppAt } from '../../test/render';
 const TIMEZONE = 'Asia/Karachi';
 // Real-looking ids: the form validates them exactly as the API does.
 const DAILY_LOG_ID = '64b7f0c2a1b2c3d4e5f60801';
+const NEW_SKILL_ID = '64b7f0c2a1b2c3d4e5f60899';
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -67,6 +68,15 @@ beforeEach(() => {
         return Promise.resolve(respond(200, { data: { companyTimezone: TIMEZONE } }));
       }
       if (url.endsWith('/me/entry-options')) return Promise.resolve(respond(200, options));
+      if (url.endsWith('/me/skills') && init?.method === 'POST') {
+        const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+          name: string;
+          category?: string;
+        };
+        const skill = { id: NEW_SKILL_ID, name: body.name, category: body.category ?? 'General' };
+        options.data.skills.push(skill);
+        return Promise.resolve(respond(201, { data: skill }));
+      }
       if (url.endsWith('/me/entries') && init?.method === 'POST') {
         const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as Record<
           string,
@@ -435,5 +445,41 @@ describe('New Log Entry as the Admin (DEC-031)', () => {
 
     await waitFor(() => expect(savedEntries).toHaveLength(1));
     expect(savedEntries[0]).toMatchObject({ entryType: 'other', status: 'completed' });
+  });
+});
+
+describe('adding a skill of my own while logging (DEC-032)', () => {
+  afterEach(() => {
+    options.data.skills = options.data.skills.filter((skill) => skill.id !== NEW_SKILL_ID);
+  });
+
+  it('adds a skill that is not in the list, chooses it, and saves the entry against it', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    await choose('Entry type', 'Learning/Upskilling');
+
+    await userEvent.type(screen.getByLabelText('Not in the list? Add a skill'), 'Rust');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByRole('combobox', dropdown('Skill'))).toHaveTextContent('Rust');
+    await userEvent.type(screen.getByLabelText('Description'), 'Ownership and borrowing');
+    setTime('Start time', '09:00');
+    setTime('End time', '10:00');
+    await choose('Status', 'In Progress');
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+    expect(savedEntries[0]).toMatchObject({ entryType: 'learning', skillId: NEW_SKILL_ID });
+  });
+
+  it('asks for a name before adding, and sends nothing', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByLabelText('Employee');
+    await choose('Entry type', 'Learning/Upskilling');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByText('Required')).toBeInTheDocument();
+    expect(options.data.skills.map((skill) => skill.id)).not.toContain(NEW_SKILL_ID);
   });
 });

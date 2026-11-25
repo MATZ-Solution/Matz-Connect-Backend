@@ -2,11 +2,13 @@ import type {
   ChangePasswordInput,
   EntryFiltersDto,
   EntryInput,
+  CreateOwnSkillInput,
   EntryOptionsDto,
   ItemResponse,
   ListResponse,
   LogEntryDto,
   SaveEntryResponse,
+  SkillOptionDto,
 } from '@matz/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, type QueryParams } from '../client';
@@ -78,6 +80,16 @@ export function useEntryOptions() {
     queryFn: async () =>
       (await apiRequest<ItemResponse<EntryOptionsDto>>('GET', '/me/entry-options')).data,
     staleTime: 0,
+  });
+}
+
+/** DEC-032: adds a skill of the caller's own while logging, and refreshes the skill choices. */
+export function useCreateOwnSkill() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateOwnSkillInput) =>
+      (await apiRequest<ItemResponse<SkillOptionDto>>('POST', '/me/skills', { body: input })).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['entry-options'] }),
   });
 }
 

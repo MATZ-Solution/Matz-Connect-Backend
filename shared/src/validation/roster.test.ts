@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProjectSchema, updateProjectSchema } from './project.js';
-import { createSkillSchema, updateSkillSchema } from './skill.js';
+import { createOwnSkillSchema, updateSkillSchema } from './skill.js';
 import { createTeamSchema, updateTeamSchema } from './team.js';
 
 const TEAM_ID = '64b7f0c2a1b2c3d4e5f60718';
@@ -40,14 +40,17 @@ describe('project schemas (ADM10)', () => {
   });
 });
 
-describe('skill schemas (ADM11)', () => {
-  it('requires a category and defaults the status to Active (D14)', () => {
-    expect(createSkillSchema.parse({ name: 'React', category: ' MERN / Dev ' })).toEqual({
+describe('skill schemas (ADM11, DEC-032)', () => {
+  it('needs only a name from an employee: it is filed under General (DEC-032)', () => {
+    expect(createOwnSkillSchema.parse({ name: ' Rust ' })).toEqual({
+      name: 'Rust',
+      category: 'General',
+    });
+    expect(createOwnSkillSchema.parse({ name: 'React', category: ' MERN / Dev ' })).toEqual({
       name: 'React',
       category: 'MERN / Dev',
-      status: 'active',
     });
-    expect(createSkillSchema.safeParse({ name: 'React', category: '' }).success).toBe(false);
+    expect(createOwnSkillSchema.safeParse({ name: '  ' }).success).toBe(false);
   });
 
   it('can deactivate a skill', () => {

@@ -150,8 +150,8 @@ describe('projects and skills on an entry (EMP07, EMP08, D14, DEC-028)', () => {
   });
 
   it('logs learning time against an active skill and refuses an inactive one', async () => {
-    const react = await createSkill({ name: 'React' });
-    const retired = await createSkill({ status: 'inactive' });
+    const react = await createSkill({ name: 'React', owner: me.employee });
+    const retired = await createSkill({ status: 'inactive', owner: me.employee });
 
     const entry = await createOk(meeting({ entryType: 'learning', skillId: react.id }));
     const refused = await create(
@@ -159,7 +159,9 @@ describe('projects and skills on an entry (EMP07, EMP08, D14, DEC-028)', () => {
     );
 
     expect(entry.skill).toEqual({ id: react.id, name: 'React' });
-    expect(refused.body.errors).toEqual([{ field: 'skillId', message: 'Choose an active skill' }]);
+    expect(refused.body.errors).toEqual([
+      { field: 'skillId', message: 'Choose one of your active skills' },
+    ]);
   });
 });
 
@@ -265,7 +267,7 @@ describe('Today and My History (EMP05, EMP13, EMP14)', () => {
 
   it('filters by date range, project and skill', async () => {
     const project = await createProject(await teamOf(me));
-    const skill = await createSkill();
+    const skill = await createSkill({ owner: me.employee });
     await createEntry(me.employee, { date: addDays(today, -3), description: 'Old meeting' });
     await createOk(
       meeting({ entryType: 'project_work', projectId: project.id, description: 'Coding' }),
@@ -294,7 +296,7 @@ describe('Today and My History (EMP05, EMP13, EMP14)', () => {
     const colleague = await signInAs(t, 'employee');
     const mine = await createProject(await teamOf(me), { name: 'Mine' });
     const theirs = await createProject(await teamOf(colleague), { name: 'Theirs' });
-    const skill = await createSkill({ name: 'SQL' });
+    const skill = await createSkill({ name: 'SQL', owner: me.employee });
     await createOk(meeting({ entryType: 'project_work', projectId: mine.id }));
     await createOk(
       meeting({ entryType: 'learning', skillId: skill.id, startTime: '10:00', endTime: '11:00' }),
@@ -396,7 +398,7 @@ describe('editing and deleting my entries (EMP15, ERR09)', () => {
 });
 
 describe('New Log Entry choices (EMP07, EMP08, D14, DEC-028)', () => {
-  it("lists only my own team's open projects, and every active skill", async () => {
+  it("lists only my own team's open projects, and only my own active skills (DEC-032)", async () => {
     const myTeam = await createTeam({ name: 'Zebra team' });
     const otherTeam = await createTeam({ name: 'Alpha team' });
     const member = await signInAs(t, 'employee', { team: myTeam });
@@ -404,9 +406,10 @@ describe('New Log Entry choices (EMP07, EMP08, D14, DEC-028)', () => {
     await createProject(myTeam, { name: 'Zebra app' });
     await createProject(myTeam, { name: 'Reviving tool', status: 'reviving' });
     await createProject(otherTeam, { name: 'Old portal', status: 'dormant' });
-    await createSkill({ name: 'React', category: 'MERN / Dev' });
-    await createSkill({ name: 'Prompting', category: 'AI / ML' });
-    await createSkill({ name: 'jQuery', status: 'inactive' });
+    await createSkill({ name: 'React', category: 'MERN / Dev', owner: member.employee });
+    await createSkill({ name: 'Prompting', category: 'AI / ML', owner: member.employee });
+    await createSkill({ name: 'jQuery', status: 'inactive', owner: member.employee });
+    await createSkill({ name: 'Colleague skill', owner: me.employee });
 
     const response = await request(t.app).get(api('/me/entry-options')).set(member.headers);
 
@@ -528,7 +531,7 @@ describe('what each entry type asks for (DEC-030)', () => {
     'still requires a status for %s',
     async (entryType) => {
       const project = await createProject(await teamOf(me));
-      const skill = await createSkill();
+      const skill = await createSkill({ owner: me.employee });
       const response = await create({
         date: today,
         entryType,

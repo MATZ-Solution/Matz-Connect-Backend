@@ -206,6 +206,34 @@ describe('Company Dashboard (ADM01)', () => {
 });
 
 describe('learning efficiency (Section 7, D02)', () => {
+  it("adds up each person's own skill of the same name as one company skill (DEC-032)", async () => {
+    const ali = await createEmployee({ name: 'Ali' });
+    const sara = await createEmployee({ name: 'Sara' });
+    const aliReact = await createSkill({ name: 'React', category: 'MERN / Dev', owner: ali });
+    const saraReact = await createSkill({ name: 'react', category: 'MERN / Dev', owner: sara });
+    const learn = (skill: { _id: unknown }, hours: number) => ({
+      date: '2026-09-10',
+      entryType: 'learning' as const,
+      skillId: skill._id as never,
+      startTime: '09:00',
+      endTime: `${String(9 + hours).padStart(2, '0')}:00`,
+      status: 'completed' as const,
+    });
+    await createEntry(ali, learn(aliReact, 2));
+    await createEntry(sara, learn(saraReact, 4));
+
+    const data = await dashboard('/reports/company-dashboard');
+
+    expect(data.skills).toHaveLength(1);
+    expect(data.skills[0]).toMatchObject({
+      learningHours: 6,
+      sessions: 2,
+      completions: 2,
+      averageHoursPerCompletedSkill: 3,
+    });
+    expect(data.skills[0]?.skill.name.toLowerCase()).toBe('react');
+  });
+
   it('closes a skill at its first Completed entry and averages the hours it took', async () => {
     const react = await createSkill({ name: 'React', category: 'MERN / Dev' });
     const ali = await createEmployee({ name: 'Ali' });

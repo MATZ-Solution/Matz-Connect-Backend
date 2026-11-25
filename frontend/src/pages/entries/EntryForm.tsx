@@ -43,6 +43,7 @@ import {
   useSaveEntry,
   type EditableEntryScope,
 } from '../../api/hooks/entries.api';
+import { AddSkillField } from './AddSkillField';
 import { EntryFormActions } from './EntryFormActions';
 import { ENTRY_TYPE_ICONS } from './entry-type-icons';
 import { TimeRangeFields } from './TimeRangeFields';
@@ -319,17 +320,26 @@ export function EntryForm({
         />
       )}
       {needs === 'skill' && (
-        <FormSelectField
-          control={control}
-          name="skillId"
-          label="Skill"
-          options={skillChoices(options.data, entry)}
-          helperText={
-            options.isError
-              ? 'Skills could not be loaded. Refresh the page to try again.'
-              : undefined
-          }
-        />
+        <>
+          <FormSelectField
+            control={control}
+            name="skillId"
+            label="Skill"
+            options={skillChoices(options.data, entry)}
+            helperText={
+              options.isError
+                ? 'Skills could not be loaded. Refresh the page to try again.'
+                : 'Your own skills.'
+            }
+          />
+          {!owner && (
+            <AddSkillField
+              onAdded={(skill) =>
+                setValue('skillId', skill.id, { shouldDirty: true, shouldValidate: isSubmitted })
+              }
+            />
+          )}
+        </>
       )}
 
       <FormTextField

@@ -123,6 +123,7 @@ export const skillFixture: SkillDto = {
   ...REACT,
   category: 'MERN / Dev',
   status: 'active',
+  owner: ALI,
   ...CREATED,
 };
 

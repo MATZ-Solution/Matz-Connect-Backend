@@ -42,7 +42,7 @@ describe('the roster tables show what Section 5 lists', () => {
     ['/admin/employees', 'Employees', ['Name', 'Email', 'Team', 'Role', 'Status'], ALI.name],
     ['/admin/teams', 'Teams', ['Team', 'Members', 'Status'], MERN.name],
     ['/admin/projects', 'Projects', ['Project', 'Team', 'Status'], projectFixture.name],
-    ['/admin/skills', 'Skills', ['Skill', 'Category', 'Status'], skillFixture.name],
+    ['/admin/skills', 'Skills', ['Skill', 'Owner', 'Category', 'Status'], skillFixture.name],
   ])('%s (ADM05, ADM09, ADM10, ADM11)', async (path, caption, headers, rowName) => {
     stubRoster();
 

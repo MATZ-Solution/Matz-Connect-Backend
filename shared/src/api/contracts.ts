@@ -59,6 +59,8 @@ export interface SkillDto extends Timestamps {
   name: string;
   category: string;
   status: SkillStatus;
+  /** DEC-032: who made the skill; null for a skill from before skills were personal. */
+  owner: EntityRef | null;
 }
 
 export interface LogEntryDto extends Timestamps {
