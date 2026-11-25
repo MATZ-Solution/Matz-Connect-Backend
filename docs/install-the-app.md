@@ -6,11 +6,15 @@ website in its own window, so it is always up to date and needs no app store.
 ## The Get the app button (DEC-035)
 
 After signing in, **Get the app** is a round glowing button in the bottom right corner of every
-page on a computer, and a plain white button on the right of the top bar on a phone. It is always there, and it opens a panel with a button
-for each device:
+page on a computer, and a plain white button on the right of the top bar on a phone. It is always there.
 
-- **Install on this computer** (Windows and Mac): one tap in Chrome and Edge. If the browser has
-  not offered the install, the button shows the browser steps instead.
+**On a computer, one click opens the browser's own install popup**, the same as the install icon at
+the right end of the address bar. If the browser has no popup to give (you already installed it,
+closed the popup, or the browser cannot install it), the click opens a panel instead. **On a
+phone, it always opens the panel.** The panel has a button for each device:
+
+- **Install on this computer** (Windows and Mac, and also on a phone's panel): opens the browser's
+  install popup. If the browser has not offered it, the button shows the browser steps instead.
 - **Download Android app:** the `.apk` file, straight from the site.
 - **Add to Home Screen** (iPhone and iPad): opens Safari's Share sheet and shows the steps.
 
@@ -19,7 +23,7 @@ The button is hidden only inside the installed app itself.
 ## Computer (Chrome or Edge)
 
 1. Open the site and sign in.
-2. Select **Get the app**, then **Install on this computer**. (Chrome and Edge also show an install
+2. Select **Get the app**: the browser's install popup opens. (Chrome and Edge also show an install
    icon at the right end of the address bar.)
 3. The app gets its own window, and an icon in the Start menu.
 

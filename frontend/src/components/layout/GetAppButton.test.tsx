@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANDROID_APP_PATH, GetAppButton } from './GetAppButton';
+import { resetInstallPrompt, startInstallPromptCapture } from './installPrompt';
 import { useInstallApp } from './useInstallApp';
 
 function Harness() {
@@ -42,6 +43,7 @@ beforeEach(() => stubDisplayMode(false));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  resetInstallPrompt();
 });
 
 describe('Get the app (DEC-035)', () => {
@@ -111,32 +113,68 @@ describe('Get the app (DEC-035)', () => {
     ).toBeVisible();
   });
 
-  it('installs from the browser prompt, and the button stays afterwards', async () => {
+  it("opens the browser's own install popup with one click on a computer", async () => {
     render(<Harness />);
     const { event, prompt } = offerInstall();
-    const panel = await openPanel();
 
-    // The browser's own banner is held back so this is the one place to install.
+    // The browser's own banner is held back so this button is the one place to install.
     expect(event.defaultPrevented).toBe(true);
-    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
 
     expect(prompt).toHaveBeenCalledTimes(1);
-    expect(await within(panel).findByText('Installed on this device')).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does the same when the browser announced the install before the button existed', async () => {
+    // Chrome announces it once, as the page loads, before sign-in: listening starts at page load.
+    startInstallPromptCapture();
+    const { prompt } = offerInstall();
+    render(<Harness />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays on the page after installing, and then shows that it is installed', async () => {
+    render(<Harness />);
+    offerInstall('accepted');
+    await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Get the app' }));
+    const panel = await screen.findByRole('dialog', { name: /Get the app/ });
+
+    expect(within(panel).getByText('Installed on this device')).toBeVisible();
     await userEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     expect(await screen.findByRole('button', { name: 'Get the app' })).toBeInTheDocument();
   });
 
-  it('keeps the button and the other ways to get the app after the prompt is dismissed', async () => {
+  it('keeps the button, and the other ways to get the app, after the popup is closed', async () => {
     render(<Harness />);
     offerInstall('dismissed');
-    const panel = await openPanel();
+    await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
+    // The browser gives each popup once, so the next click opens the panel instead.
+    await userEvent.click(await screen.findByRole('button', { name: 'Get the app' }));
+    const panel = await screen.findByRole('dialog', { name: /Get the app/ });
 
-    expect(await within(panel).findByText(/you closed the prompt/)).toBeInTheDocument();
+    expect(within(panel).getByText(/you closed the prompt/)).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Download Android app/ })).toBeVisible();
-    // The page behind an open panel is hidden from screen readers, hence `hidden`.
-    expect(screen.getByRole('button', { name: 'Get the app', hidden: true })).toBeInTheDocument();
+  });
+
+  it('opens the panel on an Android phone, which also has the app file to download', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+    );
+    render(<Harness />);
+    const { prompt } = offerInstall();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
+    const panel = await screen.findByRole('dialog', { name: /Get the app/ });
+
+    expect(prompt).not.toHaveBeenCalled();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
+    expect(prompt).toHaveBeenCalledTimes(1);
   });
 
   it('reopens as many times as it is used', async () => {

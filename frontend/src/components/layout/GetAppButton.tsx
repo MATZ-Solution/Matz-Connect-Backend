@@ -184,6 +184,11 @@ export function GetAppButton({
   placement?: 'floating' | 'bar';
 }) {
   const [open, setOpen] = useState(false);
+  // DEC-037: on a computer, one click opens the browser's own install popup, exactly what the install
+  // icon in the address bar does. Phones and any time the popup is not available open the panel,
+  // which has the Android file, the iPhone steps and the browser steps.
+  const press = () =>
+    app.canPrompt && app.platform === 'other' ? void app.install() : setOpen(true);
 
   return (
     <>
@@ -192,7 +197,7 @@ export function GetAppButton({
           variant="outlined"
           size="small"
           startIcon={<GetAppRounded />}
-          onClick={() => setOpen(true)}
+          onClick={press}
           sx={{
             bgcolor: 'common.white',
             color: 'primary.main',
@@ -217,7 +222,7 @@ export function GetAppButton({
         <Tooltip title="Get the app" placement="left">
           <Fab
             aria-label="Get the app"
-            onClick={() => setOpen(true)}
+            onClick={press}
             sx={{
               // The top bar has the button on a phone; this one is for wider screens.
               display: { xs: 'none', md: 'flex' },

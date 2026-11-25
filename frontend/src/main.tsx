@@ -7,6 +7,11 @@ import '@fontsource/source-sans-3/700.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { startInstallPromptCapture } from './components/layout/installPrompt';
+
+// DEC-037: Chrome announces that the app can be installed once, as the page loads, before anyone has
+// signed in. Listen from the start so the Get the app button can open the browser's install popup.
+startInstallPromptCapture();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('The #root element is missing from index.html');

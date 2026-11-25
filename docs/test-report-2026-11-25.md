@@ -66,6 +66,16 @@ at `/downloads/matz-daily-log.apk` with a download name, that the iPhone steps a
 steps show, that it is hidden only inside the installed app, and that the Android file in the
 site is a real `.apk`.
 
+## One-click install (DEC-037)
+
+On a computer, one click on **Get the app** opens the browser's own install popup. A bug found while
+checking this: Chrome and Edge announce that the app can be installed once, as the page loads, and
+the first version only listened after sign-in, so it missed the announcement. The page now listens
+from the start. Tests check that the popup opens on one click, still opens when the announcement
+came before the button existed, that the button stays and then opens the panel after the popup has
+been used or closed, and that a phone opens the panel instead. In a real, visible Edge window the
+announcement arrived on the sign-in page and one click after sign-in opened the popup.
+
 ## What could not be tested
 
 - **The install prompt itself.** Browsers do not offer it in automated or Incognito windows, so
