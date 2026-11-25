@@ -29,7 +29,9 @@ async function retireLegacyIndexes(): Promise<void> {
     if (legacy?.[1].name) await skills.dropIndex(legacy[1].name);
   } catch (error) {
     // A fresh database has no skills collection yet, and so nothing to retire.
-    if ((error as { code?: number }).code !== NAMESPACE_NOT_FOUND) throw error;
+    if ((error as { code?: number }).code === NAMESPACE_NOT_FOUND) return;
+    // Anything else must not stop the app starting; only sharing a skill name would be affected.
+    console.warn('Could not retire the old skill-name index:', error);
   }
 }
 
