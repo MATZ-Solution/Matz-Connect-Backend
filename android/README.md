@@ -28,8 +28,14 @@ npx @bubblewrap/cli build
 This writes `app-release-signed.apk` (install it on a phone) and `app-release-bundle.aab` (only
 for the Play Store). Neither is committed.
 
+### If the build cannot find `gradlew.bat` on Windows
+
+Some shells set `NoDefaultCurrentDirectoryInExePath`, which stops Windows from running
+`gradlew.bat` from the current folder. Unset it for the build (`set NoDefaultCurrentDirectoryInExePath=`
+in Command Prompt) and run the build again.
+
 ## Install on a phone
 
-Send the `.apk` to the phone (cable, email or a shared folder) and open it. Android asks to allow
+The app needs Android 7.0 or newer. Send the `.apk` to the phone (cable, email or a shared folder) and open it. Android asks to allow
 installing from that source once; allow it. If the signing key ever changes, update the
 fingerprint in `assetlinks.json` too: `keytool -list -v -keystore signing/matz-daily-log.keystore`.

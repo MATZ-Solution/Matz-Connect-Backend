@@ -60,13 +60,26 @@ and use the real screens:
 - **The install prompt itself.** Browsers do not offer it in automated or Incognito windows, so
   the button was tested by simulating the browser's install event. The real prompt needs a normal
   Chrome or Edge window on the https address.
-- **The Android app on a phone.** There is no phone or emulator here. See
-  [android/README.md](../android/README.md) and the section below.
+- **The Android app running on a phone.** There is no phone or emulator here, so the app was
+  inspected and signature-checked but never opened on a device (see the section below). Open it on
+  one phone before sending it round.
 - **The browser end-to-end suite (`npm run e2e`).** It needs Playwright's own browsers, which are
   not installed on this PC. The new features were checked with Edge instead (above).
 
 ## Android app
 
-Built with Bubblewrap from `android/twa-manifest.json` and signed with a key kept outside the
-repository. See `android/README.md` for how to rebuild it and `docs/install-the-app.md` for
-installing it.
+Built from `android/twa-manifest.json` (a 1.3 MB file) with the Android build tools and signed
+with a key kept outside the repository. Checked without a device:
+
+- **Package and name:** `com.matzsolutions.dailylog`, "MATZ Daily Log", launcher name "Daily Log".
+- **Address:** it opens `https://matz-daily-log.vercel.app` and is set to verify against that site.
+- **Android versions:** Android 7.0 and newer (it was first set to 5.0 and the build refused:
+  a library it uses needs 7.0).
+- **Signature:** verified with Google's signing tool. Its fingerprint matches the one in
+  `/.well-known/assetlinks.json`, which the live site serves as JSON, so the app can open
+  full-screen without a browser address bar.
+- **Permissions:** only the internal one Android adds for the app itself; no camera, location,
+  contacts or storage.
+
+The `.apk` is not kept in the repository (it is rebuilt from the settings). See
+`android/README.md` for how to rebuild it and `docs/install-the-app.md` for installing it.
