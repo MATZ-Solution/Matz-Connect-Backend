@@ -31,10 +31,6 @@ Thumbs.db
 # Microsoft Office lock files
 ~$*
 
-# Local tooling: personal settings and installed skill packs
-.claude/settings.local.json
-.claude/skills/
-
 # Playwright output (VA04)
 e2e/test-results/
 e2e/playwright-report/

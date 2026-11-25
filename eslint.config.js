@@ -15,6 +15,8 @@ export default defineConfig(
     // Playwright output (E2E reports and traces).
     '**/test-results/**',
     '**/playwright-report/**',
+    // Folders of local tools, not part of the project.
+    '.[a-z]*/**',
   ]),
 
   js.configs.recommended,

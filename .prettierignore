@@ -4,3 +4,7 @@ coverage
 .data
 package-lock.json
 *.docx
+
+# Folders of local tools, not part of the project (the CI workflow folder is still checked)
+/.[a-z]*/
+!/.github/
