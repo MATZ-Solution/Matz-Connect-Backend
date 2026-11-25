@@ -16,7 +16,9 @@ import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
 import { AmbientGlow } from './AmbientGlow';
 import { BrandMark } from './BrandMark';
+import { InstallAppButton } from './InstallAppButton';
 import { SidebarNav } from './SidebarNav';
+import { useInstallApp } from './useInstallApp';
 
 const SIDEBAR_WIDTH = 264;
 const MAIN_CONTENT_ID = 'main-content';
@@ -44,6 +46,7 @@ export function AppShell() {
   const isNavigating = useNavigation().state !== 'idle';
   const user = useCurrentUser();
   const { pathname } = useLocation();
+  const installApp = useInstallApp();
   // Logging time is what the app is used for most, so phones keep a button for it in reach.
   const showNewEntryButton =
     pathname !== NEW_ENTRY_PATH &&
@@ -94,6 +97,9 @@ export function AppShell() {
             <MenuRounded />
           </IconButton>
           <BrandMark />
+          <Box sx={{ ml: 'auto' }}>
+            <InstallAppButton kind={installApp.kind} onInstall={installApp.install} />
+          </Box>
         </Toolbar>
       </AppBar>
 
@@ -136,6 +142,12 @@ export function AppShell() {
         }}
       >
         <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+          {/* DEC-033: on wide screens, where there is no top bar, the button sits top right. */}
+          {installApp.kind && (
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-end', mb: 1 }}>
+              <InstallAppButton kind={installApp.kind} onInstall={installApp.install} />
+            </Box>
+          )}
           <Outlet />
         </Box>
       </Box>
