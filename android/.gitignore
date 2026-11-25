@@ -1,0 +1,6 @@
+signing/
+build/
+*.apk
+*.aab
+*.keystore
+node_modules/

@@ -23,6 +23,10 @@ and other design decisions are recorded in [docs/decisions.md](docs/decisions.md
 Admins: see the [Admin guide](docs/admin-guide.md) (UD02) for people, teams, projects and skills,
 corrections, reports and exports, and the audit log.
 
+Installing the app on a phone or computer, and the Android app: see
+[Install the app](docs/install-the-app.md). What was tested for the latest changes (DEC-031 to
+DEC-034): [test report](docs/test-report-2026-11-25.md).
+
 Before go-live: the [go-live checklist](docs/go-live-checklist.md) shows where every
 non-functional requirement (NFR01–NFR19) and verification rule (VA01–VA08) stands, and the steps
 that remain: hosting approval (OI03), staging checks and sign-off.
@@ -153,8 +157,8 @@ npm run setup:admin
 It creates the Admin and emails an invitation link. With `MAIL_TRANSPORT=console` (the
 development default), the email, and so the link, is printed in the terminal instead.
 Running it again never creates a second Admin; it re-sends the invitation only while the first
-Admin has not set a password. Everything else (teams, projects, skills, employees) is then
-entered in the app.
+Admin has not set a password. Everything else (teams, projects, employees) is then entered in
+the app; employees add their own skills.
 
 ### 4. Run
 
@@ -389,7 +393,7 @@ Deployment, with:
 - `APP_ORIGIN`: its own address, for example `https://dailylog.<company domain>`.
 - `MAIL_FROM` and the SMTP settings: its own mailbox (see Email through Gmail).
 - `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL`: its first Admin, who then adds its teams,
-  projects, skills and people in the app.
+  projects and people in the app (employees add their own skills).
 
 The product name, MATZ Daily Log, and its look stay the same for every company.
 

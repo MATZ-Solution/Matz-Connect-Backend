@@ -146,6 +146,18 @@ describe('serving the web app', () => {
   });
 });
 
+describe('the Android app proves it belongs to the site (DEC-034)', () => {
+  it('serves /.well-known/assetlinks.json as JSON, not as the single-page app', async () => {
+    const withWeb = buildTestApp({ WEB_DIST_DIR: WEB_DIST_FIXTURE });
+
+    const response = await request(withWeb.app).get('/.well-known/assetlinks.json');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/application\/json/);
+    expect(response.body[0].target.namespace).toBe('android_app');
+  });
+});
+
 describe('compressed web app files (NFR02)', () => {
   const ORIGINAL = readFileSync(path.join(WEB_DIST_FIXTURE, 'assets/app-test.js'), 'utf8');
 

@@ -69,6 +69,8 @@ export function serveWebApp(distDir: string): Router {
   router.use(
     express.static(root, {
       index: false,
+      // The Android app proves it belongs to this site with /.well-known/assetlinks.json (DEC-034).
+      dotfiles: 'allow',
       setHeaders: (res, filePath) => {
         setCacheHeaders(res, path.relative(root, filePath).split(path.sep).join('/'));
       },

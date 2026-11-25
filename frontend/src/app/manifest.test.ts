@@ -40,4 +40,20 @@ describe('installable app (DEC-033)', () => {
     expect(worker).toContain("addEventListener('fetch'");
     expect(worker).not.toMatch(/caches\.|cache\.|Cache\b|localStorage|indexedDB/);
   });
+
+  it('has an Android app listed in assetlinks.json that matches the app settings (DEC-034)', () => {
+    const links = JSON.parse(read('.well-known/assetlinks.json')) as {
+      target: { namespace: string; package_name: string; sha256_cert_fingerprints: string[] };
+    }[];
+    const twa = JSON.parse(
+      readFileSync(resolve(PUBLIC_DIR, '../../android/twa-manifest.json'), 'utf8'),
+    ) as { packageId: string; host: string; startUrl: string };
+
+    expect(links[0]?.target.namespace).toBe('android_app');
+    expect(links[0]?.target.package_name).toBe(twa.packageId);
+    for (const fingerprint of links[0]?.target.sha256_cert_fingerprints ?? []) {
+      expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+    expect(twa.startUrl).toBe(manifest.start_url);
+  });
 });

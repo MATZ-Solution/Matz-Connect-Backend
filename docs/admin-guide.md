@@ -123,18 +123,39 @@ projects are listed first. Help given to other teams therefore counts on the rig
 
 ## Skills
 
-**Admin → Skills** lists the skills people log learning time against, grouped by category, for
-example "AI / ML" or "MERN / Dev". Keep one spelling per category, so reports group skills
-correctly.
+Skills are personal (DEC-032). Each employee adds their own on the New entry form, under
+**Learning/Upskilling**: choose one from their list, or type a new name and select **Add**. An
+employee sees only their own skills. Team Leads see the skills on their members' entries and in
+the team's learning reports.
 
-**Deactivate** hides a skill from new learning entries. Time already logged against it stays in
-reports.
+**Admin → Skills** lists **every** skill with its **Owner**, category and status. You cannot add
+skills for everyone. You can edit a skill's name or category and **Deactivate** it, which hides it
+from that person's new learning entries; time already logged against it stays in reports.
+
+Skills from before this change show **Company** as the owner. They keep their history, but no one
+is offered them for new entries.
+
+In the company reports, the same skill name from different people (ignoring capital letters) is
+added up as one skill, for example "React" from five people. A completed skill is still counted
+per person, as described below.
 
 ### How a completed skill is counted
 
 A skill counts as completed for an employee at their **first** learning entry for it marked
 **Completed**. "Average hours per completed skill" adds up everything they logged on that skill
 until then. The New entry form explains this under the Status field.
+
+## Your own entries as the Admin
+
+As the Admin you log time with two entry types only (DEC-031):
+
+- **Talked with a team:** choose the team you talked with, add a description and the start and end
+  time.
+- **Other:** anything else, with a description and times.
+
+Neither asks for a status (it is set to Completed), and both count as worked time. They appear in
+a report or export only once there are hours logged against them. Employees and Team Leads do not
+see these two types, and you do not see theirs.
 
 ## Correcting or removing an entry
 
