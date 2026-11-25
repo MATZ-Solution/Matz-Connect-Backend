@@ -55,6 +55,15 @@ and use the real screens:
   the phone screen does not scroll sideways.
 - The service worker registers in Edge, and Edge reports no problems with the web app manifest.
 
+## Get the app button (DEC-035)
+
+The one-shot Install app button was replaced by a permanent **Get the app** button with a panel.
+Tests check that the button is there before the browser offers an install and after every use
+(installed, dismissed, closed and reopened three times), that the panel links to the Android file
+at `/downloads/matz-daily-log.apk` with a download name, that the iPhone steps and the browser
+steps show, that it is hidden only inside the installed app, and that the Android file in the
+site is a real `.apk`.
+
 ## What could not be tested
 
 - **The install prompt itself.** Browsers do not offer it in automated or Incognito windows, so

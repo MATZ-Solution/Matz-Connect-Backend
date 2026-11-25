@@ -3,24 +3,44 @@ import { useCallback, useEffect, useState } from 'react';
 /** The browser's install prompt, which Chrome and Edge hand to the page (not in the DOM typings). */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/**
- * How this device can install the app (DEC-033):
- *   - "prompt": Chrome, Edge or Android offered an install prompt; one tap installs it.
- *   - "ios": Safari on an iPhone or iPad has no prompt, so the person is shown the steps.
- *   - null: already installed, or the browser cannot install it. Nothing is shown.
- */
-export type InstallKind = 'prompt' | 'ios' | null;
+export type InstallOutcome = 'accepted' | 'dismissed';
+export type Platform = 'ios' | 'android' | 'other';
+
+/** Where the app can be installed from on this device (DEC-033, DEC-035). */
+export interface InstallApp {
+  /** Already running as the installed app, so there is nothing left to offer. */
+  standalone: boolean;
+  /** The browser offered an install prompt that has not been used yet. */
+  canPrompt: boolean;
+  /** What the person chose the last time the browser's prompt was shown. */
+  outcome: InstallOutcome | null;
+  /** The app was installed from this browser during this visit. */
+  installed: boolean;
+  platform: Platform;
+  install: () => Promise<void>;
+}
 
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function detectPlatform(): Platform {
+  const agent = navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(agent)) return 'ios';
+  if (/android/i.test(agent)) return 'android';
+  return 'other';
+}
 
-export function useInstallApp(): { kind: InstallKind; install: () => Promise<void> } {
+/**
+ * Tracks the browser's install prompt for the "Get the app" button. The prompt can be used once;
+ * the button itself stays, so the person can always reach the other ways to get the app.
+ */
+export function useInstallApp(): InstallApp {
   const [offer, setOffer] = useState<BeforeInstallPromptEvent | null>(null);
+  const [outcome, setOutcome] = useState<InstallOutcome | null>(null);
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
@@ -44,14 +64,17 @@ export function useInstallApp(): { kind: InstallKind; install: () => Promise<voi
   const install = useCallback(async () => {
     if (!offer) return;
     await offer.prompt();
-    // A prompt can be used once; a new one arrives if the person dismissed it and returns later.
+    // A prompt can be used once; the browser hands over a new one if the person returns later.
     setOffer(null);
+    setOutcome((await offer.userChoice).outcome);
   }, [offer]);
 
-  let kind: InstallKind = null;
-  if (!installed && !isStandalone()) {
-    if (offer) kind = 'prompt';
-    else if (isIos()) kind = 'ios';
-  }
-  return { kind, install };
+  return {
+    standalone: isStandalone(),
+    canPrompt: offer !== null,
+    outcome,
+    installed: installed || outcome === 'accepted',
+    platform: detectPlatform(),
+    install,
+  };
 }

@@ -56,4 +56,11 @@ describe('installable app (DEC-033)', () => {
     }
     expect(twa.startUrl).toBe(manifest.start_url);
   });
+
+  it('serves the Android app file the Get the app button links to (DEC-035)', () => {
+    const file = resolve(PUBLIC_DIR, 'downloads/matz-daily-log.apk');
+    expect(existsSync(file)).toBe(true);
+    // An .apk is a zip file, which always starts with "PK".
+    expect(readFileSync(file).subarray(0, 2).toString('latin1')).toBe('PK');
+  });
 });

@@ -26,7 +26,9 @@ npx @bubblewrap/cli build
 ```
 
 This writes `app-release-signed.apk` (install it on a phone) and `app-release-bundle.aab` (only
-for the Play Store). Neither is committed.
+for the Play Store). Neither stays in this folder's repository. **To publish the new file, copy
+the `.apk` to `frontend/public/downloads/matz-daily-log.apk` and push:** the site's Get the app
+button downloads it from there, and that copy is the one that is committed.
 
 ### If the build cannot find `gradlew.bat` on Windows
 

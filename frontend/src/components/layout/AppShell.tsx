@@ -16,7 +16,7 @@ import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
 import { AmbientGlow } from './AmbientGlow';
 import { BrandMark } from './BrandMark';
-import { InstallAppButton } from './InstallAppButton';
+import { GetAppButton } from './GetAppButton';
 import { SidebarNav } from './SidebarNav';
 import { useInstallApp } from './useInstallApp';
 
@@ -97,9 +97,11 @@ export function AppShell() {
             <MenuRounded />
           </IconButton>
           <BrandMark />
-          <Box sx={{ ml: 'auto' }}>
-            <InstallAppButton kind={installApp.kind} onInstall={installApp.install} />
-          </Box>
+          {!installApp.standalone && (
+            <Box sx={{ ml: 'auto' }}>
+              <GetAppButton app={installApp} />
+            </Box>
+          )}
         </Toolbar>
       </AppBar>
 
@@ -142,10 +144,10 @@ export function AppShell() {
         }}
       >
         <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-          {/* DEC-033: on wide screens, where there is no top bar, the button sits top right. */}
-          {installApp.kind && (
+          {/* DEC-035: on wide screens, where there is no top bar, the button sits top right. */}
+          {!installApp.standalone && (
             <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-end', mb: 1 }}>
-              <InstallAppButton kind={installApp.kind} onInstall={installApp.install} />
+              <GetAppButton app={installApp} />
             </Box>
           )}
           <Outlet />
