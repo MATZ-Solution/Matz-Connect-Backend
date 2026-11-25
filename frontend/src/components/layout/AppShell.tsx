@@ -99,7 +99,7 @@ export function AppShell() {
           <BrandMark />
           {!installApp.standalone && (
             <Box sx={{ ml: 'auto' }}>
-              <GetAppButton app={installApp} />
+              <GetAppButton app={installApp} placement="bar" />
             </Box>
           )}
         </Toolbar>
@@ -144,15 +144,12 @@ export function AppShell() {
         }}
       >
         <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-          {/* DEC-035: on wide screens, where there is no top bar, the button sits top right. */}
-          {!installApp.standalone && (
-            <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-end', mb: 1 }}>
-              <GetAppButton app={installApp} />
-            </Box>
-          )}
           <Outlet />
         </Box>
       </Box>
+
+      {/* DEC-036: on a computer, a round glowing button in the bottom right corner. */}
+      {!installApp.standalone && <GetAppButton app={installApp} placement="floating" />}
 
       {showNewEntryButton && (
         <Fab

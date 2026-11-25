@@ -60,20 +60,54 @@ describe('Get the app (DEC-035)', () => {
     expect(link).toHaveAttribute('download', 'matz-daily-log.apk');
   });
 
-  it('explains Add to Home Screen for an iPhone', async () => {
+  it('has a button for iPhone and iPad that shows how to Add to Home Screen', async () => {
     render(<Harness />);
     const panel = await openPanel();
 
-    expect(within(panel).getByText(/Add to Home Screen/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/tap the Share button/)).toBeNull();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Add to Home Screen' }));
+
+    expect(await within(panel).findByText(/tap the Share button/)).toBeVisible();
   });
 
-  it('shows the browser steps while no install prompt is available', async () => {
+  it('opens the Share sheet from that button on an iPhone', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
+    );
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     render(<Harness />);
     const panel = await openPanel();
 
-    expect(within(panel).queryByRole('button', { name: 'Install on this device' })).toBeNull();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Add to Home Screen' }));
+
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: window.location.origin }));
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('does not open a Share sheet on a computer, only shows the steps', async () => {
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    render(<Harness />);
+    const panel = await openPanel();
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Add to Home Screen' }));
+
+    expect(share).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('always has an install button for Windows and Mac, and shows the browser steps when there is no prompt', async () => {
+    render(<Harness />);
+    const panel = await openPanel();
+
     expect(
-      within(panel).getByText(/install icon at the right end of the address bar/),
+      within(panel).queryByText(/install icon at the right end of the address bar/),
+    ).toBeNull();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
+
+    expect(
+      await within(panel).findByText(/install icon at the right end of the address bar/),
     ).toBeVisible();
   });
 
@@ -84,7 +118,7 @@ describe('Get the app (DEC-035)', () => {
 
     // The browser's own banner is held back so this is the one place to install.
     expect(event.defaultPrevented).toBe(true);
-    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this device' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
 
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(await within(panel).findByText('Installed on this device')).toBeVisible();
@@ -97,7 +131,7 @@ describe('Get the app (DEC-035)', () => {
     offerInstall('dismissed');
     const panel = await openPanel();
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this device' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Install on this computer' }));
 
     expect(await within(panel).findByText(/you closed the prompt/)).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Download Android app/ })).toBeVisible();
@@ -124,6 +158,21 @@ describe('Get the app (DEC-035)', () => {
     const panel = await openPanel();
 
     expect(within(panel).getByText('Installed on this device')).toBeVisible();
+  });
+
+  it('has a plain white button for the top bar on a phone that opens the same panel', async () => {
+    function BarHarness() {
+      const app = useInstallApp();
+      return <GetAppButton app={app} placement="bar" />;
+    }
+    render(<BarHarness />);
+
+    const button = screen.getByRole('button', { name: 'Get the app' });
+    expect(button).toHaveTextContent('Get the app');
+    // No movement on the phone: no animation and no transition.
+    expect(['none', '']).toContain(getComputedStyle(button).animationName);
+    await userEvent.click(button);
+    expect(await screen.findByRole('dialog', { name: /Get the app/ })).toBeVisible();
   });
 
   it('is not shown inside the installed app itself', () => {

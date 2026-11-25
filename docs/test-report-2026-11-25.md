@@ -57,9 +57,11 @@ and use the real screens:
 
 ## Get the app button (DEC-035)
 
-The one-shot Install app button was replaced by a permanent **Get the app** button with a panel.
+The one-shot Install app button was replaced by a permanent **Get the app** button, a round glowing
+button in the bottom right corner on a computer and a plain white button in the top bar on a phone
+(DEC-036), with a panel that has a button for each device.
 Tests check that the button is there before the browser offers an install and after every use
-(installed, dismissed, closed and reopened three times), that the panel links to the Android file
+(installed, dismissed, closed and reopened three times), that the panel has an install button for Windows and Mac and an Add to Home Screen button for iPhone (which opens the Share sheet only on an iPhone), that it links to the Android file
 at `/downloads/matz-daily-log.apk` with a download name, that the iPhone steps and the browser
 steps show, that it is hidden only inside the installed app, and that the Android file in the
 site is a real `.apk`.

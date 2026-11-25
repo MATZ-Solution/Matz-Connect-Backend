@@ -5,20 +5,21 @@ website in its own window, so it is always up to date and needs no app store.
 
 ## The Get the app button (DEC-035)
 
-After signing in, **Get the app** is at the top right of every page (in the top bar on a phone). It
-is always there, and it opens a panel with every way to get the app:
+After signing in, **Get the app** is a round glowing button in the bottom right corner of every
+page on a computer, and a plain white button on the right of the top bar on a phone. It is always there, and it opens a panel with a button
+for each device:
 
-- **Install on this device:** one tap in Chrome and Edge, on a computer or an Android phone. If
-  the browser has not offered the install, the panel shows the browser steps instead.
-- **Android phone: download the app:** the `.apk` file, straight from the site.
-- **iPhone and iPad:** the Add to Home Screen steps.
+- **Install on this computer** (Windows and Mac): one tap in Chrome and Edge. If the browser has
+  not offered the install, the button shows the browser steps instead.
+- **Download Android app:** the `.apk` file, straight from the site.
+- **Add to Home Screen** (iPhone and iPad): opens Safari's Share sheet and shows the steps.
 
 The button is hidden only inside the installed app itself.
 
 ## Computer (Chrome or Edge)
 
 1. Open the site and sign in.
-2. Select **Get the app**, then **Install on this device**. (Chrome and Edge also show an install
+2. Select **Get the app**, then **Install on this computer**. (Chrome and Edge also show an install
    icon at the right end of the address bar.)
 3. The app gets its own window, and an icon in the Start menu.
 
@@ -26,15 +27,16 @@ The button is hidden only inside the installed app itself.
 
 Either:
 
-- Open the site in Chrome, sign in, select **Get the app**, then **Install on this device**; or
+- Open the site in Chrome, sign in, select **Get the app**, then **Install on this computer**; or
 - Select **Get the app**, then **Download Android app**, and open the downloaded file. Android
   asks once to allow installing from that source. It needs Android 7.0 or newer. See
   [android/README.md](../android/README.md) for how the file is made and replaced.
 
 ## iPhone and iPad
 
-Safari has no install prompt. Select **Get the app** and follow the steps it shows: Share, then
-**Add to Home Screen**.
+Safari has no install prompt. Select **Get the app**, then **Add to Home Screen**: it opens
+Safari's Share sheet and shows the steps (Share, **Add to Home Screen**, Add). Apple does not allow
+an iPhone app to be downloaded as a file; that needs the App Store.
 
 ## Notes
 
@@ -47,4 +49,5 @@ Safari has no install prompt. Select **Get the app** and follow the steps it sho
 - The Android app opens one fixed address. When the site moves to a new address, rebuild it
   (steps in `android/README.md`); a phone that installed the old file keeps opening the old
   address until it is replaced.
-- Windows and Mac use the install in the panel. There is no separate Windows installer.
+- Windows and Mac use the install button in the panel. There is no separate Windows or Mac installer
+  file; installing from the browser gives the same result (its own window and icon, always up to date).
