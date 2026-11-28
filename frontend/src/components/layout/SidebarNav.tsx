@@ -1,11 +1,14 @@
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
-import { NavLink } from 'react-router';
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router';
 import type { NavSection } from '../../app/navigation';
 
 /**
@@ -14,7 +17,11 @@ import type { NavSection } from '../../app/navigation';
  */
 const LINK_PADDING_Y = 'clamp(0px, calc((100vh - 615px) / 26), 8px)';
 
-/** The menu the signed-in role may use (UI01), one list per section. It only draws what it is given. */
+/**
+ * The menu the signed-in role may use (UI01), one list per section. It only draws what it is given.
+ * A titled section (Team, Admin) opens and closes from its title; the one holding the current page
+ * starts open (DEC-048).
+ */
 export function SidebarNav({
   sections,
   onNavigate,
@@ -23,6 +30,11 @@ export function SidebarNav({
   /** Called after a link is chosen, so a phone's drawer can close. */
   onNavigate: (() => void) | undefined;
 }) {
+  const { pathname } = useLocation();
+  const [chosen, setChosen] = useState<Readonly<Record<string, boolean>>>({});
+  const isOpen = ({ title, items }: NavSection) =>
+    !title || (chosen[title] ?? items.some((item) => pathname.startsWith(item.path)));
+
   return (
     <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: 'auto', px: 1.5 }}>
       {sections.map((section) => (
@@ -32,14 +44,35 @@ export function SidebarNav({
             section.title ? (
               <ListSubheader
                 disableSticky
-                sx={{ bgcolor: 'transparent', lineHeight: '32px', mt: 1, fontSize: '0.875rem' }}
+                sx={{ bgcolor: 'transparent', lineHeight: '32px', mt: 1, p: 0 }}
               >
-                {section.title}
+                {/* As tall as the plain title was, so an open section takes the same space. */}
+                <ButtonBase
+                  aria-expanded={isOpen(section)}
+                  onClick={() => setChosen({ ...chosen, [section.title ?? '']: !isOpen(section) })}
+                  sx={{
+                    width: '100%',
+                    height: 32,
+                    px: 2,
+                    justifyContent: 'space-between',
+                    borderRadius: 1,
+                    font: 'inherit',
+                    fontSize: '0.875rem',
+                    '&:hover': { bgcolor: 'action.hover' },
+                    '&.Mui-focusVisible': { bgcolor: 'action.selected' },
+                  }}
+                >
+                  {section.title}
+                  <ExpandMoreRounded
+                    fontSize="small"
+                    sx={{ transform: isOpen(section) ? 'rotate(180deg)' : 'none' }}
+                  />
+                </ButtonBase>
               </ListSubheader>
             ) : undefined
           }
         >
-          {section.items.map((item) => (
+          {(isOpen(section) ? section.items : []).map((item) => (
             // Each link sits in its own list item, so screen readers announce a proper list.
             <ListItem key={item.path} disablePadding>
               <ListItemButton

@@ -23,7 +23,14 @@ export async function signIn(page: Page, user: E2eUser): Promise<void> {
 export async function openFromMenu(page: Page, label: string): Promise<void> {
   const moreTab = page.getByRole('button', { name: 'More', exact: true });
   if (await moreTab.isVisible()) await moreTab.click();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  const link = menu.getByRole('link', { name: label });
+  // Team and Admin screens sit inside sections that open from their title (DEC-048).
+  for (const section of await menu.getByRole('button', { expanded: false }).all()) {
+    if (await link.isVisible()) break;
+    await section.click();
+  }
+  await link.click();
 }
 
 /** Taps a one-tap choice (a tile or chip), which is a radio button in a named group. */
