@@ -3,6 +3,7 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField, { type TextFieldProps } from '@mui/material/TextField';
 import type { Option } from '@matz/shared';
 import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
+import { inputIcon } from './input-icons';
 
 type BaseProps<T extends FieldValues> = {
   control: Control<T>;
@@ -17,9 +18,20 @@ export function FormTextField<T extends FieldValues>({
   ...props
 }: BaseProps<T>) {
   const { field, fieldState } = useController({ control, name });
+  const icon = inputIcon(props.type);
   return (
     <TextField
       {...props}
+      {...(icon && {
+        sx: icon.sx,
+        slotProps: {
+          ...props.slotProps,
+          input: {
+            ...(props.slotProps?.input as object | undefined),
+            endAdornment: icon.adornment,
+          },
+        },
+      })}
       name={field.name}
       inputRef={field.ref}
       value={field.value ?? ''}

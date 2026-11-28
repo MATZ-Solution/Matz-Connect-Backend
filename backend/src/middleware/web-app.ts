@@ -77,7 +77,9 @@ export function serveWebApp(distDir: string): Router {
     }),
   );
 
-  router.get('/{*path}', (_req, res) => {
+  router.get('/{*path}', (req, res, next) => {
+    // A missing script is "not found", never the page, so an old tab knows to reload (DEC-044).
+    if (req.path.startsWith('/assets/')) return next();
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(root, 'index.html'));
   });

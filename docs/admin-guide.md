@@ -164,13 +164,6 @@ and chosen straight away, and appears with your two permanent choices from then 
 cross on a category to remove it: it asks first, and past entries keep it. **Talked with a team** and
 **Other** cannot be removed.
 
-## An employee's burndown chart (DEC-041)
-
-Open a person under **Employees**, then **Overview**. The burndown chart shows, for the chosen period,
-the hours still to be logged against a standard period (8 hours for each Monday to Friday, less leave),
-falling as they log, beside an even pace to zero. The line above the table says how much is left and
-whether they are ahead of or behind that pace. Public holidays are not taken out.
-
 ## Correcting or removing an entry
 
 Employees can change their own entries only on the day they logged them. After that, only an

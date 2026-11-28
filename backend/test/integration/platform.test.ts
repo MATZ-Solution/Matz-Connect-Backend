@@ -158,6 +158,17 @@ describe('the Android app proves it belongs to the site (DEC-034)', () => {
   });
 });
 
+describe('a script from an earlier release (DEC-044)', () => {
+  it('is answered "not found", never the home page, so the page knows to reload', async () => {
+    const withWeb = buildTestApp({ WEB_DIST_DIR: WEB_DIST_FIXTURE });
+
+    const response = await request(withWeb.app).get('/assets/HistoryPage-old.js');
+
+    expect(response.status).toBe(404);
+    expect(response.text ?? '').not.toContain('MATZ Daily Log test page');
+  });
+});
+
 describe('compressed web app files (NFR02)', () => {
   const ORIGINAL = readFileSync(path.join(WEB_DIST_FIXTURE, 'assets/app-test.js'), 'utf8');
 

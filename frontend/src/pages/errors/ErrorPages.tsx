@@ -1,8 +1,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Link as RouterLink, useRouteError } from 'react-router';
+import { isScriptLoadError, reloadForNewRelease } from '../../app/stale-release';
 import { usePageTitle } from '../../hooks/usePageTitle';
 
 function ErrorPage({
@@ -49,6 +50,12 @@ export function ForbiddenPage() {
 
 /** Last-resort screen for an unexpected error while rendering a page. */
 export function RouteErrorPage() {
+  // DEC-044: if the page's script is gone because a new version was released, reload to get it.
+  const stale = isScriptLoadError(useRouteError());
+  useEffect(() => {
+    if (stale) reloadForNewRelease();
+  }, [stale]);
+
   return (
     <ErrorPage
       title="Something went wrong"

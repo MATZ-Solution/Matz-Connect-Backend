@@ -31,12 +31,18 @@ import {
   type SaveEntryResponse,
 } from '@matz/shared';
 import { useState } from 'react';
-import { useForm, useWatch, type DefaultValues } from 'react-hook-form';
+import {
+  useController,
+  useForm,
+  useWatch,
+  type Control,
+  type DefaultValues,
+} from 'react-hook-form';
 import { FormChoiceField, type Choice } from '../../components/forms/ChoiceField';
 import { FormSelectField, FormTextField, type SelectOption } from '../../components/forms/fields';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useCurrentUser } from '../../context/AuthProvider';
-import { formatHours } from '../../utils/format/format';
+import { formatCalendarDate, formatHours } from '../../utils/format/format';
 import {
   OWN_ENTRIES,
   useEntryOptions,
@@ -164,6 +170,24 @@ function typeRoleFor(userRole: Role, entry?: LogEntryDto, owner?: EntityRef): Ro
   return owner ? 'employee' : userRole;
 }
 
+/**
+ * DEC-030, DEC-043: an owner's date is today and cannot be changed, so it is shown like the name:
+ * view-only text, with no picker or arrow that suggests otherwise.
+ */
+function LockedDateField({ control }: { control: Control<EntryInput, unknown, EntryData> }) {
+  const { field, fieldState } = useController({ control, name: 'date' });
+  return (
+    <TextField
+      label="Date"
+      value={typeof field.value === 'string' ? formatCalendarDate(field.value) : ''}
+      disabled
+      fullWidth
+      error={fieldState.invalid}
+      helperText={fieldState.error?.message ?? 'Entries are logged for today only.'}
+    />
+  );
+}
+
 export interface EntryFormProps {
   /** Present when editing an entry; absent for New Log Entry. */
   entry?: LogEntryDto;
@@ -262,21 +286,18 @@ export function EntryForm({
       {formError && <Alert severity="error">{formError}</Alert>}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <FormTextField
-          control={control}
-          name="date"
-          label="Date"
-          type="date"
-          helperText={
-            owner ? 'Corrections can use any past date.' : 'Entries are logged for today only.'
-          }
-          slotProps={{
-            inputLabel: { shrink: true },
-            // DEC-030: an employee's date is locked to today; only an Admin correction may move it.
-            input: { readOnly: !owner },
-            htmlInput: owner ? { max: today } : { min: today, max: today },
-          }}
-        />
+        {owner ? (
+          <FormTextField
+            control={control}
+            name="date"
+            label="Date"
+            type="date"
+            helperText="Corrections can use any past date."
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+          />
+        ) : (
+          <LockedDateField control={control} />
+        )}
         <TextField
           label="Employee"
           value={owner?.name ?? user.name}

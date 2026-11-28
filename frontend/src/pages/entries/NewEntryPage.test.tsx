@@ -1,6 +1,7 @@
 import { LEARNING_COMPLETED_HINT, todayIn } from '@matz/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { formatCalendarDate } from '../../utils/format/format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAppAt } from '../../test/render';
 
@@ -154,18 +155,18 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     const employee = await screen.findByLabelText('Employee');
     expect(employee).toHaveValue('Ayesha Khan');
     expect(employee).toBeDisabled();
-    expect(screen.getByLabelText('Date')).toHaveValue(todayIn(TIMEZONE));
+    expect(screen.getByLabelText('Date')).toHaveValue(formatCalendarDate(todayIn(TIMEZONE)));
   });
 
-  it('locks the date to today: it cannot be changed, and there is no going back (DEC-030)', async () => {
+  it('shows today as view-only text, like the name: no picker and no arrow (DEC-030, DEC-043)', async () => {
     renderAppAt('/entries/new');
 
     const date = await screen.findByLabelText('Date');
 
-    expect(date).toHaveValue(todayIn(TIMEZONE));
-    expect(date).toHaveAttribute('readonly');
-    expect(date).toHaveAttribute('min', todayIn(TIMEZONE));
-    expect(date).toHaveAttribute('max', todayIn(TIMEZONE));
+    expect(date).toHaveValue(formatCalendarDate(todayIn(TIMEZONE)));
+    expect(date).toBeDisabled();
+    expect(date).toHaveAttribute('type', 'text');
+    expect(screen.queryByRole('button', { name: 'Open calendar' })).toBeNull();
     expect(screen.getByText('Entries are logged for today only.')).toBeInTheDocument();
   });
 

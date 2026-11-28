@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Option } from '@matz/shared';
+import { inputIcon } from '../forms/input-icons';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -110,6 +111,7 @@ export function DateFilter({
   min?: string;
   max?: string;
 }) {
+  const icon = inputIcon('date');
   return (
     <TextField
       type="date"
@@ -117,8 +119,12 @@ export function DateFilter({
       label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      sx={{ minWidth: { xs: '100%', sm: 160 } }}
-      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min, max } }}
+      sx={{ minWidth: { xs: '100%', sm: 160 }, ...icon?.sx }}
+      slotProps={{
+        inputLabel: { shrink: true },
+        htmlInput: { min, max },
+        input: { endAdornment: icon?.adornment },
+      }}
     />
   );
 }
