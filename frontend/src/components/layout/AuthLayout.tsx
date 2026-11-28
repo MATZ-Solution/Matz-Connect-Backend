@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
-import { GLOW_RING } from '../../app/theme';
+import { GLOW_RING, pageSurface } from '../../app/theme';
 import { COMPANY_NAME } from '../../utils/branding';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { AmbientGlow } from './AmbientGlow';
@@ -23,15 +23,17 @@ export function AuthLayout({
   return (
     <Box
       component="main"
-      sx={{
-        minHeight: '100dvh',
-        display: 'grid',
-        placeItems: { xs: 'start center', sm: 'center' },
-        bgcolor: 'background.default',
-        px: 2,
-        py: { xs: 4, sm: 6 },
-        overflow: 'hidden',
-      }}
+      sx={[
+        {
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: { xs: 'start center', sm: 'center' },
+          px: 2,
+          py: { xs: 4, sm: 6 },
+          overflow: 'hidden',
+        },
+        pageSurface,
+      ]}
     >
       <AuthBrandMotif />
       <AmbientGlow />

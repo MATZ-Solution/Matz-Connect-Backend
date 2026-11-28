@@ -1,4 +1,4 @@
-import { createTheme } from '@mui/material/styles';
+import { createTheme, type Theme } from '@mui/material/styles';
 
 /**
  * Categorical chart colours, in a fixed order (dataviz reference palette). Validated for colour
@@ -50,6 +50,24 @@ export function paperTint(opacity: number): string {
   return `rgba(var(--mui-palette-background-paperChannel) / ${opacity})`;
 }
 
+/**
+ * The page behind the cards. Light mode shades its base colour: a soft brand tint in one corner,
+ * a warm one in the other, and a gentle fall from lighter to deeper (DEC-053). Dark mode keeps
+ * its plain base, with AmbientGlow over it.
+ */
+export function pageSurface(theme: Theme) {
+  return {
+    backgroundColor: theme.vars!.palette.background.default,
+    backgroundImage: [
+      `radial-gradient(70rem 45rem at 0% 0%, ${primaryTint(0.14)}, transparent 70%)`,
+      `radial-gradient(60rem 40rem at 100% 100%, ${secondaryTint(0.14)}, transparent 70%)`,
+      'linear-gradient(165deg, #edf0e9 0%, #e3e7dd 45%, #d7ded3 100%)',
+    ].join(', '),
+    backgroundAttachment: 'fixed',
+    ...theme.applyStyles('dark', { backgroundImage: 'none' }),
+  };
+}
+
 /** A soft edge-plus-glow in the primary colour, for the dark scheme's elevated panels. */
 export const GLOW_RING = [
   `0 0 0 1px rgba(var(--mui-palette-primary-mainChannel) / 0.16)`,
@@ -86,7 +104,7 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#f0f2f5', paper: '#ffffff' },
+        background: { default: '#e3e7dd', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
         divider: '#b4baa9',
         action: {
