@@ -149,18 +149,40 @@ export function DateRangeFilter({
   );
 }
 
-export function ListToolbar({ children }: { children: ReactNode }) {
+export function ListToolbar({
+  children,
+  pairsOnPhone = false,
+}: {
+  children: ReactNode;
+  /** Two filters to a row on a phone, where each is short enough. */
+  pairsOnPhone?: boolean;
+}) {
   return (
     <Stack
       direction="row"
-      sx={{
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 2,
-        p: 2,
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
+      sx={[
+        {
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 2,
+          p: 2,
+          borderBottom: 1,
+          borderColor: 'divider',
+        },
+        pairsOnPhone && {
+          display: { xs: 'grid', sm: 'flex' },
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: { xs: 1.5, sm: 2 },
+          p: { xs: 1.5, sm: 2 },
+          '& > .MuiFormControl-root': { minWidth: { xs: 0, sm: 160 } },
+          '& > .MuiButton-root': { gridColumn: '1 / -1' },
+          // Tighter, so a whole date fits in half a narrow phone.
+          '& input[type="date"]': { pl: { xs: 1.25, sm: 1.75 }, pr: { xs: 0, sm: 1.75 } },
+          '& .MuiInputBase-adornedEnd': { pr: { xs: 0.25, sm: 1.75 } },
+          '& .MuiInputAdornment-root': { ml: { xs: 0, sm: 1 } },
+          '& .MuiInputAdornment-root .MuiIconButton-root': { p: { xs: 0.5, sm: 1 } },
+        },
+      ]}
     >
       {children}
     </Stack>

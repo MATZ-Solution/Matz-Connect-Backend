@@ -65,18 +65,21 @@ describe('Home / Today (EMP05)', () => {
     expect(within(week).getByText('Monday')).toBeInTheDocument();
   });
 
-  it('sums the day up in one line on a phone, with one button to log more (DEC-047)', async () => {
+  it('sums the day up in one strip on a phone, leaving logging to the floating button (DEC-049)', async () => {
     stubPhone();
     stubToday();
 
     renderAppAt('/');
 
-    expect(await screen.findByText('2h 45m logged · 2 entries · next 12:15')).toBeInTheDocument();
+    // The labels show before the figures, so wait for the day's entries first.
+    await screen.findByRole('list', { name: "Today's entries" });
+    expect(screen.getByText('Logged').parentElement).toHaveTextContent('2h 45m');
+    expect(screen.getByText('Next from').parentElement).toHaveTextContent('12:15');
     const main = screen.getByRole('main');
     expect(within(main).queryByRole('link', { name: 'New entry' })).not.toBeInTheDocument();
     expect(
-      within(main).getByRole('link', { name: 'Log the next entry from 12:15' }),
-    ).toBeInTheDocument();
+      within(main).queryByRole('link', { name: /Log the next entry/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('opens New Log Entry from the "New entry" button', async () => {

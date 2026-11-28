@@ -65,7 +65,7 @@ export function HistoryPage() {
           </Box>
         )}
         {(!onPhone || filtersOpen) && (
-          <ListToolbar>
+          <ListToolbar pairsOnPhone>
             <DateRangeFilter
               from={from}
               to={to}

@@ -34,8 +34,8 @@ export function TimeRangeFields({
       <Box
         sx={{
           display: 'grid',
-          gap: 2,
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '180px 180px' },
+          gap: { xs: 1.5, sm: 2 },
+          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: '180px 180px' },
         }}
       >
         <FormTextField

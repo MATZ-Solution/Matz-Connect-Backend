@@ -23,26 +23,55 @@ export interface Choice {
 type Variant = 'tiles' | 'chips';
 
 const LAYOUT: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
-  // One column on phones (DEC-042); three read at a glance on wider screens.
+  // Two to a row on phones (DEC-049); three read at a glance on wider screens.
   tiles: {
     display: 'grid',
     gap: { xs: 0.75, sm: 1 },
-    gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
+    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
   },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 1 },
 };
 
+const SCROLLING_ROW: SystemStyleObject<Theme> = {
+  flexWrap: { xs: 'nowrap', sm: 'wrap' },
+  overflowX: { xs: 'auto', sm: 'visible' },
+  scrollbarWidth: 'none',
+  // Room for the focus ring, which scrolling would otherwise clip.
+  p: { xs: 0.5, sm: 0 },
+  m: { xs: -0.5, sm: 0 },
+  '& > *': { flexShrink: 0 },
+};
+
 const SHAPE: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
-  // Shorter on phones, still a comfortable target, so the rest of the form is closer.
   tiles: {
-    minHeight: { xs: 44, sm: 52 },
-    px: 1.5,
-    py: { xs: 0.5, sm: 1 },
+    minHeight: { xs: 64, sm: 52 },
+    px: { xs: 0.75, sm: 1.5 },
+    py: 1,
     borderRadius: 1,
     fontWeight: 600,
+    flexDirection: { xs: 'column', sm: 'row' },
+    justifyContent: { xs: 'center', sm: 'flex-start' },
+    textAlign: { xs: 'center', sm: 'left' },
+    gap: { xs: 0.5, sm: 1 },
+    fontSize: { xs: '0.875rem', sm: '1rem' },
+    lineHeight: 1.25,
   },
   chips: { minHeight: 36, px: 1.75, py: 0.5, borderRadius: 999, fontSize: '0.875rem' },
 };
+
+/** Lets "Admin/Documentation" break after its slash, not in the middle of a word. */
+function breakAtSlashes(label: string): ReactNode {
+  return label.split('/').map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ));
+}
 
 /** Removes an element from view but not from screen readers. */
 const VISUALLY_HIDDEN: SystemStyleObject<Theme> = {
@@ -72,6 +101,8 @@ interface ChoiceGroupProps {
   invalid?: boolean;
   disabled?: boolean;
   helperText?: ReactNode;
+  /** On a phone, keep the choices on one row that scrolls sideways. */
+  scrollOnPhone?: boolean;
 }
 
 /**
@@ -92,6 +123,7 @@ export function ChoiceGroup({
   invalid = false,
   disabled = false,
   helperText,
+  scrollOnPhone = false,
 }: ChoiceGroupProps) {
   const id = useId();
   const labelId = `${id}-label`;
@@ -112,18 +144,23 @@ export function ChoiceGroup({
       >
         {label}
       </FormLabel>
-      <Box role="radiogroup" aria-labelledby={labelId} sx={LAYOUT[variant]}>
+      <Box
+        role="radiogroup"
+        aria-labelledby={labelId}
+        sx={[LAYOUT[variant], scrollOnPhone && SCROLLING_ROW]}
+      >
         {choices.map((choice, index) => {
           const checked = value === choice.value;
           const tile = (
             <Box
               component="label"
               sx={{
-                ...SHAPE[variant],
                 position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
+                // After the shared look, so a variant can change it.
+                ...SHAPE[variant],
                 cursor: disabled ? 'default' : 'pointer',
                 userSelect: 'none',
                 border: 1,
@@ -173,7 +210,7 @@ export function ChoiceGroup({
               />
               {choice.icon}
               <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                {choice.label}
+                {breakAtSlashes(choice.label)}
               </Box>
             </Box>
           );

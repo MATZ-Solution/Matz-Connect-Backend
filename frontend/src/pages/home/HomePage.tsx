@@ -59,11 +59,32 @@ function SummaryTile({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-/** The day in one line, for a phone: "4h 1m logged · 3 entries · next 21:59". */
-function daySummary(hours: number, count: number, nextStart: string | null | undefined): string {
-  const parts = [`${formatHours(hours)} logged`, `${count} ${count === 1 ? 'entry' : 'entries'}`];
-  if (nextStart) parts.push(`next ${nextStart}`);
-  return parts.join(' · ');
+/** The day's three figures across one strip, for a phone (DEC-049). */
+function DayStrip({ figures }: { figures: readonly (readonly [string, ReactNode])[] }) {
+  return (
+    <Box
+      component="dl"
+      sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+    >
+      {figures.map(([label, value], index) => (
+        <Box
+          key={label}
+          sx={{ textAlign: 'center', borderLeft: index > 0 ? 1 : 0, borderColor: 'divider' }}
+        >
+          <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
+            {label}
+          </Typography>
+          <Typography
+            component="dd"
+            variant="h2"
+            sx={{ m: 0, fontSize: '1.25rem', fontVariantNumeric: 'tabular-nums' }}
+          >
+            {value}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
 }
 
 /**
@@ -97,16 +118,20 @@ export function HomePage() {
             ? `${greeting(timeZone)}, ${firstName(user.name)} · ${formatLongDate(new Date(), timeZone)}`
             : undefined
         }
-        // A phone has the floating button and the one under the day's entries (DEC-047).
+        // A phone has the floating New entry button instead (DEC-047).
         action={onPhone ? undefined : newEntryButton('New entry')}
       />
 
       <Paper variant="outlined">
         <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gap: 2.5 }}>
           {onPhone ? (
-            <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-              {loaded ? daySummary(totalHours, todays.length, nextStart) : <Skeleton />}
-            </Typography>
+            <DayStrip
+              figures={[
+                ['Logged', loaded ? formatHours(totalHours) : <Skeleton />],
+                ['Entries', loaded ? todays.length : <Skeleton />],
+                ['Next from', loaded ? (nextStart ?? '—') : <Skeleton />],
+              ]}
+            />
           ) : (
             <Box
               sx={{
@@ -152,7 +177,7 @@ export function HomePage() {
           ) : (
             <>
               <EntryList entries={todays} actionsFor={editing.actionsFor} />
-              {nextStart && (
+              {nextStart && !onPhone && (
                 <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
                   <Button
                     fullWidth

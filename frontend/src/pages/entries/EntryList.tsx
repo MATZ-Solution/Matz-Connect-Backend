@@ -53,13 +53,28 @@ export function EntryList({
               sx={{
                 display: 'grid',
                 gap: { xs: 0.75, sm: 2 },
-                gridTemplateColumns: { xs: '1fr', sm: '112px minmax(0, 1fr) auto' },
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr) auto',
+                  sm: '112px minmax(0, 1fr) auto',
+                },
+                gridTemplateAreas: {
+                  xs: '"time status" "body body"',
+                  sm: '"time body status"',
+                },
                 alignItems: 'center',
                 width: '100%',
-                pr: 5,
+                pr: { xs: 0, sm: 5 },
               }}
             >
-              <Box>
+              <Box
+                sx={{
+                  gridArea: 'time',
+                  display: { xs: 'flex', sm: 'block' },
+                  flexWrap: 'wrap',
+                  alignItems: 'baseline',
+                  columnGap: 1,
+                }}
+              >
                 <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                   {timeRange}
                 </Typography>
@@ -67,7 +82,7 @@ export function EntryList({
                   {formatHours(entry.hours)}
                 </Typography>
               </Box>
-              <Box sx={{ minWidth: 0 }}>
+              <Box sx={{ gridArea: 'body', minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
                   {entry.description}
                 </Typography>
@@ -81,7 +96,7 @@ export function EntryList({
                   </Typography>
                 </Box>
               </Box>
-              <Box>
+              <Box sx={{ gridArea: 'status' }}>
                 <StatusChip
                   tone={STATUS_TONES.entry[entry.status]}
                   label={ENTRY_STATUS_LABELS[entry.status]}

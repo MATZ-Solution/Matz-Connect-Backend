@@ -96,6 +96,7 @@ export function ReportFilterBar({
             label="Period"
             hideLabel
             name="period"
+            scrollOnPhone
             choices={PERIOD_CHOICES}
             value={showDates ? CUSTOM : showDate ? DATE : period}
             onChange={choosePeriod}
