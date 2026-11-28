@@ -63,5 +63,22 @@ export const AUDIT_TONES = {
 } as const satisfies Record<AuditAction, StatusTone>;
 
 export function StatusChip({ label, tone }: { label: string; tone: StatusTone }) {
-  return <Chip size="small" label={label} {...TONE_STYLES[tone]} />;
+  const style = TONE_STYLES[tone];
+  const colour = style.color === 'default' ? undefined : style.color;
+  return (
+    <Chip
+      size="small"
+      label={label}
+      {...style}
+      // A soft fill of the status colour, with the text a shade stronger so it stays readable.
+      sx={[
+        colour !== undefined &&
+          ((theme) => ({
+            bgcolor: `rgba(var(--mui-palette-${colour}-mainChannel) / 0.12)`,
+            color: `var(--mui-palette-${colour}-dark)`,
+            ...theme.applyStyles('dark', { color: `var(--mui-palette-${colour}-light)` }),
+          })),
+      ]}
+    />
+  );
 }

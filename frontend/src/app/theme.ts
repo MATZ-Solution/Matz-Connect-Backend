@@ -81,9 +81,10 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#eef0eb', paper: '#ffffff' },
+        background: { default: '#e9ece4', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
-        divider: '#cfd2c7',
+        divider: '#bfc4b6',
+        action: { active: 'rgba(16, 26, 22, 0.74)' },
         chart: {
           series1: '#2a78d6',
           series2: '#eb6834',
@@ -105,7 +106,8 @@ export const theme = createTheme({
         info: { main: '#6fa3e0' },
         background: { default: '#0d0f0b', paper: '#1a1d16' },
         text: { primary: '#f5f7f0', secondary: '#d5dbcc' },
-        divider: '#3a4033',
+        divider: '#4a5141',
+        action: { active: 'rgba(245, 247, 240, 0.8)' },
         chart: {
           series1: '#3987e5',
           series2: '#d95926',
@@ -121,6 +123,9 @@ export const theme = createTheme({
   shape: { borderRadius: 12 },
   typography: {
     fontFamily: BODY_FONT,
+    // Medium rather than regular: noticeably easier to read at the same size.
+    body1: { fontWeight: 500 },
+    body2: { fontWeight: 500 },
     h1: { fontFamily: HEADING_FONT, fontWeight: 700, fontSize: '1.75rem', lineHeight: 1.25 },
     h2: { fontFamily: HEADING_FONT, fontWeight: 700, fontSize: '1.375rem', lineHeight: 1.3 },
     h3: { fontFamily: HEADING_FONT, fontWeight: 600, fontSize: '1.125rem', lineHeight: 1.35 },
@@ -130,6 +135,12 @@ export const theme = createTheme({
   },
   components: {
     MuiButton: { defaultProps: { disableElevation: true } },
+    // Boxes to type in need an edge that can be seen without hunting for it.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        notchedOutline: { borderColor: 'rgba(var(--mui-palette-text-primaryChannel) / 0.42)' },
+      },
+    },
     MuiPaper: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
@@ -167,13 +178,14 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         head: ({ theme }) => ({
-          fontWeight: 600,
+          fontWeight: 700,
           fontSize: '0.8125rem',
           letterSpacing: '0.01em',
-          color: theme.vars.palette.text.secondary,
+          color: theme.vars.palette.text.primary,
           whiteSpace: 'nowrap',
         }),
         body: {
+          fontWeight: 500,
           fontSize: '0.9375rem',
           fontVariantNumeric: 'tabular-nums',
           whiteSpace: 'nowrap',
@@ -193,7 +205,8 @@ export const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         // All text a step larger; relative, so a visitor's own browser text size still applies.
-        html: { fontSize: '106.25%' },
+        // The default smoothing thins letters on Apple screens, so it is left to the system.
+        html: { fontSize: '106.25%', WebkitFontSmoothing: 'auto', MozOsxFontSmoothing: 'auto' },
         // A stat tile's one-time settle-in (StatTile.tsx).
         '@keyframes matzTileIn': {
           from: { transform: 'translateY(6px)', opacity: 0 },
