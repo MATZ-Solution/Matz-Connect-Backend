@@ -86,7 +86,7 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#e3e7dd', paper: '#ffffff' },
+        background: { default: '#f0f2f5', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
         divider: '#b4baa9',
         action: {
