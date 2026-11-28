@@ -4,11 +4,12 @@ import Typography from '@mui/material/Typography';
 import type { ExportKind } from '@matz/shared';
 import { useId, type ReactNode } from 'react';
 import type { ReportFilters } from '../../../api/hooks/reports.api';
+import { DataDisclosure } from '../../../components/data/DataDisclosure';
 import { ExportMenu } from './ExportMenu';
 
 /**
- * One report view: its title, an export of exactly this view (D19), then a chart and the table
- * that carries the same figures (UI08).
+ * One report view: its title, an export of exactly this view (D19), then a chart and, folded
+ * away, the table that carries the same figures (UI08, DEC-058).
  */
 export function ReportCard({
   title,
@@ -16,6 +17,7 @@ export function ReportCard({
   exportKind,
   filters,
   chart,
+  tableOpen,
   children,
 }: {
   title: string;
@@ -24,6 +26,9 @@ export function ReportCard({
   /** What an export would be limited to; only needed together with `exportKind`. */
   filters?: ReportFilters;
   chart?: ReactNode;
+  /** Show the table straight away, when there is too little for the chart to show. */
+  tableOpen?: boolean;
+  /** The table. */
   children?: ReactNode;
 }) {
   const titleId = useId();
@@ -52,7 +57,7 @@ export function ReportCard({
         {exportKind && filters && <ExportMenu kind={exportKind} filters={filters} />}
       </Box>
       {chart && <Box sx={{ px: 2.5, pb: 2.5 }}>{chart}</Box>}
-      {children}
+      {children && <DataDisclosure open={tableOpen}>{children}</DataDisclosure>}
     </Paper>
   );
 }

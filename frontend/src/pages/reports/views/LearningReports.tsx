@@ -113,6 +113,7 @@ export function EmployeeLearningReport({ rows, filters, scope }: ReportProps<Emp
   return (
     <ReportCard
       title="Learning per member"
+      tableOpen={rows.length < 2}
       description={`Learning hours and how long each completed skill took. ${EFFICIENCY_NOTE}`}
       exportKind="employee-learning"
       filters={filters}
@@ -147,6 +148,7 @@ export function SkillReport({ rows, filters, scope }: ReportProps<SkillSummaryRo
   return (
     <ReportCard
       title="Skills"
+      tableOpen={rows.length < 2}
       description={`Which skills take longest to learn. ${EFFICIENCY_NOTE}`}
       exportKind="skills"
       filters={filters}

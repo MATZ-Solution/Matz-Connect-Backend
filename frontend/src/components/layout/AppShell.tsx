@@ -1,5 +1,6 @@
 import AddRounded from '@mui/icons-material/AddRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
+import { PERMISSIONS } from '@matz/shared';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
@@ -8,10 +9,13 @@ import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Toolbar from '@mui/material/Toolbar';
+import type { Theme } from '@mui/material/styles';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
+import { paperTint, primaryTint, secondaryTint } from '../../app/theme';
 import { useCurrentUser } from '../../context/AuthProvider';
+import { NewEntryNotifications } from '../notifications/NewEntryNotifications';
 import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
 import { AmbientGlow } from './AmbientGlow';
@@ -21,6 +25,25 @@ import { SidebarNav } from './SidebarNav';
 import { useInstallApp } from './useInstallApp';
 
 const SIDEBAR_WIDTH = 264;
+/** A computer has the room for a slightly wider sidebar (DEC-056). */
+const DESKTOP_SIDEBAR_WIDTH = 284;
+/** And pages are drawn slightly larger on a wide window (DEC-056). */
+const DESKTOP_PAGE_SCALE = 1.07;
+/** A faint glow in two opposite corners of the sidebar. */
+const cornerGlow = (top: number, bottom: number) =>
+  `radial-gradient(130% 45% at 0% 0%, ${primaryTint(top)}, transparent 70%), radial-gradient(120% 40% at 100% 100%, ${secondaryTint(bottom)}, transparent 70%)`;
+
+/** The sidebar in both schemes: slightly see-through and blurred, with the glow (DEC-065). */
+const sidebarGlass = (theme: Theme) => ({
+  backgroundColor: paperTint(0.65),
+  backgroundImage: cornerGlow(0.1, 0.1),
+  backdropFilter: 'blur(14px)',
+  WebkitBackdropFilter: 'blur(14px)',
+  ...theme.applyStyles('dark', {
+    backgroundColor: paperTint(0.55),
+    backgroundImage: cornerGlow(0.13, 0.07),
+  }),
+});
 const MAIN_CONTENT_ID = 'main-content';
 const NEW_ENTRY_PATH = '/entries/new';
 
@@ -57,6 +80,8 @@ export function AppShell() {
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
       <AmbientGlow />
+      {/* DEC-069: only for those who may see colleagues' entries. */}
+      {user.permissions.includes(PERMISSIONS.TEAM_ENTRIES_VIEW) && <NewEntryNotifications />}
       {isNavigating && (
         <LinearProgress
           aria-label="Loading page"
@@ -105,25 +130,29 @@ export function AppShell() {
         </Toolbar>
       </AppBar>
 
-      <Box component="aside" sx={{ width: { md: SIDEBAR_WIDTH }, flexShrink: { md: 0 } }}>
+      <Box component="aside" sx={{ width: { md: DESKTOP_SIDEBAR_WIDTH }, flexShrink: { md: 0 } }}>
         <Drawer
           variant="temporary"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          sx={{
+          sx={(theme) => ({
             display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH },
-          }}
+            '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH, ...sidebarGlass(theme) },
+          })}
         >
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
         </Drawer>
         <Drawer
           variant="permanent"
           open
-          sx={{
+          sx={(theme) => ({
             display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH, boxSizing: 'border-box' },
-          }}
+            '& .MuiDrawer-paper': {
+              width: DESKTOP_SIDEBAR_WIDTH,
+              boxSizing: 'border-box',
+              ...sidebarGlass(theme),
+            },
+          })}
         >
           <SidebarContent />
         </Drawer>
@@ -144,7 +173,7 @@ export function AppShell() {
           outline: 'none',
         }}
       >
-        <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+        <Box sx={{ maxWidth: 1200, mx: 'auto', zoom: { lg: DESKTOP_PAGE_SCALE } }}>
           <Outlet />
         </Box>
       </Box>

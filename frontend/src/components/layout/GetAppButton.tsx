@@ -22,11 +22,18 @@ import { useState } from 'react';
 import { primaryTint } from '../../app/theme';
 import type { InstallApp } from './useInstallApp';
 
-/** A soft ring of light that spreads out from the button and fades, a few times after it appears. */
+/** Every few seconds a soft ring spreads out from the button and fades (DEC-066). */
 const glowPulse = keyframes`
-  0% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 0 ${primaryTint(0.34)}; }
-  70% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 18px ${primaryTint(0)}; }
-  100% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 0 ${primaryTint(0)}; }
+  0%, 60% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 0 ${primaryTint(0)}; }
+  61% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 0 ${primaryTint(0.4)}; }
+  100% { box-shadow: 0 8px 24px ${primaryTint(0.22)}, 0 0 0 18px ${primaryTint(0)}; }
+`;
+/** The arrow dips twice as the ring goes out, like something dropping in. */
+const nudge = keyframes`
+  0%, 60%, 92%, 100% { transform: translateY(0); }
+  68% { transform: translateY(4px); }
+  76% { transform: translateY(-1px); }
+  84% { transform: translateY(2px); }
 `;
 
 const floatIn = keyframes`
@@ -241,18 +248,23 @@ export function GetAppButton({
               backdropFilter: 'blur(10px)',
               boxShadow: `0 8px 24px ${primaryTint(0.22)}`,
               transition: 'transform 220ms ease, box-shadow 220ms ease',
-              animation: `${floatIn} 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both, ${glowPulse} 2.8s ease-out 900ms 3`,
+              animation: `${floatIn} 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both, ${glowPulse} 4s ease-out infinite`,
               '&:hover': {
                 transform: 'translateY(-3px) scale(1.07)',
                 boxShadow: `0 12px 32px ${primaryTint(0.34)}, 0 0 0 6px ${primaryTint(0.12)}`,
               },
-              '&:hover .MuiSvgIcon-root': { transform: 'translateY(2px)' },
-              '& .MuiSvgIcon-root': { transition: 'transform 220ms ease', fontSize: 26 },
+              '& .MuiSvgIcon-root': {
+                transition: 'transform 220ms ease',
+                fontSize: 26,
+                animation: `${nudge} 4s ease-in-out infinite`,
+              },
+              // Still while pointed at: it has the person's attention already.
+              '&:hover .MuiSvgIcon-root': { animation: 'none', transform: 'translateY(2px)' },
               '&:active': { transform: 'scale(0.96)' },
               '@media (prefers-reduced-motion: reduce)': {
                 animation: 'none',
                 transition: 'none',
-                '& .MuiSvgIcon-root': { transition: 'none' },
+                '& .MuiSvgIcon-root': { animation: 'none', transition: 'none' },
               },
             }}
           >

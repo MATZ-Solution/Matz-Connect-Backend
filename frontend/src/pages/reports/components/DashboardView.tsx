@@ -1,11 +1,16 @@
+import FolderOutlined from '@mui/icons-material/FolderOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { DashboardDto, ReportKind } from '@matz/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ErrorState } from '../../../components/feedback/ErrorState';
+import { SectionTabs } from '../../../components/layout/SectionTabs';
 import { formatDateRange } from '../../../utils/format/format';
 import type { ReportFilters } from '../../../api/hooks/reports.api';
 import { EmployeeHoursReport } from '../views/EmployeeHoursReport';
@@ -33,6 +38,13 @@ const REPORT_VIEWS: Readonly<Record<ReportKind, (props: ViewProps) => ReactNode>
   skills: ({ data, ...props }) => <SkillReport rows={data.skills} {...props} />,
 };
 
+const REPORT_TABS = {
+  'employee-hours': { label: 'People', icon: GroupsOutlined },
+  'project-hours': { label: 'Projects', icon: FolderOutlined },
+  'employee-learning': { label: 'Learning', icon: SchoolOutlined },
+  skills: { label: 'Skills', icon: WorkspacePremiumOutlined },
+} as const satisfies Record<ReportKind, object>;
+
 function DashboardSkeleton({ showTiles }: { showTiles: boolean }) {
   return (
     <Stack spacing={3} role="status" aria-label="Loading figures">
@@ -41,7 +53,7 @@ function DashboardSkeleton({ showTiles }: { showTiles: boolean }) {
           sx={{
             display: 'grid',
             gap: 2,
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' },
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' },
           }}
         >
           {Array.from({ length: 4 }, (_, index) => (
@@ -55,7 +67,8 @@ function DashboardSkeleton({ showTiles }: { showTiles: boolean }) {
 }
 
 /**
- * A dashboard's body: stat tiles, then the chosen report views, all for the same filters.
+ * A dashboard's body: stat tiles, then the chosen report views, one at a time, all for the same
+ * filters.
  * While new figures load, the current ones stay on screen, dimmed, instead of a skeleton flash.
  */
 export function DashboardView({
@@ -93,9 +106,14 @@ export function DashboardView({
           activeProjects={data.tiles.activeProjects}
         />
       )}
-      {reports.map((kind) => (
-        <Fragment key={kind}>{REPORT_VIEWS[kind]({ data, filters, scope })}</Fragment>
-      ))}
+      <SectionTabs
+        label="Which report"
+        sections={reports.map((kind) => ({
+          id: kind,
+          ...REPORT_TABS[kind],
+          content: REPORT_VIEWS[kind]({ data, filters, scope }),
+        }))}
+      />
     </Stack>
   );
 }

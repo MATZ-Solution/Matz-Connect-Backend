@@ -246,7 +246,7 @@ export class EntriesService {
    * EMP07, EMP08: the open projects and active skills (D14) the New Entry form offers, read live
    * so roster changes show at once (Section 6). A member of a team sees only their own team's
    * projects, as a company keeps other teams' work private (DEC-028, which replaces D18); a person
-   * with no team, such as the Admin, sees every team's. Skills are company-wide.
+   * with no team, such as the Admin, sees every team's. Skills are their own and the company's.
    */
   async entryOptions(auth: AuthContext): Promise<EntryOptionsDto> {
     const [projects, skills, teams, categories] = await Promise.all([
@@ -257,8 +257,8 @@ export class EntriesService {
         .select('name teamId')
         .populate<{ teamId: PopulatedTeam }>('teamId', 'name')
         .lean(),
-      // DEC-032: a person is offered only their own skills.
-      SkillModel.find({ status: 'active', ownerId: auth.employeeId })
+      // DEC-068: a person is offered their own skills and the company's.
+      SkillModel.find({ status: 'active', ownerId: { $in: [auth.employeeId, null] } })
         .select('name category')
         .sort({ category: 1, name: 1 })
         .collation(LIST_COLLATION)
@@ -474,7 +474,9 @@ async function assertReferencesOpen(
       .select('status ownerId')
       .session(session)
       .lean();
-    if (skill?.status !== 'active' || skill.ownerId?.toString() !== owner.employeeId) {
+    // DEC-068: a company skill has no owner; anyone else's own skill is refused.
+    const theirs = skill?.ownerId && skill.ownerId.toString() !== owner.employeeId;
+    if (skill?.status !== 'active' || theirs) {
       throw Errors.invalidField('skillId', 'Choose one of your active skills');
     }
   }

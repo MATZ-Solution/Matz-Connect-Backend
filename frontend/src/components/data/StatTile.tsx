@@ -56,8 +56,8 @@ export function StatTile({
           sx={{
             fontVariantNumeric: 'tabular-nums',
             lineHeight: 1.35,
-            // "2,528h 36m" on one line in half a narrow phone.
-            fontSize: { xs: '1.15rem', sm: '1.375rem' },
+            // "2,528h 36m" on one line in half a narrow phone, and usually in a quarter of a computer.
+            fontSize: { xs: '1.15rem', sm: '1.25rem' },
           }}
         >
           {value}
@@ -72,7 +72,7 @@ export function StatTile({
   );
 }
 
-/** The grid the tiles sit in: two to a row on a phone, four on a wide screen. Each tile settles
+/** The grid the tiles sit in: two to a row, four on a wide screen. Each tile settles
  * in a beat after the last, once, on the page's first paint; skipped under reduced motion (NFR14). */
 export function StatTileGrid({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -83,7 +83,7 @@ export function StatTileGrid({ label, children }: { label: string; children: Rea
         display: 'grid',
         gap: { xs: 1.5, sm: 2 },
         // DEC-049: two to a row on phones.
-        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' },
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
         '& > li:last-child:nth-of-type(odd)': { gridColumn: { xs: '1 / -1', sm: 'auto' } },
         listStyle: 'none',
         p: 0,

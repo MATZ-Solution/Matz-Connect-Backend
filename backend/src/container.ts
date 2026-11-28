@@ -1,3 +1,6 @@
+import { NotificationsController } from './controllers/notifications.controller.js';
+import { notificationRoutes } from './routes/notifications.routes.js';
+import { NotificationsService } from './services/notifications.service.js';
 import type { Logger } from 'pino';
 import type { AppConfig } from './config/env.js';
 import { detachedBackground, type BackgroundRunner } from './utils/background.js';
@@ -121,6 +124,7 @@ export function createContainer(deps: ContainerDependencies): Container {
   const entries = new EntriesService(clock, config.app.companyTimezone, audit);
   const reports = new ReportsService(clock, config.app.companyTimezone);
   const profiles = new ProfileService(clock, config.app.companyTimezone);
+  const notifications = new NotificationsService(clock);
   const firstAdmin = new FirstAdminService(accountLinks, clock, config.app.companyTimezone);
 
   const routes = [
@@ -141,6 +145,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     ...reportRoutes(new ReportsController(reports)),
     ...profileRoutes(new ProfileController(profiles)),
     ...auditRoutes(audit),
+    ...notificationRoutes(new NotificationsController(notifications)),
   ];
 
   return {

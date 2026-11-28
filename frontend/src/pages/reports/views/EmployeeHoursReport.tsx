@@ -70,6 +70,7 @@ export function EmployeeHoursReport({
   return (
     <ReportCard
       title="Hours per member"
+      tableOpen={rows.length < 2}
       description="Worked hours by type. Leave/Off is shown separately and not counted as worked."
       exportKind="employee-hours"
       filters={filters}

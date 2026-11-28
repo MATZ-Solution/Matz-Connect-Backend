@@ -1,7 +1,5 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { ProfileDto, ProfileSkillRow } from '@matz/shared';
@@ -12,49 +10,36 @@ import { formatCalendarDate, formatHours } from '../../../utils/format/format';
 import { shortDate } from '../profile-format';
 
 /** Skills shown before "Show all": enough to see recent progress without a wall of rows. */
-const FIRST_SKILLS = 8;
+const FIRST_SKILLS = 5;
 
-function SkillRow({ skill, mostHours }: { skill: ProfileSkillRow; mostHours: number }) {
+function SkillRow({ skill }: { skill: ProfileSkillRow }) {
   const done = skill.completedOn !== null && skill.hoursToComplete !== null;
+  const history = [
+    skill.category,
+    `${skill.sessions} ${skill.sessions === 1 ? 'session' : 'sessions'}`,
+    `first ${shortDate(skill.firstLogged)}, last ${shortDate(skill.lastLogged)}`,
+    done && skill.hoursToComplete !== null && skill.hours > skill.hoursToComplete
+      ? `${formatHours(skill.hours - skill.hoursToComplete)} more since`
+      : null,
+  ].filter(Boolean);
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'grid',
-        gap: 0.75,
-        p: 2,
-        borderTop: 1,
-        borderColor: 'divider',
-        '&:first-of-type': { borderTop: 0 },
-      }}
-    >
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-        <Typography sx={{ fontWeight: 700 }}>{skill.skill.name}</Typography>
-        {skill.category && <Chip size="small" variant="outlined" label={skill.category} />}
-        <Box sx={{ ml: 'auto' }}>
-          <StatusChip
-            tone={done ? 'positive' : 'progress'}
-            label={done ? 'Completed' : 'In progress'}
-          />
-        </Box>
+    <Box component="li" sx={{ px: 2.5, py: 1.75, borderTop: 1, borderColor: 'divider' }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}
+      >
+        <Typography sx={{ fontWeight: 700, minWidth: 0 }}>{skill.skill.name}</Typography>
+        <StatusChip
+          tone={done ? 'positive' : 'progress'}
+          label={done ? 'Completed' : 'In progress'}
+        />
       </Box>
       <Typography variant="body2">
         {done && skill.completedOn !== null && skill.hoursToComplete !== null
           ? `Completed ${formatCalendarDate(skill.completedOn)} after ${formatHours(skill.hoursToComplete)}`
           : `${formatHours(skill.hours)} so far`}
       </Typography>
-      <LinearProgress
-        aria-hidden
-        variant="determinate"
-        value={mostHours > 0 ? (skill.hours / mostHours) * 100 : 0}
-        sx={{ height: 6, borderRadius: 3 }}
-      />
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {skill.sessions} {skill.sessions === 1 ? 'session' : 'sessions'} · first{' '}
-        {shortDate(skill.firstLogged)}, last {shortDate(skill.lastLogged)}
-        {done && skill.hoursToComplete !== null && skill.hours > skill.hoursToComplete
-          ? ` · ${formatHours(skill.hours - skill.hoursToComplete)} more since`
-          : ''}
+      <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+        {history.join(' · ')}
       </Typography>
     </Box>
   );
@@ -71,7 +56,6 @@ export function SkillsCard({ profile }: { profile: ProfileDto }) {
   const [showAll, setShowAll] = useState(false);
   const completed = skills.filter((skill) => skill.completedOn !== null).length;
   const shown = showAll ? skills : skills.slice(0, FIRST_SKILLS);
-  const mostHours = Math.max(0, ...skills.map((skill) => skill.hours));
 
   return (
     <Paper variant="outlined" component="section" aria-labelledby={titleId}>
@@ -91,7 +75,7 @@ export function SkillsCard({ profile }: { profile: ProfileDto }) {
         <>
           <Box component="ul" aria-label="Skills" sx={{ listStyle: 'none', p: 0, m: 0 }}>
             {shown.map((skill) => (
-              <SkillRow key={skill.skill.id} skill={skill} mostHours={mostHours} />
+              <SkillRow key={skill.skill.id} skill={skill} />
             ))}
           </Box>
           {skills.length > FIRST_SKILLS && (

@@ -1,10 +1,10 @@
-import type { SkillDto, UpdateSkillInput } from '@matz/shared';
+import type { CreateSkillInput, SkillDto, UpdateSkillInput } from '@matz/shared';
 import { createResource } from '../../pages/admin/resource';
 
 /**
- * The Admin's view of every skill (ADM11). Skills are added by employees while logging (DEC-032),
- * so there is no Admin create; `useCreateOwnSkill` in entries.api.ts is where they come from.
+ * The Admin's view of every skill (ADM11). Creating here makes a company skill (DEC-068);
+ * employees add their own while logging, through `useCreateOwnSkill` in entries.api.ts.
  */
-export const skillResource = createResource<SkillDto, never, UpdateSkillInput>({
+export const skillResource = createResource<SkillDto, CreateSkillInput, UpdateSkillInput>({
   name: 'skills',
 });

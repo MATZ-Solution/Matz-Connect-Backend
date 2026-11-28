@@ -14,6 +14,7 @@ You log your own time like everyone else, from **Today**, **New entry** and **My
 - [Skills](#skills)
 - [Correcting or removing an entry](#correcting-or-removing-an-entry)
 - [Dashboards](#dashboards)
+- [Pop-ups for new entries](#pop-ups-for-new-entries)
 - [Reports and exports](#reports-and-exports)
 - [The Team area](#the-team-area)
 - [Audit log](#audit-log)
@@ -123,17 +124,19 @@ projects are listed first. Help given to other teams therefore counts on the rig
 
 ## Skills
 
-Skills are personal (DEC-032). Each employee adds their own on the New entry form, under
-**Learning/Upskilling**: choose one from their list, or type a new name and select **Add**. An
-employee sees only their own skills. Team Leads see the skills on their members' entries and in
-the team's learning reports.
+There are two kinds of skill:
 
-**Admin → Skills** lists **every** skill with its **Owner**, category and status. You cannot add
-skills for everyone. You can edit a skill's name or category and **Deactivate** it, which hides it
-from that person's new learning entries; time already logged against it stays in reports.
+- **Company skills.** Select **Add skill** on **Admin → Skills** and give a name and category.
+  Every employee and Team Lead is offered it (DEC-068). Skills from before skills became personal
+  are company skills too. They show **Company** as the owner.
+- **Personal skills.** Each employee adds their own on the New entry form, under
+  **Learning/Upskilling**: they choose one from their list, or type a new name and select **Add**.
+  They cannot add a copy of a company skill, and they do not see other people's. Team Leads see
+  the skills on their members' entries and in the team's learning reports (DEC-032).
 
-Skills from before this change show **Company** as the owner. They keep their history, but no one
-is offered them for new entries.
+**Admin → Skills** lists **every** skill with its **Owner**, category and status. You can edit a
+skill's name or category and **Deactivate** it, which hides it from new learning entries; time
+already logged against it stays in reports.
 
 In the company reports, the same skill name from different people (ignoring capital letters) is
 added up as one skill, for example "React" from five people. A completed skill is still counted
@@ -220,6 +223,16 @@ fields then appear, already filled with the range you were looking at.
 
 Figures follow the team an entry was logged in. Someone who changed team keeps their earlier hours
 in their old team's figures.
+
+## Pop-ups for new entries
+
+While the app is open, a pop-up appears in the bottom-right corner each time an employee or Team
+Lead logs work, with a sound (DEC-069). It shows who, what kind of work and the start of their
+description, and goes away after a few seconds. Team Leads get them for their own team only.
+
+- The app looks every 20 seconds, so a pop-up can arrive a little after the entry.
+- The browser plays the sound only after you have clicked or typed on the page since opening it.
+- Nothing appears while the app is closed.
 
 ## Reports and exports
 

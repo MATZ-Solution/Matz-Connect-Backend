@@ -2,7 +2,6 @@ import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import Box from '@mui/material/Box';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CONTROL_EDGE } from '../../app/theme';
 
 type Side = 'left' | 'right';
 
@@ -53,26 +52,27 @@ export function ScrollArrows({ children }: { children: ReactNode }) {
         placeItems: 'center',
         position: 'absolute',
         top: '50%',
-        [side]: -8,
+        [side]: -4,
         transform: 'translateY(-50%)',
         // Above the radio inputs that cover each choice.
         zIndex: 2,
-        width: 26,
-        height: 26,
+        width: 18,
+        height: 18,
         p: 0,
+        border: 0,
         borderRadius: '50%',
-        border: 1,
-        borderColor: CONTROL_EDGE,
         bgcolor: 'background.paper',
-        color: 'text.primary',
-        boxShadow: 2,
+        color: 'text.secondary',
+        boxShadow: 1,
         cursor: 'pointer',
+        // Easier to hit with a finger than it looks.
+        '&::after': { content: '""', position: 'absolute', inset: -8 },
       }}
     >
       {side === 'left' ? (
-        <ChevronLeftRounded sx={{ fontSize: 20 }} />
+        <ChevronLeftRounded sx={{ fontSize: 15 }} />
       ) : (
-        <ChevronRightRounded sx={{ fontSize: 20 }} />
+        <ChevronRightRounded sx={{ fontSize: 15 }} />
       )}
     </Box>
   );

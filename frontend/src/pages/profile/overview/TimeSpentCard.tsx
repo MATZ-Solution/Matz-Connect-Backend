@@ -19,7 +19,6 @@ import { formatDateRange, formatHours, sumHours } from '../../../utils/format/fo
 import { useEntryTypeColour } from '../../reports/chart-colours';
 import { axisTicks } from '../../reports/chart-scale';
 import {
-  ChartLegend,
   ChartTooltip,
   SeriesGradients,
   Swatch,
@@ -83,8 +82,8 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
           m: 0,
           mt: 1.5,
           display: 'grid',
-          gap: 1,
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(220px, 1fr))' },
+          columnGap: 4,
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
         }}
       >
         {parts.map((item) => {
@@ -93,14 +92,27 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
             <Box
               component="li"
               key={item.key}
-              sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                py: 1,
+                borderBottom: 1,
+                borderColor: 'divider',
+              }}
             >
               <Swatch colour={item.colour} shape="box" />
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
                 {item.label}
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {formatHours(hours)} · {share(hours, workedHours)}
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                {formatHours(hours)}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ color: 'text.secondary', minWidth: 40, textAlign: 'right' }}
+              >
+                {share(hours, workedHours)}
               </Typography>
             </Box>
           );
@@ -110,7 +122,7 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
   );
 }
 
-/** Worked hours each week by type, so a change over time shows without picking apart a table. */
+/** Worked hours each week by type, in the colours the split above already names. */
 function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
   const series = useTypeSeries(typesWithHours(WORKED_TYPES, weeks));
   const vars = useThemeVars();
@@ -131,7 +143,6 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
       <Typography variant="h4" component="p" sx={{ mb: 1 }}>
         Each week
       </Typography>
-      <ChartLegend series={series} />
       <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
         <BarChart
           data={data}

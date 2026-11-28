@@ -76,7 +76,7 @@ describe('an employee makes their own skills (DEC-032)', () => {
     expect((await addSkill({ name: '  ' }, ali)).status).toBe(400);
   });
 
-  it('offers an employee only their own active skills', async () => {
+  it("offers an employee their own active skills and the company's, not other people's", async () => {
     await addSkill({ name: 'Rust' }, ali);
     await addSkill({ name: 'Go' }, sara);
     await SkillModel.create({
@@ -85,10 +85,12 @@ describe('an employee makes their own skills (DEC-032)', () => {
       status: 'inactive',
       ownerId: ali.employee._id,
     });
-    await createSkill({ name: 'Company-wide' }); // no owner: an old catalog skill
+    await createSkill({ name: 'Company-wide' }); // no owner: a company skill
 
-    expect((await optionsFor(ali)).skills.map((skill) => skill.name)).toEqual(['Rust']);
-    expect((await optionsFor(sara)).skills.map((skill) => skill.name)).toEqual(['Go']);
+    const offered = async (who: SignedInEmployee) =>
+      (await optionsFor(who)).skills.map((skill) => skill.name).sort();
+    expect(await offered(ali)).toEqual(['Company-wide', 'Rust']);
+    expect(await offered(sara)).toEqual(['Company-wide', 'Go']);
   });
 
   it('logs learning time against their own skill', async () => {
@@ -103,12 +105,10 @@ describe('an employee makes their own skills (DEC-032)', () => {
     });
   });
 
-  it("refuses learning time against someone else's skill, or an old catalog skill", async () => {
+  it("refuses learning time against someone else's skill", async () => {
     const theirs = (await addSkill({ name: 'Go' }, sara)).body as { data: SkillOptionDto };
-    const catalog = await createSkill({ name: 'Company-wide' });
 
     expect((await logEntry(learning(theirs.data.id), ali)).status).toBe(400);
-    expect((await logEntry(learning(catalog.id), ali)).status).toBe(400);
   });
 
   it("applies the same rule when an Admin corrects an employee's entry", async () => {
@@ -151,15 +151,6 @@ describe('who can see skills (DEC-032)', () => {
     expect((await request(t.app).get(api('/skills')).set(lead.headers)).status).toBe(403);
   });
 
-  it('no longer lets the Admin add a skill for everyone', async () => {
-    const response = await request(t.app)
-      .post(api('/skills'))
-      .set(admin.headers)
-      .send({ name: 'React', category: 'MERN / Dev' });
-
-    expect(response.status).toBe(404);
-  });
-
   it('lets the Admin deactivate a skill, which hides it from its owner for new entries', async () => {
     const skill = (await addSkill({ name: 'Rust' }, ali)).body as { data: SkillOptionDto };
 
@@ -171,5 +162,59 @@ describe('who can see skills (DEC-032)', () => {
 
     expect((await optionsFor(ali)).skills).toEqual([]);
     expect((await logEntry(learning(skill.data.id), ali)).status).toBe(400);
+  });
+});
+
+describe('a company skill the Admin adds (DEC-068)', () => {
+  const addCompanySkill = (body: object, who: SignedInEmployee = admin) =>
+    request(t.app).post(api('/skills')).set(who.headers).send(body);
+
+  it('has no owner, and everyone is offered it and can log learning against it', async () => {
+    const response = await addCompanySkill({ name: 'React', category: 'MERN / Dev' });
+
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+    const { data } = response.body as { data: SkillDto };
+    expect(data).toMatchObject({ name: 'React', category: 'MERN / Dev', owner: null });
+    for (const who of [ali, sara]) {
+      expect((await optionsFor(who)).skills.map((skill) => skill.name)).toEqual(['React']);
+      expect((await logEntry(learning(data.id), who)).status).toBe(201);
+    }
+  });
+
+  it('can be added by the Admin only', async () => {
+    const lead = await signInAs(t, 'team_lead');
+
+    expect((await addCompanySkill({ name: 'React' }, ali)).status).toBe(403);
+    expect((await addCompanySkill({ name: 'React' }, lead)).status).toBe(403);
+  });
+
+  it('cannot be added twice, in any letter case', async () => {
+    expect((await addCompanySkill({ name: 'React' })).status).toBe(201);
+
+    expect((await addCompanySkill({ name: 'react' })).status).toBe(409);
+  });
+
+  it('is not copied: an employee adding the same name is told to choose it instead', async () => {
+    await addCompanySkill({ name: 'React' });
+
+    const response = await addSkill({ name: 'react' }, ali);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      errors: [{ field: 'name', message: 'The company already has this skill. Choose it.' }],
+    });
+  });
+
+  it('is no longer offered once deactivated', async () => {
+    const { data } = (await addCompanySkill({ name: 'React' })).body as { data: SkillDto };
+
+    await request(t.app)
+      .patch(api(`/skills/${data.id}`))
+      .set(admin.headers)
+      .send({ status: 'inactive' })
+      .expect(200);
+
+    expect((await optionsFor(ali)).skills).toEqual([]);
+    expect((await logEntry(learning(data.id), ali)).status).toBe(400);
   });
 });

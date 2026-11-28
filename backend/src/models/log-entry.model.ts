@@ -92,6 +92,9 @@ logEntrySchema.index(
 // order with a stable tie-break.
 logEntrySchema.index({ date: 1, startTime: 1, _id: 1 });
 
+// DEC-069: what has just been logged, newest first.
+logEntrySchema.index({ createdAt: -1 });
+
 // D02 learning efficiency: each employee's first Completed entry per skill, found in date order.
 logEntrySchema.index(
   { date: 1, startTime: 1 },

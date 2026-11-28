@@ -72,6 +72,9 @@ export function StatusChip({ label, tone }: { label: string; tone: StatusTone })
       {...style}
       // A soft fill of the status colour, with the text a shade stronger so it stays readable.
       sx={[
+        // One width for every status, so a column of them lines up (DEC-061); a longer label,
+        // as in the audit log, still grows.
+        { minWidth: '6.75rem' },
         colour !== undefined &&
           ((theme) => ({
             bgcolor: `rgba(var(--mui-palette-${colour}-mainChannel) / 0.12)`,

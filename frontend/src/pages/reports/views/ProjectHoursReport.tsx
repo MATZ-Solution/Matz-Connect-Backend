@@ -54,6 +54,7 @@ export function ProjectHoursReport({
   return (
     <ReportCard
       title="Hours per project"
+      tableOpen={rows.length < 2}
       description="Man-hours and number of entries logged against each project."
       exportKind="project-hours"
       filters={filters}

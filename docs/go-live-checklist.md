@@ -9,14 +9,14 @@ Status legend: **Done** means verified, with the evidence named. **Staging** mea
 ready and the check must run on staging. **Owner** means a decision or action for the project
 owner.
 
-## Final status, 28 November 2026
+## Final status, 29 November 2026
 
 Where the project stands now, in plain terms. **Done** is finished and checked; **To do** is for
 the project owner. The sections below hold the detailed checks behind it.
 
 | Check                                                                                                                    | Status |
 | ------------------------------------------------------------------------------------------------------------------------ | ------ |
-| Final tests passed: 129 shared, 219 frontend and 296 backend tests, and the production build                             | Done   |
+| Final tests passed: 129 shared, 232 frontend and 309 backend tests, the build and the browser tests (Edge)               | Done   |
 | No known security vulnerabilities in the code libraries (27 were fixed)                                                  | Done   |
 | Online data zeroed out: entries, projects, skills, categories, teams and audit records; 5 accounts kept                  | Done   |
 | Team suggestions built: Admin entry types, personal skills, installable app                                              | Done   |

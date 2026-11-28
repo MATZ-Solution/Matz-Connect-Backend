@@ -36,8 +36,18 @@ describe('My profile overview (EMP18)', () => {
 
     expect(screen.getByRole('heading', { name: 'Where the time went' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Hours each week' })).toBeInTheDocument();
+    // One part at a time (DEC-057).
+    expect(screen.queryByRole('list', { name: 'Skills' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Projects' }));
+    expect(screen.queryByRole('heading', { name: 'Where the time went' })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Hours by project' })).toHaveTextContent('Website');
     expect(screen.getByRole('table', { name: 'Hours per project' })).toHaveTextContent('Website');
 
+    await userEvent.click(screen.getByRole('tab', { name: 'Days' }));
+    expect(screen.getByRole('heading', { name: 'Day by day' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));
     const skills = screen.getByRole('list', { name: 'Skills' });
     expect(within(skills).getByText('Completed 22 Sep 2026 after 5h')).toBeInTheDocument();
     expect(within(skills).getByText('2h so far')).toBeInTheDocument();

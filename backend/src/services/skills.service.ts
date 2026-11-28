@@ -1,5 +1,6 @@
 import type {
   CreateOwnSkillData,
+  CreateSkillData,
   SkillDto,
   SkillListQuery,
   SkillOptionDto,
@@ -11,7 +12,7 @@ import { LIST_COLLATION, mapPage, paginate, toSort, type Page } from '../databas
 import { containsText } from '../database/query.js';
 import type { AuthContext } from '../utils/auth-context.js';
 import { Errors } from '../utils/errors.js';
-import { SkillModel, type Skill } from '../models/skill.model.js';
+import { SKILL_NAME_COLLATION, SkillModel, type Skill } from '../models/skill.model.js';
 
 /** A skill with its owner's name filled in. */
 type SkillWithOwner = Omit<Skill, 'ownerId'> & {
@@ -31,9 +32,9 @@ function toSkillDto(skill: SkillWithOwner): SkillDto {
 }
 
 /**
- * Skills are personal (DEC-032): an employee adds their own and sees only those. The Admin sees
- * everyone's here and may deactivate them; a skill is never deleted, and Inactive hides it from
- * new entries (D14).
+ * A skill is a person's own or the company's (DEC-068). An employee adds their own and sees those
+ * and the company's; only the Admin adds company skills. The Admin sees every skill here and may
+ * deactivate any; a skill is never deleted, and Inactive hides it from new entries (D14).
  */
 export class SkillsService {
   /** ADM11: every skill with its owner. */
@@ -57,8 +58,22 @@ export class SkillsService {
     return mapPage(page, toSkillDto);
   }
 
+  /** DEC-068: a skill the Admin adds here belongs to the company and is offered to everyone. */
+  async createCompany(input: CreateSkillData): Promise<SkillDto> {
+    const skill = await mapDuplicateKey(SkillModel.create({ ...input, ownerId: null }), 'name');
+    return toSkillDto({ ...skill.toObject(), ownerId: null });
+  }
+
   /** DEC-032: a skill the caller adds is theirs alone. */
   async createOwn(auth: AuthContext, input: CreateOwnSkillData): Promise<SkillOptionDto> {
+    const inCompanyList = await SkillModel.exists({
+      ownerId: null,
+      status: 'active',
+      name: input.name,
+    }).collation(SKILL_NAME_COLLATION);
+    if (inCompanyList) {
+      throw Errors.invalidField('name', 'The company already has this skill. Choose it.');
+    }
     const skill = await mapDuplicateKey(
       SkillModel.create({ ...input, ownerId: auth.employeeId }),
       'name',

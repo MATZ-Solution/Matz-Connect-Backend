@@ -1,4 +1,9 @@
-import type { CreateOwnSkillData, SkillListQuery, UpdateSkillData } from '@matz/shared';
+import type {
+  CreateOwnSkillData,
+  CreateSkillData,
+  SkillListQuery,
+  UpdateSkillData,
+} from '@matz/shared';
 import type { Response } from 'express';
 import type { AuthContext } from '../utils/auth-context.js';
 import { sendData, sendPage } from '../utils/respond.js';
@@ -9,6 +14,10 @@ export class SkillsController {
 
   async list(query: SkillListQuery, res: Response): Promise<void> {
     sendPage(res, await this.skills.list(query));
+  }
+
+  async createCompany(input: CreateSkillData, res: Response): Promise<void> {
+    sendData(res, await this.skills.createCompany(input), 201);
   }
 
   async createOwn(auth: AuthContext, input: CreateOwnSkillData, res: Response): Promise<void> {

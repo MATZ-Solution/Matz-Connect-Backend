@@ -4,7 +4,7 @@ import { Schema, model, type Types } from 'mongoose';
 export interface Skill {
   _id: Types.ObjectId;
   name: string;
-  /** DEC-032: the employee whose skill this is. Null for a company skill from before they were personal. */
+  /** DEC-032: the employee whose skill this is. Null for a company skill (DEC-068). */
   ownerId: Types.ObjectId | null;
   /** Free text such as "AI / ML" or "MERN / Dev" (Section 3). */
   category: string;
@@ -12,6 +12,9 @@ export interface Skill {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Skill names compare ignoring letter case (DR01). */
+export const SKILL_NAME_COLLATION = { locale: 'en', strength: 2 } as const;
 
 const skillSchema = new Schema<Skill>(
   {
@@ -30,10 +33,7 @@ const skillSchema = new Schema<Skill>(
 
 // DR01, DEC-032: an employee's skill names are unique ignoring letter case; two employees may
 // each have a skill of the same name.
-skillSchema.index(
-  { ownerId: 1, name: 1 },
-  { unique: true, collation: { locale: 'en', strength: 2 } },
-);
+skillSchema.index({ ownerId: 1, name: 1 }, { unique: true, collation: SKILL_NAME_COLLATION });
 skillSchema.index({ category: 1 });
 skillSchema.index({ status: 1 });
 

@@ -50,10 +50,14 @@ describe('Team Dashboard (TL01, TL02, D20)', () => {
     expect(
       within(hours).getByRole('columnheader', { name: 'Leave/Off (not worked)' }),
     ).toBeInTheDocument();
+    // One report at a time (DEC-058).
+    expect(screen.queryByRole('table', { name: 'Hours per project' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Projects' }));
     expect(screen.getByRole('table', { name: 'Hours per project' })).toHaveTextContent('Website');
+    await userEvent.click(screen.getByRole('tab', { name: 'Learning' }));
     expect(screen.getByRole('table', { name: 'Learning per member' })).toHaveTextContent('2h');
     // The Skill Summary is company-wide (Section 7), so a team's dashboard leaves it out.
-    expect(screen.queryByRole('table', { name: 'Skills' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Skills' })).not.toBeInTheDocument();
 
     // A Team Lead never names a team: the server uses their own (TL01).
     expect(
@@ -140,13 +144,14 @@ describe('export (TL05, ADM03, D19)', () => {
 
     renderAppAt('/admin/reports');
 
-    for (const table of [
-      'Hours per member',
-      'Hours per project',
-      'Learning per member',
-      'Skills',
-    ]) {
-      expect(await screen.findByRole('table', { name: table })).toBeInTheDocument();
+    for (const [tab, table] of [
+      ['People', 'Hours per member'],
+      ['Projects', 'Hours per project'],
+      ['Learning', 'Learning per member'],
+      ['Skills', 'Skills'],
+    ] as const) {
+      await userEvent.click(await screen.findByRole('tab', { name: tab }));
+      expect(screen.getByRole('table', { name: table })).toBeInTheDocument();
     }
     await userEvent.click(screen.getByRole('button', { name: 'Export raw log entries' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Excel (.xlsx)' }));
@@ -172,6 +177,7 @@ describe('Company Dashboard (ADM01)', () => {
     renderAppAt('/admin/dashboard');
 
     expect(await screen.findByText(/Figures for every team, 1–30 Sep 2026/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));
     expect(screen.getByRole('table', { name: 'Skills' })).toHaveTextContent('React');
 
     await userEvent.click(await screen.findByRole('combobox', dropdown('Team')));

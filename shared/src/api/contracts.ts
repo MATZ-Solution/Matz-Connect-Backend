@@ -375,3 +375,20 @@ export interface ProblemDetails {
   /** Quote this when reporting an unexpected error (ERR12). */
   referenceId?: string;
 }
+
+/** DEC-069: one new entry, with as much as a pop-up shows. */
+export interface NewEntryNoticeDto {
+  id: string;
+  employee: EntityRef;
+  entryType: EntryType;
+  /** The project or skill it was logged against, if any. */
+  subject: string | null;
+  description: string;
+  createdAt: Timestamp;
+}
+
+export interface NewEntriesDto {
+  entries: NewEntryNoticeDto[];
+  /** When the server looked: ask again from around here. */
+  checkedAt: Timestamp;
+}

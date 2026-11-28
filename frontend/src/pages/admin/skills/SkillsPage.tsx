@@ -1,6 +1,8 @@
+import AddRounded from '@mui/icons-material/AddRounded';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
@@ -35,7 +37,7 @@ const COLUMNS: Column<SkillDto>[] = [
   {
     id: 'owner',
     header: 'Owner',
-    render: (skill) => skill.owner?.name ?? 'Company (added before skills were personal)',
+    render: (skill) => skill.owner?.name ?? 'Company',
   },
   { id: 'category', header: 'Category', sortField: 'category', render: (skill) => skill.category },
   {
@@ -56,6 +58,7 @@ export function SkillsPage() {
   const skills = skillResource.useList(list.query);
   const update = skillResource.useUpdate();
   const [editing, setEditing] = useState<SkillDto | null>(null);
+  const [adding, setAdding] = useState(false);
   const statusChange = useStatusChange<SkillDto>({
     update: (id, status) => update.mutateAsync({ id, changes: { status: status as SkillStatus } }),
     successMessage: (skill, status) =>
@@ -67,7 +70,12 @@ export function SkillsPage() {
     <>
       <PageHeader
         title="Skills"
-        description="Every employee's own skills. Employees add theirs while logging learning time."
+        description="Company skills you add are offered to everyone. Employees also add their own while logging learning time."
+        action={
+          <Button variant="contained" startIcon={<AddRounded />} onClick={() => setAdding(true)}>
+            Add skill
+          </Button>
+        }
       />
       <Paper variant="outlined">
         <ListToolbar>
@@ -91,7 +99,7 @@ export function SkillsPage() {
           emptyMessage={
             isFiltered
               ? 'No skills match these filters.'
-              : 'No skills yet. Employees add them while logging learning time.'
+              : 'No skills yet. Add a company skill, or employees add their own while logging.'
           }
           sort={list.sort}
           onSortChange={list.setSort}
@@ -128,6 +136,7 @@ export function SkillsPage() {
         />
       </Paper>
 
+      {adding && <SkillFormDialog onClose={() => setAdding(false)} />}
       {editing && <SkillFormDialog skill={editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={statusChange.pending !== null}

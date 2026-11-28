@@ -1,16 +1,50 @@
+import Box from '@mui/material/Box';
+import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import type { ProfileDto, ProfileProjectRow } from '@matz/shared';
 import { LocalDataTable, type LocalColumn } from '../../../components/data/LocalDataTable';
 import { formatCalendarDate, formatHours } from '../../../utils/format/format';
-import { useEntryTypeColour } from '../../reports/chart-colours';
-import { HorizontalBarChart } from '../../reports/components/HorizontalBarChart';
+import { EmptyState } from '../../../components/feedback/EmptyState';
 import { ReportCard } from '../../reports/components/ReportCard';
-import { share } from '../profile-format';
+import { share, shortDate } from '../profile-format';
+
+/** Each project as one readable line: its name and hours, and its share as a bar. */
+function ProjectList({ rows, total }: { rows: readonly ProfileProjectRow[]; total: number }) {
+  return (
+    <Box
+      component="ul"
+      aria-label="Hours by project"
+      sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 2.5 }}
+    >
+      {[...rows]
+        .sort((a, b) => b.hours - a.hours)
+        .map((row) => (
+          <Box component="li" key={row.project.id}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+              <Typography sx={{ fontWeight: 700, minWidth: 0 }}>{row.project.name}</Typography>
+              <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                {formatHours(row.hours)}
+              </Typography>
+            </Box>
+            <LinearProgress
+              aria-hidden
+              variant="determinate"
+              value={total > 0 ? (row.hours / total) * 100 : 0}
+              sx={{ height: 8, borderRadius: 4, my: 0.75 }}
+            />
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {share(row.hours, total)} of project time · {row.team.name} · last worked{' '}
+              {shortDate(row.lastWorked)}
+            </Typography>
+          </Box>
+        ))}
+    </Box>
+  );
+}
 
 /** Where the project time went in the period: the projects, the hours, and when each was last worked. */
 export function ProjectsCard({ profile }: { profile: ProfileDto }) {
-  const colour = useEntryTypeColour();
-  const { projects, employee } = profile;
+  const { projects } = profile;
   const projectHours = projects.reduce((total, project) => total + project.hours, 0);
 
   const columns: LocalColumn<ProfileProjectRow>[] = [
@@ -54,28 +88,25 @@ export function ProjectsCard({ profile }: { profile: ProfileDto }) {
   return (
     <ReportCard
       title="Projects"
-      description="The project work logged in this period, most hours first. Work on other teams' projects counts too."
+      description="Most hours first. Work on other teams' projects counts too."
       chart={
-        <HorizontalBarChart
-          title={`Hours per project logged by ${employee.name}`}
-          formatValue={formatHours}
-          series={[{ key: 'hours', label: 'Hours', colour: colour('project_work') }]}
-          data={projects.map((row) => ({
-            id: row.project.id,
-            label: row.project.name,
-            values: { hours: row.hours },
-          }))}
-        />
+        projects.length === 0 ? (
+          <EmptyState title="No project work was logged in this period." />
+        ) : (
+          <ProjectList rows={projects} total={projectHours} />
+        )
       }
     >
-      <LocalDataTable
-        caption="Hours per project"
-        columns={columns}
-        rows={projects}
-        getRowId={(row) => row.project.id}
-        emptyMessage="No project work was logged in this period."
-        defaultSort="-hours"
-      />
+      {projects.length > 0 && (
+        <LocalDataTable
+          caption="Hours per project"
+          columns={columns}
+          rows={projects}
+          getRowId={(row) => row.project.id}
+          emptyMessage="No project work was logged in this period."
+          defaultSort="-hours"
+        />
+      )}
     </ReportCard>
   );
 }

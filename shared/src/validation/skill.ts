@@ -16,10 +16,12 @@ const skillFields = {
 };
 
 /** DEC-032: an employee adds a skill of their own with just a name; it starts Active. */
-export const createOwnSkillSchema = z.object({
+export const createSkillSchema = z.object({
   name: nameSchema,
   category: categorySchema.default(DEFAULT_SKILL_CATEGORY),
 });
+/** An employee's own skill takes the same details as a company one. */
+export const createOwnSkillSchema = createSkillSchema;
 
 export const updateSkillSchema = z
   .object(skillFields)
@@ -35,6 +37,8 @@ export const skillListQuerySchema = createListQuerySchema(SKILL_SORT_FIELDS).ext
 
 export type CreateOwnSkillInput = z.input<typeof createOwnSkillSchema>;
 export type CreateOwnSkillData = z.output<typeof createOwnSkillSchema>;
+export type CreateSkillInput = z.input<typeof createSkillSchema>;
+export type CreateSkillData = z.output<typeof createSkillSchema>;
 export type UpdateSkillInput = z.input<typeof updateSkillSchema>;
 export type UpdateSkillData = z.output<typeof updateSkillSchema>;
 export type SkillListQuery = z.output<typeof skillListQuerySchema>;

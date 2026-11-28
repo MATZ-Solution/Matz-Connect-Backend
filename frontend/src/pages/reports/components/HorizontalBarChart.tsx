@@ -19,14 +19,17 @@ export type { ChartDatum, ChartSeries };
 const BAR_SIZE = 20;
 const ROW_HEIGHT = 36;
 const AXIS_BAND = 32;
-const LABEL_WIDTH = 132;
-const LABEL_MAX_CHARS = 18;
+const LABEL_WIDTH = 190;
+const LABEL_MAX_CHARS = 28;
+/** A phone has less room to give the names. */
+const NARROW_LABEL_WIDTH = 120;
+const NARROW_LABEL_MAX_CHARS = 16;
 
 const total = (datum: ChartDatum, series: readonly ChartSeries[]) =>
   series.reduce((sum, item) => sum + (datum.values[item.key] ?? 0), 0);
 
-const truncate = (label: string) =>
-  label.length > LABEL_MAX_CHARS ? `${label.slice(0, LABEL_MAX_CHARS - 1)}…` : label;
+const truncate = (label: string, max: number) =>
+  label.length > max ? `${label.slice(0, max - 1)}…` : label;
 
 /**
  * Horizontal bars, one row per employee, project or skill; several series stack (part of a
@@ -53,6 +56,8 @@ export function HorizontalBarChart({
 }) {
   const vars = useThemeVars();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const narrow = useMediaQuery('(max-width: 599.95px)');
+  const labelMax = narrow ? NARROW_LABEL_MAX_CHARS : LABEL_MAX_CHARS;
   const gradientId = useId();
   const stacked = series.length > 1;
   const plotted = data.filter((datum) => total(datum, series) > 0);
@@ -89,9 +94,9 @@ export function HorizontalBarChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={LABEL_WIDTH}
+            width={narrow ? NARROW_LABEL_WIDTH : LABEL_WIDTH}
             tick={{ fill: muted, fontSize: 13 }}
-            tickFormatter={truncate}
+            tickFormatter={(label: string) => truncate(label, labelMax)}
             tickLine={false}
             axisLine={{ stroke: hairline }}
             interval={0}

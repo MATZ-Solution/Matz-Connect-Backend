@@ -11,9 +11,20 @@ import { skillResource } from '../../../api/hooks/skills.api';
 
 const skillFormSchema = z.object({ name: nameSchema, category: categorySchema });
 
-/** Edit a skill's name and category (ADM11). Status changes are row actions; employees add skills (DEC-032). */
-export function SkillFormDialog({ skill, onClose }: { skill: SkillDto; onClose: () => void }) {
+/**
+ * Add a company skill (DEC-068), or edit any skill's name and category (ADM11). Status changes are
+ * row actions.
+ */
+export function SkillFormDialog({
+  skill,
+  onClose,
+}: {
+  /** The skill to edit; none to add a company skill. */
+  skill?: SkillDto;
+  onClose: () => void;
+}) {
   const notify = useNotify();
+  const create = skillResource.useCreate();
   const update = skillResource.useUpdate();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -23,14 +34,15 @@ export function SkillFormDialog({ skill, onClose }: { skill: SkillDto; onClose: 
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(skillFormSchema, { error: friendlyErrorMap }),
-    defaultValues: { name: skill.name, category: skill.category },
+    defaultValues: { name: skill?.name ?? '', category: skill?.category ?? '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await update.mutateAsync({ id: skill.id, changes: values });
-      notify(`${values.name} was updated.`);
+      if (skill) await update.mutateAsync({ id: skill.id, changes: values });
+      else await create.mutateAsync(values);
+      notify(`${values.name} was ${skill ? 'updated' : 'added'}.`);
       onClose();
     } catch (error) {
       setFormError(applyServerErrors(error, setError, ['name', 'category']));
@@ -40,8 +52,8 @@ export function SkillFormDialog({ skill, onClose }: { skill: SkillDto; onClose: 
   return (
     <FormDialog
       open
-      title="Edit skill"
-      submitLabel="Save"
+      title={skill ? 'Edit skill' : 'Add company skill'}
+      submitLabel={skill ? 'Save' : 'Add skill'}
       isSubmitting={isSubmitting}
       error={formError}
       onSubmit={onSubmit}

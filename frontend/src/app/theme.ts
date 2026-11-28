@@ -42,9 +42,8 @@ export function secondaryTint(opacity: number): string {
 }
 
 /**
- * A see-through tint of the card surface itself, for the dark scheme's glass panels (DEC-024).
- * Light mode never uses this: translucency reads as murk on a pale background, so its surfaces
- * stay flat and matte.
+ * A see-through tint of the card surface itself, for glass panels (DEC-024). Light mode uses it on
+ * the sidebar only (DEC-065); its cards stay solid, as translucency reads as murk on them.
  */
 export function paperTint(opacity: number): string {
   return `rgba(var(--mui-palette-background-paperChannel) / ${opacity})`;
@@ -153,6 +152,29 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         notchedOutline: { borderColor: CONTROL_EDGE },
+      },
+    },
+    // The icons inside boxes to type in (calendar, clock, search, drop-down arrow) are drawn in
+    // the brand colour (DEC-067). A box that is switched off keeps its grey.
+    MuiInputAdornment: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          color: theme.vars.palette.primary.main,
+          '& .MuiIconButton-root': { color: 'inherit' },
+        }),
+      },
+    },
+    MuiSelect: {
+      styleOverrides: {
+        icon: ({ theme }) => ({
+          color: theme.vars.palette.primary.main,
+          '&.Mui-disabled': { color: theme.vars.palette.action.disabled },
+        }),
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        popupIndicator: ({ theme }) => ({ color: theme.vars.palette.primary.main }),
       },
     },
     MuiPaper: {

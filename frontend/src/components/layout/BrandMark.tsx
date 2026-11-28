@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import { keyframes } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { PRODUCT_NAME } from '@matz/shared';
 
@@ -40,6 +41,46 @@ function ProductName() {
   );
 }
 
+/** The band of light crosses in the first third of the time, then rests. */
+const SWEEP = keyframes`
+  0% { background-position: 110% 0; }
+  35%, 100% { background-position: -10% 0; }
+`;
+
+/** Silver with a bright core on the dark ink; a teal gleam on the dark scheme's pale ink. */
+const gleam = (edge: string, core: string) =>
+  `linear-gradient(110deg, transparent 38%, ${edge} 45%, ${core} 50%, ${edge} 55%, transparent 62%)`;
+const LIGHT_GLEAM = gleam('rgba(206, 222, 230, 0.65)', 'rgba(255, 255, 255, 0.98)');
+const DARK_GLEAM = gleam('rgba(126, 190, 176, 0.55)', 'rgba(94, 200, 178, 0.95)');
+
+/**
+ * A metallic shine that passes over the logo (DEC-062). Cut to the logo's own shape, so only the
+ * mark catches the light; still for anyone who asks for less motion.
+ */
+function Shine() {
+  const cutTo = (src: string) => ({ maskImage: `url(${src})`, WebkitMaskImage: `url(${src})` });
+  return (
+    <Box
+      sx={(theme) => ({
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        backgroundImage: LIGHT_GLEAM,
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: '250% 100%',
+        backgroundPosition: '110% 0',
+        maskSize: '100% 100%',
+        WebkitMaskSize: '100% 100%',
+        ...cutTo(MARK.light),
+        '@media (prefers-reduced-motion: no-preference)': {
+          animation: `${SWEEP} 3.6s ease-in-out infinite`,
+        },
+        ...theme.applyStyles('dark', { backgroundImage: DARK_GLEAM, ...cutTo(MARK.dark) }),
+      })}
+    />
+  );
+}
+
 function Logo({ height }: { height: number }) {
   const width = Math.round(height * MARK.aspect);
   const image = (src: string, scheme: 'light' | 'dark') => (
@@ -58,9 +99,10 @@ function Logo({ height }: { height: number }) {
     />
   );
   return (
-    <Box aria-hidden sx={{ flexShrink: 0, width, height }}>
+    <Box aria-hidden sx={{ position: 'relative', flexShrink: 0, width, height }}>
       {image(MARK.light, 'light')}
       {image(MARK.dark, 'dark')}
+      <Shine />
     </Box>
   );
 }

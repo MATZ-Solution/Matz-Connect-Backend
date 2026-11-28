@@ -4,13 +4,10 @@ import { ErrorState } from '../../../components/feedback/ErrorState';
 import { ReportFilterBar } from '../../reports/components/ReportFilterBar';
 import type { ReportFilters } from '../../../api/hooks/reports.api';
 import { useProfile, type ProfileSubject } from '../../../api/hooks/profile.api';
-import { ActivityCalendar } from './ActivityCalendar';
 import { FigureNotes } from './FigureNotes';
 import { ProfileHeader } from './ProfileHeader';
+import { ProfileSections } from './ProfileSections';
 import { ProfileSummary } from './ProfileSummary';
-import { ProjectsCard } from './ProjectsCard';
-import { SkillsCard } from './SkillsCard';
-import { TimeSpentCard } from './TimeSpentCard';
 
 function ProfileSkeleton() {
   return (
@@ -24,7 +21,7 @@ function ProfileSkeleton() {
 
 /**
  * One person's logged work and learning (EMP18, TL06, ADM16): who they are, the period's figures,
- * where the time went, day by day, projects, and skills. Everyone sees the same thing about a
+ * then the time, days, projects or skills behind them. Everyone sees the same thing about a
  * person, so what a Team Lead or Admin sees is what the person sees about themselves.
  */
 export function ProfileOverview({
@@ -52,10 +49,7 @@ export function ProfileOverview({
       <ProfileHeader profile={data} />
       <ReportFilterBar filters={filters} onChange={onFiltersChange} range={data.range} />
       <ProfileSummary profile={data} />
-      <TimeSpentCard profile={data} />
-      <ActivityCalendar profile={data} />
-      <ProjectsCard profile={data} />
-      <SkillsCard profile={data} />
+      <ProfileSections profile={data} />
       <FigureNotes />
     </Stack>
   );

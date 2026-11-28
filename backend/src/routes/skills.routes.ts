@@ -1,6 +1,7 @@
 import {
   PERMISSIONS,
   createOwnSkillSchema,
+  createSkillSchema,
   idParamsSchema,
   skillListQuerySchema,
   updateSkillSchema,
@@ -18,7 +19,14 @@ export function skillRoutes(controller: SkillsController): RouteDefinition[] {
       schemas: { query: skillListQuerySchema },
       handle: ({ query, res }) => controller.list(query, res),
     }),
-    // DEC-032: skills are added by the employee they belong to, as part of logging their time.
+    defineRoute({
+      method: 'post',
+      path: '/skills',
+      access,
+      schemas: { body: createSkillSchema },
+      handle: ({ body, res }) => controller.createCompany(body, res),
+    }),
+    // DEC-032: an employee's own skills are added by them, as part of logging their time.
     defineRoute({
       method: 'post',
       path: '/me/skills',

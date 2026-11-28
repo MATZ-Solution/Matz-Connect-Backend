@@ -27,7 +27,7 @@ const STEPS = [
   { upTo: Infinity, alpha: 1 },
 ] as const;
 /** A month is a handful of columns, so its squares are big; a year is many, so they are small. */
-const cellSize = (weeks: number) => (weeks <= 8 ? 24 : weeks <= 20 ? 16 : 12);
+const cellSize = (weeks: number) => (weeks <= 8 ? 32 : weeks <= 20 ? 18 : 12);
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', ''];
 
 interface Cell {
@@ -259,23 +259,14 @@ export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
       }
     >
       {days.length > 0 && (
-        <Box component="details" sx={{ px: 2.5, pb: 2 }}>
-          <Typography
-            component="summary"
-            variant="body2"
-            sx={{ cursor: 'pointer', fontWeight: 600, py: 1 }}
-          >
-            Show the days as a table
-          </Typography>
-          <LocalDataTable
-            caption="Hours on each day"
-            columns={dayColumns}
-            rows={days}
-            getRowId={(day) => day.date}
-            emptyMessage="No entries in this period."
-            defaultSort="-date"
-          />
-        </Box>
+        <LocalDataTable
+          caption="Hours on each day"
+          columns={dayColumns}
+          rows={days}
+          getRowId={(day) => day.date}
+          emptyMessage="No entries in this period."
+          defaultSort="-date"
+        />
       )}
     </ReportCard>
   );
