@@ -69,11 +69,29 @@ export function describeChanges(record: AuditRecordDto): FieldChange[] {
       ? EMPTY
       : format(value, record.target.type);
 
-  return FIELDS.filter(({ key }) => key in before || key in after).map(
-    ({ key, label, format }) => ({
-      field: label,
-      before: show(before[key], format),
-      after: show(after[key], format),
-    }),
+  return (
+    FIELDS.filter(({ key }) => key in before || key in after)
+      .map(({ key, label, format }) => ({
+        field: label,
+        before: show(before[key], format),
+        after: show(after[key], format),
+      }))
+      // A field that was empty and stayed empty says nothing (DEC-070).
+      .filter((change) => change.before !== EMPTY || change.after !== EMPTY)
   );
+}
+
+/** One line for a long change: what was removed or added, or which fields changed. */
+export function summariseChanges(record: AuditRecordDto, changes: readonly FieldChange[]): string {
+  const side = record.after === null ? 'before' : record.before === null ? 'after' : null;
+  if (side === null) return `${changes.map((change) => change.field).join(', ')} changed`;
+  const headline = changes
+    .filter((change) => change.field === 'Type' || change.field === 'Hours')
+    .map((change) => change[side]);
+  return headline.join(' · ') || `${changes.length} details`;
+}
+
+/** The server names a record with its date as 2026-11-29; show it like every other date. */
+export function readableLabel(label: string): string {
+  return label.replace(/\d{4}-\d{2}-\d{2}/g, (date) => formatCalendarDate(date));
 }

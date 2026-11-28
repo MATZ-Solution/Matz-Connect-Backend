@@ -181,7 +181,8 @@ Admin can correct them.
      entries.
 4. **Delete** asks you to confirm first.
 
-Every correction and deletion is recorded in the audit log with the values before and after. The
+Every correction and deletion is recorded in the audit log with the values before and after (select
+**Details** to see a long one). The
 entry's owner is not notified, so tell them when you change their records.
 
 ## Dashboards

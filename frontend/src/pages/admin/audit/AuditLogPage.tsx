@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
@@ -18,7 +17,8 @@ import { apiRequest, type QueryParams } from '../../../api/client';
 import { formatDateTime } from '../../../utils/format/format';
 import { useListParams } from '../../../hooks/useListParams';
 import { useAppSettings } from '../../../hooks/useAppSettings';
-import { describeChanges } from './audit-changes';
+import { AuditChanges } from './AuditChanges';
+import { readableLabel } from './audit-changes';
 
 const FILTERS = ['action', 'from', 'to'] as const;
 const ACTION_OPTIONS = toOptions(AUDIT_ACTION_VALUES, AUDIT_ACTION_LABELS);
@@ -29,39 +29,6 @@ function useAuditLog(query: QueryParams) {
     queryFn: () => apiRequest<ListResponse<AuditRecordDto>>('GET', '/audit-log', { query }),
     placeholderData: keepPreviousData,
   });
-}
-
-function Changes({ record }: { record: AuditRecordDto }) {
-  const changes = describeChanges(record);
-  if (changes.length === 0) return <>—</>;
-  return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        gridTemplateColumns: 'auto 1fr',
-        gap: 0.5,
-        minWidth: 240,
-        whiteSpace: 'normal',
-      }}
-    >
-      {changes.map((change) => (
-        <Box key={change.field} sx={{ display: 'contents' }}>
-          <Typography component="dt" variant="body2" sx={{ fontWeight: 600, pr: 1.5 }}>
-            {change.field}
-          </Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>
-            <Box component="span" sx={{ color: 'text.secondary' }}>
-              {change.before}
-            </Box>
-            {' → '}
-            {change.after}
-          </Typography>
-        </Box>
-      ))}
-    </Box>
-  );
 }
 
 function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
@@ -101,16 +68,16 @@ function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
       onPhone: 'block',
       render: (record) => (
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
-          {record.target.label}
+          {readableLabel(record.target.label)}
         </Typography>
       ),
     },
     {
       id: 'changes',
-      header: 'Before → after',
+      header: 'Details',
       hideBelow: 'md',
       onPhone: 'block',
-      render: (record) => <Changes record={record} />,
+      render: (record) => <AuditChanges record={record} />,
     },
   ];
 }

@@ -30,7 +30,7 @@ describe('describeChanges (ADM13)', () => {
     ]);
   });
 
-  it('shows what a deleted entry held', () => {
+  it('shows what a deleted entry held, leaving out fields that were empty', () => {
     const changes = describeChanges(
       record({
         action: 'entry.deleted',
@@ -42,7 +42,6 @@ describe('describeChanges (ADM13)', () => {
     expect(changes).toEqual([
       { field: 'Date', before: '20 Sep 2026', after: '—' },
       { field: 'Project', before: 'Website', after: '—' },
-      { field: 'Notes', before: '—', after: '—' },
     ]);
   });
 
