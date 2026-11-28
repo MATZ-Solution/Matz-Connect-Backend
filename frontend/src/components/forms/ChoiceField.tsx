@@ -9,6 +9,7 @@ import type { SystemStyleObject } from '@mui/system';
 import { Fragment, useId, type ReactNode, type Ref } from 'react';
 import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
 import { CONTROL_EDGE, PRIMARY_COLOUR, primaryTint } from '../../app/theme';
+import { ScrollArrows } from './ScrollArrows';
 
 export interface Choice {
   value: string;
@@ -101,7 +102,7 @@ interface ChoiceGroupProps {
   invalid?: boolean;
   disabled?: boolean;
   helperText?: ReactNode;
-  /** On a phone, keep the choices on one row that scrolls sideways. */
+  /** On a phone, keep the choices on one row that scrolls sideways, with arrows. */
   scrollOnPhone?: boolean;
 }
 
@@ -128,6 +129,113 @@ export function ChoiceGroup({
   const id = useId();
   const labelId = `${id}-label`;
 
+  const group = (
+    <Box
+      role="radiogroup"
+      aria-labelledby={labelId}
+      sx={[LAYOUT[variant], scrollOnPhone && SCROLLING_ROW]}
+    >
+      {choices.map((choice, index) => {
+        const checked = value === choice.value;
+        const tile = (
+          <Box
+            component="label"
+            sx={{
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              // After the shared look, so a variant can change it.
+              ...SHAPE[variant],
+              cursor: disabled ? 'default' : 'pointer',
+              userSelect: 'none',
+              border: 1,
+              borderColor: invalid ? 'error.main' : CONTROL_EDGE,
+              color: 'text.primary',
+              bgcolor: 'background.paper',
+              opacity: disabled ? 0.6 : 1,
+              transition: 'background-color 150ms, border-color 150ms',
+              '& svg': { color: 'text.secondary', flexShrink: 0 },
+              '&:hover': disabled ? undefined : { borderColor: 'primary.main' },
+              '&:has(input:focus-visible)': {
+                outline: '2px solid',
+                outlineColor: PRIMARY_COLOUR,
+                outlineOffset: 2,
+              },
+              ...(checked && {
+                borderColor: 'primary.main',
+                boxShadow: `inset 0 0 0 1px ${PRIMARY_COLOUR}`,
+                ...(variant === 'chips'
+                  ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
+                  : {
+                      bgcolor: primaryTint(0.18),
+                      color: 'primary.main',
+                      '& svg': { color: 'primary.main' },
+                    }),
+              }),
+            }}
+          >
+            {/* The input covers the whole tile, so a tap anywhere on it chooses the option. */}
+            <Box
+              component="input"
+              type="radio"
+              name={`${name}-${id}`}
+              value={choice.value}
+              checked={checked}
+              disabled={disabled}
+              onChange={() => onChange(choice.value)}
+              onBlur={onBlur}
+              ref={index === 0 ? inputRef : undefined}
+              aria-invalid={invalid || undefined}
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                m: 0,
+                width: '100%',
+                height: '100%',
+                opacity: 0,
+                cursor: 'inherit',
+                zIndex: 1,
+              }}
+            />
+            {choice.icon}
+            <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {breakAtSlashes(choice.label)}
+            </Box>
+          </Box>
+        );
+        if (!choice.onRemove) return <Fragment key={choice.value}>{tile}</Fragment>;
+        return (
+          // The cross sits beside the label, not inside it, so tapping it never selects the tile.
+          <Box key={choice.value} sx={{ position: 'relative', display: 'grid', minWidth: 0 }}>
+            {tile}
+            <IconButton
+              aria-label={choice.removeLabel ?? `Remove ${choice.label}`}
+              onClick={choice.onRemove}
+              disabled={disabled}
+              size="small"
+              sx={{
+                position: 'absolute',
+                top: -8,
+                right: -6,
+                zIndex: 2,
+                width: 26,
+                height: 26,
+                bgcolor: 'background.paper',
+                border: 1,
+                borderColor: 'divider',
+                color: 'text.secondary',
+                '&:hover': { bgcolor: 'background.paper', color: 'error.main' },
+              }}
+            >
+              <CloseRounded sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+
   return (
     <FormControl
       component="fieldset"
@@ -144,110 +252,7 @@ export function ChoiceGroup({
       >
         {label}
       </FormLabel>
-      <Box
-        role="radiogroup"
-        aria-labelledby={labelId}
-        sx={[LAYOUT[variant], scrollOnPhone && SCROLLING_ROW]}
-      >
-        {choices.map((choice, index) => {
-          const checked = value === choice.value;
-          const tile = (
-            <Box
-              component="label"
-              sx={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                // After the shared look, so a variant can change it.
-                ...SHAPE[variant],
-                cursor: disabled ? 'default' : 'pointer',
-                userSelect: 'none',
-                border: 1,
-                borderColor: invalid ? 'error.main' : CONTROL_EDGE,
-                color: 'text.primary',
-                bgcolor: 'background.paper',
-                opacity: disabled ? 0.6 : 1,
-                transition: 'background-color 150ms, border-color 150ms',
-                '& svg': { color: 'text.secondary', flexShrink: 0 },
-                '&:hover': disabled ? undefined : { borderColor: 'primary.main' },
-                '&:has(input:focus-visible)': {
-                  outline: '2px solid',
-                  outlineColor: PRIMARY_COLOUR,
-                  outlineOffset: 2,
-                },
-                ...(checked && {
-                  borderColor: 'primary.main',
-                  boxShadow: `inset 0 0 0 1px ${PRIMARY_COLOUR}`,
-                  ...(variant === 'chips'
-                    ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
-                    : {
-                        bgcolor: primaryTint(0.18),
-                        color: 'primary.main',
-                        '& svg': { color: 'primary.main' },
-                      }),
-                }),
-              }}
-            >
-              {/* The input covers the whole tile, so a tap anywhere on it chooses the option. */}
-              <Box
-                component="input"
-                type="radio"
-                name={`${name}-${id}`}
-                value={choice.value}
-                checked={checked}
-                disabled={disabled}
-                onChange={() => onChange(choice.value)}
-                onBlur={onBlur}
-                ref={index === 0 ? inputRef : undefined}
-                aria-invalid={invalid || undefined}
-                sx={{
-                  position: 'absolute',
-                  inset: 0,
-                  m: 0,
-                  width: '100%',
-                  height: '100%',
-                  opacity: 0,
-                  cursor: 'inherit',
-                  zIndex: 1,
-                }}
-              />
-              {choice.icon}
-              <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                {breakAtSlashes(choice.label)}
-              </Box>
-            </Box>
-          );
-          if (!choice.onRemove) return <Fragment key={choice.value}>{tile}</Fragment>;
-          return (
-            // The cross sits beside the label, not inside it, so tapping it never selects the tile.
-            <Box key={choice.value} sx={{ position: 'relative', display: 'grid', minWidth: 0 }}>
-              {tile}
-              <IconButton
-                aria-label={choice.removeLabel ?? `Remove ${choice.label}`}
-                onClick={choice.onRemove}
-                disabled={disabled}
-                size="small"
-                sx={{
-                  position: 'absolute',
-                  top: -8,
-                  right: -6,
-                  zIndex: 2,
-                  width: 26,
-                  height: 26,
-                  bgcolor: 'background.paper',
-                  border: 1,
-                  borderColor: 'divider',
-                  color: 'text.secondary',
-                  '&:hover': { bgcolor: 'background.paper', color: 'error.main' },
-                }}
-              >
-                <CloseRounded sx={{ fontSize: 16 }} />
-              </IconButton>
-            </Box>
-          );
-        })}
-      </Box>
+      {scrollOnPhone ? <ScrollArrows>{group}</ScrollArrows> : group}
       {helperText && <FormHelperText sx={{ mx: 0, mt: 1 }}>{helperText}</FormHelperText>}
     </FormControl>
   );
