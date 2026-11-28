@@ -7,6 +7,7 @@ import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
 import { NavLink } from 'react-router';
 import type { NavSection } from '../../app/navigation';
+import { PRIMARY_COLOUR } from '../../app/theme';
 
 /**
  * Space above and below each link: a little roomier on a tall window, closing up on a short one
@@ -55,6 +56,7 @@ export function SidebarNav({
                   '&.active': {
                     bgcolor: 'action.selected',
                     color: 'primary.main',
+                    boxShadow: `inset 4px 0 0 ${PRIMARY_COLOUR}`,
                     '& .MuiListItemIcon-root': { color: 'primary.main' },
                   },
                 }}

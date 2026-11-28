@@ -8,7 +8,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SystemStyleObject } from '@mui/system';
 import { Fragment, useId, type ReactNode, type Ref } from 'react';
 import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
-import { PRIMARY_COLOUR, primaryTint } from '../../app/theme';
+import { CONTROL_EDGE, PRIMARY_COLOUR, primaryTint } from '../../app/theme';
 
 export interface Choice {
   value: string;
@@ -164,7 +164,7 @@ export function ChoiceGroup({
                 cursor: disabled ? 'default' : 'pointer',
                 userSelect: 'none',
                 border: 1,
-                borderColor: invalid ? 'error.main' : 'divider',
+                borderColor: invalid ? 'error.main' : CONTROL_EDGE,
                 color: 'text.primary',
                 bgcolor: 'background.paper',
                 opacity: disabled ? 0.6 : 1,
@@ -179,9 +179,13 @@ export function ChoiceGroup({
                 ...(checked && {
                   borderColor: 'primary.main',
                   boxShadow: `inset 0 0 0 1px ${PRIMARY_COLOUR}`,
-                  bgcolor: primaryTint(0.1),
-                  color: 'primary.main',
-                  '& svg': { color: 'primary.main' },
+                  ...(variant === 'chips'
+                    ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
+                    : {
+                        bgcolor: primaryTint(0.18),
+                        color: 'primary.main',
+                        '& svg': { color: 'primary.main' },
+                      }),
                 }),
               }}
             >

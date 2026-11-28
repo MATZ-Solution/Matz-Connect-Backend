@@ -56,6 +56,11 @@ export const GLOW_RING = [
   `0 16px 40px -20px rgba(var(--mui-palette-primary-mainChannel) / 0.55)`,
 ].join(', ');
 
+const LIGHT_LIFT = '0 1px 2px rgba(16, 26, 22, 0.1), 0 6px 18px -10px rgba(16, 26, 22, 0.28)';
+
+/** The edge of things you can press or type in, clear in both schemes. */
+export const CONTROL_EDGE = 'rgba(var(--mui-palette-text-primaryChannel) / 0.42)';
+
 const HEADING_FONT = '"Sora", "Segoe UI", system-ui, sans-serif';
 const BODY_FONT = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
 
@@ -81,10 +86,14 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#e9ece4', paper: '#ffffff' },
+        background: { default: '#e3e7dd', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
-        divider: '#bfc4b6',
-        action: { active: 'rgba(16, 26, 22, 0.74)' },
+        divider: '#b4baa9',
+        action: {
+          active: 'rgba(16, 26, 22, 0.78)',
+          hover: 'rgba(31, 93, 85, 0.09)',
+          selected: 'rgba(31, 93, 85, 0.17)',
+        },
         chart: {
           series1: '#2a78d6',
           series2: '#eb6834',
@@ -138,7 +147,7 @@ export const theme = createTheme({
     // Boxes to type in need an edge that can be seen without hunting for it.
     MuiOutlinedInput: {
       styleOverrides: {
-        notchedOutline: { borderColor: 'rgba(var(--mui-palette-text-primaryChannel) / 0.42)' },
+        notchedOutline: { borderColor: CONTROL_EDGE },
       },
     },
     MuiPaper: {
@@ -149,6 +158,7 @@ export const theme = createTheme({
         // the variant every card in the app already uses, so the whole product picks it up.
         outlined: ({ theme }) => ({
           borderColor: theme.vars.palette.divider,
+          boxShadow: LIGHT_LIFT,
           ...theme.applyStyles('dark', {
             backgroundColor: paperTint(0.75),
             backdropFilter: 'blur(20px)',
@@ -163,6 +173,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderColor: theme.vars.palette.divider,
+          boxShadow: LIGHT_LIFT,
           ...liftOnInteraction,
           ...theme.applyStyles('dark', {
             backgroundColor: paperTint(0.75),
@@ -177,6 +188,8 @@ export const theme = createTheme({
     // columns, and long text (descriptions, audit details) opts back into wrapping.
     MuiTableCell: {
       styleOverrides: {
+        // The library's row lines are almost invisible on white.
+        root: ({ theme }) => ({ borderBottomColor: theme.vars.palette.divider }),
         head: ({ theme }) => ({
           fontWeight: 700,
           fontSize: '0.8125rem',
@@ -197,7 +210,14 @@ export const theme = createTheme({
     MuiTableRow: {
       styleOverrides: { root: { '&:last-of-type > td': { borderBottom: 0 } } },
     },
-    MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          '&.MuiChip-outlined.MuiChip-colorDefault': { borderColor: CONTROL_EDGE },
+        },
+      },
+    },
     MuiDialogTitle: {
       styleOverrides: { root: { fontFamily: HEADING_FONT, fontWeight: 600, fontSize: '1.125rem' } },
     },
