@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, respond, stubApi, TEST_TIMEZONE } from '../../test/api-stub';
 import { MERN, entryFixture } from '../../test/fixtures';
+import { stubPhone } from '../../test/phone';
 import { renderAppAt } from '../../test/render';
 
 const today = todayIn(TEST_TIMEZONE);
@@ -62,6 +63,20 @@ describe('Home / Today (EMP05)', () => {
     const week = await screen.findByRole('region', { name: 'This week' });
     expect(week).toHaveTextContent('2h 45m in 2 entries');
     expect(within(week).getByText('Monday')).toBeInTheDocument();
+  });
+
+  it('sums the day up in one line on a phone, with one button to log more (DEC-047)', async () => {
+    stubPhone();
+    stubToday();
+
+    renderAppAt('/');
+
+    expect(await screen.findByText('2h 45m logged · 2 entries · next 12:15')).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(within(main).queryByRole('link', { name: 'New entry' })).not.toBeInTheDocument();
+    expect(
+      within(main).getByRole('link', { name: 'Log the next entry from 12:15' }),
+    ).toBeInTheDocument();
   });
 
   it('opens New Log Entry from the "New entry" button', async () => {

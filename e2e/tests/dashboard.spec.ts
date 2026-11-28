@@ -20,7 +20,7 @@ test.describe('dashboards (VA04, TL01, TL02, ADM01)', () => {
 
     const projects = page.getByRole('table', { name: 'Hours per project' });
     await expect(projects.getByRole('row', { name: new RegExp(SEEDED.project) })).toContainText(
-      '3.00',
+      '3h',
     );
     const members = page.getByRole('table', { name: 'Hours per member' });
     await expect(members.getByRole('row', { name: new RegExp(employee.name) })).toBeVisible();

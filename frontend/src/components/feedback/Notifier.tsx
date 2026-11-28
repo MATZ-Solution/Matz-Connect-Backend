@@ -1,6 +1,7 @@
 import Alert, { type AlertColor } from '@mui/material/Alert';
 import Snackbar from '@mui/material/Snackbar';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { TAB_BAR_SPACE } from '../layout/tab-bar';
 
 interface Notification {
   id: number;
@@ -37,6 +38,8 @@ export function NotifierProvider({ children }: { children: ReactNode }) {
           if (reason !== 'clickaway') setOpen(false);
         }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        // Above the phone's tab bar.
+        sx={{ bottom: { xs: TAB_BAR_SPACE, md: 24 } }}
       >
         <Alert
           onClose={() => setOpen(false)}

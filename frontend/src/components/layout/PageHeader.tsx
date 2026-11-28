@@ -22,7 +22,7 @@ export function PageHeader({
         alignItems: 'flex-end',
         justifyContent: 'space-between',
         gap: 2,
-        mb: 3,
+        mb: { xs: 2, sm: 3 },
       }}
     >
       <Box sx={{ minWidth: 0 }}>

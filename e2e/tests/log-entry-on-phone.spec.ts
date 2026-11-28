@@ -19,12 +19,12 @@ test('logs an entry on a phone-sized screen (VA04, EMP06–EMP10)', async ({ pag
   await page.getByLabel('Start time').fill(start);
   await page.getByLabel('End time').fill(end);
   // EMP09: hours are shown before saving, calculated from the times.
-  await expect(page.getByText('1.00 hours')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^1h$/ })).toBeVisible();
   // DEC-030: a meeting has no status to choose.
   await expect(page.getByRole('radiogroup', { name: 'Status' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Save entry' }).click();
 
-  await expect(page.getByText(/Entry saved: 1\.00 hours/)).toBeVisible();
+  await expect(page.getByText(/Entry saved: 1h\./)).toBeVisible();
   // EMP10: the form clears and stays open for the next entry.
   await expect(page.getByLabel('Description')).toHaveValue('');
 

@@ -9,6 +9,8 @@ import CardActionArea from '@mui/material/CardActionArea';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { minutesToHours, todayIn } from '@matz/shared';
 import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -57,6 +59,13 @@ function SummaryTile({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+/** The day in one line, for a phone: "4h 1m logged · 3 entries · next 21:59". */
+function daySummary(hours: number, count: number, nextStart: string | null | undefined): string {
+  const parts = [`${formatHours(hours)} logged`, `${count} ${count === 1 ? 'entry' : 'entries'}`];
+  if (nextStart) parts.push(`next ${nextStart}`);
+  return parts.join(' · ');
+}
+
 /**
  * Home / Today (EMP05): where every role lands after signing in. Shows today's date and entries
  * in the company timezone (D05), with a running total of hours, a timeline of the day, and a
@@ -68,6 +77,8 @@ export function HomePage() {
   const timeZone = settings.data?.companyTimezone;
   const today = timeZone ? todayIn(timeZone) : undefined;
   const entries = useOwnEntriesBetween(today, today);
+  const theme = useTheme();
+  const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const editing = useEntryEditing(timeZone);
   const todays = entries.data?.data ?? [];
   const totalHours = minutesToHours(todays.reduce((total, entry) => total + entry.minutes, 0));
@@ -86,31 +97,41 @@ export function HomePage() {
             ? `${greeting(timeZone)}, ${firstName(user.name)} · ${formatLongDate(new Date(), timeZone)}`
             : undefined
         }
-        action={newEntryButton('New entry')}
+        // A phone has the New tab and the button under the day's entries (DEC-047).
+        action={onPhone ? undefined : newEntryButton('New entry')}
       />
 
       <Paper variant="outlined">
         <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gap: 2.5 }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 1.5,
-              gridTemplateColumns: {
-                xs: 'minmax(0, 1fr)',
-                sm: 'repeat(3, minmax(0, 1fr))',
-              },
-            }}
-          >
-            <SummaryTile
-              label="Logged today"
-              value={loaded ? formatHours(totalHours) : <Skeleton width={120} />}
-            />
-            <SummaryTile label="Entries" value={loaded ? todays.length : <Skeleton width={40} />} />
-            <SummaryTile
-              label="Next entry starts"
-              value={loaded ? (nextStart ?? '—') : <Skeleton width={60} />}
-            />
-          </Box>
+          {onPhone ? (
+            <Typography sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+              {loaded ? daySummary(totalHours, todays.length, nextStart) : <Skeleton />}
+            </Typography>
+          ) : (
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 1.5,
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr)',
+                  sm: 'repeat(3, minmax(0, 1fr))',
+                },
+              }}
+            >
+              <SummaryTile
+                label="Logged today"
+                value={loaded ? formatHours(totalHours) : <Skeleton width={120} />}
+              />
+              <SummaryTile
+                label="Entries"
+                value={loaded ? todays.length : <Skeleton width={40} />}
+              />
+              <SummaryTile
+                label="Next entry starts"
+                value={loaded ? (nextStart ?? '—') : <Skeleton width={60} />}
+              />
+            </Box>
+          )}
           {todays.length > 0 && <DayTimeline entries={todays} />}
         </Box>
 

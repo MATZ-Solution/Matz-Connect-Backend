@@ -41,6 +41,10 @@ export interface RowGroups<T> {
   key: (row: T) => string;
   /** `partial`: the group may continue on another page. */
   heading: (rows: readonly T[], partial: boolean) => ReactNode;
+  /** A phone's compact card for one row. */
+  card: (row: T, actions: ReactNode) => ReactNode;
+  /** What the phone's order button says for each direction. */
+  order: { ascending: string; descending: string };
 }
 
 export interface DataTableProps<T> {
@@ -127,7 +131,12 @@ export function DataTable<T>({
   if (error && !rows) return <ErrorState error={error} onRetry={onRetry} />;
 
   const shown = groups ? columns.map((column) => ({ ...column, ...column.whenGrouped })) : columns;
-  const runs = groupRows(rows ?? [], groups?.key);
+  const runs = groupRows(rows ?? [], groups?.key).map((run, index, all) => ({
+    ...run,
+    // The first and last groups of a page may carry on beyond it.
+    partial:
+      (index === 0 && page > 1) || (index === all.length - 1 && page * pageSize < totalItems),
+  }));
   const dataRow = (row: T) => (
     <TableRow key={getRowId(row)} hover>
       {shown.map((column) => (
@@ -155,6 +164,7 @@ export function DataTable<T>({
           sort={sort}
           onSortChange={onSortChange}
           rowActions={rowActions}
+          grouped={groups && { ...groups, runs }}
         />
       ) : (
         /* A wide table scrolls inside its card on small tablets. Positioned, so that the screen-reader-only
@@ -205,26 +215,21 @@ export function DataTable<T>({
               </TableRow>
             </TableHead>
             {groups && runs.length > 0 ? (
-              runs.map((run, index) => {
-                const partial =
-                  (index === 0 && page > 1) ||
-                  (index === runs.length - 1 && page * pageSize < totalItems);
-                return (
-                  <TableBody key={`${run.key}-${index}`}>
-                    <TableRow>
-                      <TableCell
-                        component="th"
-                        scope="rowgroup"
-                        colSpan={columnCount}
-                        sx={{ bgcolor: 'action.hover', py: 1 }}
-                      >
-                        {groups.heading(run.rows, partial)}
-                      </TableCell>
-                    </TableRow>
-                    {run.rows.map(dataRow)}
-                  </TableBody>
-                );
-              })
+              runs.map((run, index) => (
+                <TableBody key={`${run.key}-${index}`}>
+                  <TableRow>
+                    <TableCell
+                      component="th"
+                      scope="rowgroup"
+                      colSpan={columnCount}
+                      sx={{ bgcolor: 'action.hover', py: 1 }}
+                    >
+                      {groups.heading(run.rows, run.partial)}
+                    </TableCell>
+                  </TableRow>
+                  {run.rows.map(dataRow)}
+                </TableBody>
+              ))
             ) : (
               <TableBody>
                 {isLoading && !rows ? (

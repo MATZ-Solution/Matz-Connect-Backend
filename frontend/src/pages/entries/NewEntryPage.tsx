@@ -21,16 +21,24 @@ export function NewEntryPage() {
   // DEC-046: a wide screen has room to show the day being added to, beside the form.
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
+  // DEC-047: on a phone the form starts at once; the Today tab is the way back.
+  const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
   return (
     <>
       <PageHeader
         title="New log entry"
-        description="Log one task, meeting or learning session. The form stays open for the next one."
+        description={
+          onPhone
+            ? undefined
+            : 'Log one task, meeting or learning session. The form stays open for the next one.'
+        }
         action={
-          <Button component={RouterLink} to="/" startIcon={<ArrowBackRounded />}>
-            Back to Today
-          </Button>
+          onPhone ? undefined : (
+            <Button component={RouterLink} to="/" startIcon={<ArrowBackRounded />}>
+              Back to Today
+            </Button>
+          )
         }
       />
       <Box

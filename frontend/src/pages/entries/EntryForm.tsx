@@ -293,7 +293,12 @@ export function EntryForm({
   });
 
   return (
-    <Stack component="form" onSubmit={(event) => void onSubmit(event)} noValidate spacing={3}>
+    <Stack
+      component="form"
+      onSubmit={(event) => void onSubmit(event)}
+      noValidate
+      spacing={{ xs: 2, sm: 3 }}
+    >
       {formError && <Alert severity="error">{formError}</Alert>}
 
       <Stack spacing={2}>

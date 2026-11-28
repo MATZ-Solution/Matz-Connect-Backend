@@ -19,10 +19,10 @@ export async function signIn(page: Page, user: E2eUser): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 }
 
-/** Opens a screen from the main menu, which sits behind a menu button on phones (UI01). */
+/** Opens a screen from the main menu, which sits behind the More tab on phones (UI01). */
 export async function openFromMenu(page: Page, label: string): Promise<void> {
-  const menuButton = page.getByRole('button', { name: 'Open menu' });
-  if (await menuButton.isVisible()) await menuButton.click();
+  const moreTab = page.getByRole('button', { name: 'More', exact: true });
+  if (await moreTab.isVisible()) await moreTab.click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click();
 }
 

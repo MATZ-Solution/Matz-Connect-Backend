@@ -26,14 +26,21 @@ const LAYOUT: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
   // One column on phones (DEC-042); three read at a glance on wider screens.
   tiles: {
     display: 'grid',
-    gap: 1,
+    gap: { xs: 0.75, sm: 1 },
     gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
   },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 1 },
 };
 
 const SHAPE: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
-  tiles: { minHeight: 52, px: 1.5, py: 1, borderRadius: 1, fontWeight: 600 },
+  // Shorter on phones, still a comfortable target, so the rest of the form is closer.
+  tiles: {
+    minHeight: { xs: 44, sm: 52 },
+    px: 1.5,
+    py: { xs: 0.5, sm: 1 },
+    borderRadius: 1,
+    fontWeight: 600,
+  },
   chips: { minHeight: 36, px: 1.75, py: 0.5, borderRadius: 999, fontSize: '0.875rem' },
 };
 

@@ -1,10 +1,14 @@
 import FilterAltOffOutlined from '@mui/icons-material/FilterAltOffOutlined';
+import FilterListRounded from '@mui/icons-material/FilterListRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import type { EntityRef } from '@matz/shared';
+import { useState } from 'react';
 import { DateRangeFilter, FilterSelect, ListToolbar } from '../../components/data/ListToolbar';
 import { RowActionsMenu } from '../../components/data/RowActionsMenu';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -30,39 +34,63 @@ export function HistoryPage() {
   const editing = useEntryEditing(settings.data?.companyTimezone);
   const { from, to, projectId, skillId } = list.filters;
   const isFiltered = Boolean(from || to || projectId || skillId);
+  // DEC-047: on a phone the filters open on request, so the entries come first.
+  const theme = useTheme();
+  const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const inUse = [from || to, projectId, skillId].filter(Boolean).length;
 
   return (
     <>
       <PageHeader
         title="My history"
-        description="Everything you have logged. Entries can be changed on the day they were logged."
+        description={
+          onPhone
+            ? undefined
+            : 'Everything you have logged. Entries can be changed on the day they were logged.'
+        }
       />
       <Paper variant="outlined">
-        <ListToolbar>
-          <DateRangeFilter
-            from={from}
-            to={to}
-            onFromChange={(value) => list.setFilter('from', value)}
-            onToChange={(value) => list.setFilter('to', value)}
-          />
-          <FilterSelect
-            label="Project"
-            value={projectId}
-            options={toOptions(filters.data?.projects)}
-            onChange={(value) => list.setFilter('projectId', value)}
-          />
-          <FilterSelect
-            label="Skill"
-            value={skillId}
-            options={toOptions(filters.data?.skills)}
-            onChange={(value) => list.setFilter('skillId', value)}
-          />
-          {isFiltered && (
-            <Button startIcon={<FilterAltOffOutlined />} onClick={list.clearFilters}>
-              Clear filters
+        {onPhone && (
+          <Box sx={{ p: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<FilterListRounded />}
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {inUse > 0 ? `Filter (${inUse})` : 'Filter'}
             </Button>
-          )}
-        </ListToolbar>
+          </Box>
+        )}
+        {(!onPhone || filtersOpen) && (
+          <ListToolbar>
+            <DateRangeFilter
+              from={from}
+              to={to}
+              onFromChange={(value) => list.setFilter('from', value)}
+              onToChange={(value) => list.setFilter('to', value)}
+            />
+            <FilterSelect
+              label="Project"
+              value={projectId}
+              options={toOptions(filters.data?.projects)}
+              onChange={(value) => list.setFilter('projectId', value)}
+            />
+            <FilterSelect
+              label="Skill"
+              value={skillId}
+              options={toOptions(filters.data?.skills)}
+              onChange={(value) => list.setFilter('skillId', value)}
+            />
+            {isFiltered && (
+              <Button startIcon={<FilterAltOffOutlined />} onClick={list.clearFilters}>
+                Clear filters
+              </Button>
+            )}
+          </ListToolbar>
+        )}
         <EntryTable
           caption="My entries"
           list={list}

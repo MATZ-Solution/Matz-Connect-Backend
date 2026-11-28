@@ -1,13 +1,76 @@
+import SwapVertRounded from '@mui/icons-material/SwapVertRounded';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Fragment, type ReactNode } from 'react';
 import { EmptyState } from '../feedback/EmptyState';
-import type { Column } from './DataTable';
+import type { Column, RowGroups } from './DataTable';
 
 const SKELETON_CARDS = 3;
+const CARD = { border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, minWidth: 0 } as const;
+const LIST = {
+  listStyle: 'none',
+  m: 0,
+  p: 0,
+  display: 'grid',
+  gap: 1.5,
+  gridTemplateColumns: 'minmax(0, 1fr)',
+} as const;
+
+/** Rows already split into their groups. */
+export type GroupedRows<T> = RowGroups<T> & {
+  runs: readonly { key: string; rows: readonly T[]; partial: boolean }[];
+};
+
+/** DEC-047: compact cards under a heading for each group, e.g. a day and its total. */
+function GroupedCards<T>({
+  caption,
+  grouped,
+  getRowId,
+  sort,
+  onSortChange,
+  rowActions,
+}: {
+  caption: string;
+  grouped: GroupedRows<T>;
+  getRowId: (row: T) => string;
+  sort: string | undefined;
+  onSortChange: ((sort: string) => void) | undefined;
+  rowActions: ((row: T) => ReactNode) | undefined;
+}) {
+  const descending = sort?.startsWith('-') ?? false;
+  return (
+    <Box sx={{ p: 1.5 }}>
+      {onSortChange && sort !== undefined && (
+        <Button
+          size="small"
+          startIcon={<SwapVertRounded />}
+          onClick={() => onSortChange(descending ? sort.slice(1) : `-${sort}`)}
+          sx={{ mb: 1 }}
+        >
+          {descending ? grouped.order.descending : grouped.order.ascending}
+        </Button>
+      )}
+      <Box component="ul" aria-label={caption} sx={LIST}>
+        {grouped.runs.map((run, index) => (
+          <Box component="li" key={`${run.key}-${index}`} sx={{ minWidth: 0 }}>
+            <Box sx={{ mb: 0.75, px: 0.5 }}>{grouped.heading(run.rows, run.partial)}</Box>
+            <Box component="ul" sx={{ ...LIST, gap: 1 }}>
+              {run.rows.map((row) => (
+                <Box component="li" key={getRowId(row)} sx={CARD}>
+                  {grouped.card(row, rowActions?.(row))}
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
 
 /** Sorting without header cells to click: one choice per sortable column and direction. */
 function SortBy<T>({
@@ -108,6 +171,7 @@ export function CardList<T>({
   sort,
   onSortChange,
   rowActions,
+  grouped,
 }: {
   caption: string;
   columns: readonly Column<T>[];
@@ -118,6 +182,7 @@ export function CardList<T>({
   sort?: string | undefined;
   onSortChange?: ((sort: string) => void) | undefined;
   rowActions?: ((row: T) => ReactNode) | undefined;
+  grouped?: GroupedRows<T> | undefined;
 }) {
   if (isLoading && !rows) {
     return (
@@ -129,6 +194,18 @@ export function CardList<T>({
     );
   }
   if (!rows || rows.length === 0) return <EmptyState title={emptyMessage} />;
+  if (grouped) {
+    return (
+      <GroupedCards
+        caption={caption}
+        grouped={grouped}
+        getRowId={getRowId}
+        sort={sort}
+        onSortChange={onSortChange}
+        rowActions={rowActions}
+      />
+    );
+  }
 
   const [heading, ...details] = columns;
   // Columns a narrow screen would hide are the secondary ones: kept, but folded away.
@@ -141,24 +218,9 @@ export function CardList<T>({
       {onSortChange && sort !== undefined && (
         <SortBy columns={columns} sort={sort} onSortChange={onSortChange} />
       )}
-      <Box
-        component="ul"
-        aria-label={caption}
-        sx={{
-          listStyle: 'none',
-          m: 0,
-          p: 0,
-          display: 'grid',
-          gap: 1.5,
-          gridTemplateColumns: 'minmax(0, 1fr)',
-        }}
-      >
+      <Box component="ul" aria-label={caption} sx={LIST}>
         {rows.map((row) => (
-          <Box
-            component="li"
-            key={getRowId(row)}
-            sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, minWidth: 0 }}
-          >
+          <Box component="li" key={getRowId(row)} sx={CARD}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <Box sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: 'anywhere' }}>
                 {heading?.render(row)}

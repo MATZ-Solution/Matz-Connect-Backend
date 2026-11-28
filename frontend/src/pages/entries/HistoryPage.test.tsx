@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, respond, stubApi } from '../../test/api-stub';
 import { MERN, entryFixture } from '../../test/fixtures';
+import { stubPhone } from '../../test/phone';
 import { renderAppAt } from '../../test/render';
 
 beforeAll(async () => {
@@ -59,5 +60,42 @@ describe('My History filters (EMP14)', () => {
       expect(last?.query.get('projectId')).toBeNull();
     });
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+});
+
+describe('My History on a phone (DEC-047)', () => {
+  const open = () => {
+    stubPhone();
+    stubApi({ role: 'employee', team: MERN }, (request) => {
+      if (request.path === '/me/entries') return respond(200, page([entryFixture]));
+      if (request.path === '/me/entries/filters') {
+        return respond(200, { data: { projects: [], skills: [] } });
+      }
+      return undefined;
+    });
+    renderAppAt('/history');
+  };
+
+  it('keeps the filters behind a Filter button', async () => {
+    open();
+
+    const filter = await screen.findByRole('button', { name: 'Filter' });
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+
+    await userEvent.click(filter);
+
+    expect(screen.getByLabelText('From')).toBeInTheDocument();
+    expect(filter).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it("lists compact cards under each day's date and total", async () => {
+    open();
+
+    const list = await screen.findByRole('list', { name: 'My entries' });
+    expect(await within(list).findByText('20 Sep 2026')).toBeInTheDocument();
+    expect(within(list).getByText('Total 1h 30m')).toBeInTheDocument();
+    expect(within(list).getByText('09:00–10:30 · 1h 30m')).toBeInTheDocument();
+    expect(within(list).getByText('In Progress')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Newest first' })).toBeInTheDocument();
   });
 });

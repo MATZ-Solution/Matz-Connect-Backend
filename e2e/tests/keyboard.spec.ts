@@ -8,16 +8,17 @@ test('signs in and logs an entry with the keyboard alone (NFR14)', async ({
   page,
   browserName,
 }, testInfo) => {
-  const { admin } = e2eUsers();
+  // An employee: the Admin logs different entry types (DEC-031).
+  const { employee } = e2eUsers();
   const next = nextKey(browserName);
   // A morning hour, different for each browser project (they share one database).
   const hour = twoDigits(hourFor(testInfo, 6));
   await open(page, '/login');
 
   await tabTo(page, page.getByLabel('Email'), next);
-  await page.keyboard.type(admin.email);
+  await page.keyboard.type(employee.email);
   await tabTo(page, page.getByLabel('Password', { exact: true }), next);
-  await page.keyboard.type(admin.password);
+  await page.keyboard.type(employee.password);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 
@@ -30,18 +31,18 @@ test('signs in and logs an entry with the keyboard alone (NFR14)', async ({
   await tabTo(page, page.getByRole('radio', { name: 'Project Work', exact: true }), next);
   await chooseRadioWithKeyboard(page, 'Admin/Documentation');
   await tabTo(page, page.getByLabel('Description'), next);
-  await page.keyboard.type(`Wrote the Admin guide (${testInfo.project.name})`);
+  await page.keyboard.type(`Wrote the user guide (${testInfo.project.name})`);
   await tabTo(page, page.getByLabel('Start time'), next);
   await typeTime(page, browserName, hour, '00');
   await tabTo(page, page.getByLabel('End time'), next);
   await typeTime(page, browserName, hour, '30');
-  await expect(page.getByText('0.50 hours')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^30m$/ })).toBeVisible();
   await tabTo(page, page.getByRole('radio', { name: 'Completed', exact: true }), next);
   await chooseRadioWithKeyboard(page, 'Completed');
   await tabTo(page, page.getByRole('button', { name: 'Save entry' }), next);
   await page.keyboard.press('Enter');
 
-  await expect(page.getByText(/Entry saved: 0\.50 hours/)).toBeVisible();
+  await expect(page.getByText(/Entry saved: 30m\./)).toBeVisible();
 });
 
 /**

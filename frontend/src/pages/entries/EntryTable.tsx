@@ -107,7 +107,55 @@ const BY_DAY: RowGroups<LogEntryDto> = {
       </Box>
     );
   },
+  card: (entry, actions) => <EntryCard entry={entry} actions={actions} />,
+  order: { ascending: 'Oldest first', descending: 'Newest first' },
 };
+
+/** DEC-047: an entry on a phone: its type, when and how long, status, and what it was. */
+function EntryCard({ entry, actions }: { entry: LogEntryDto; actions: ReactNode }) {
+  const reference = entry.project?.name ?? entry.skill?.name ?? entry.withTeam?.name;
+  return (
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ flex: 1, minWidth: 0, fontWeight: 700 }}>
+          <EntryTypeLabel entry={entry} />
+        </Box>
+        {actions && <Box sx={{ my: -0.75, mr: -0.75 }}>{actions}</Box>}
+      </Box>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          my: 0.5,
+        }}
+      >
+        <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {`${formatTimeRange(entry.startTime, entry.endTime)} · ${formatHours(entry.hours)}`}
+        </Typography>
+        <StatusChip
+          tone={STATUS_TONES.entry[entry.status]}
+          label={ENTRY_STATUS_LABELS[entry.status]}
+        />
+      </Box>
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary',
+          overflowWrap: 'anywhere',
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+        }}
+      >
+        {reference ? `${reference} · ${entry.description}` : entry.description}
+      </Typography>
+    </>
+  );
+}
 
 /** An entry type with its icon; the name is always written out (not colour alone). */
 function EntryTypeLabel({ entry }: { entry: LogEntryDto }) {
@@ -115,7 +163,7 @@ function EntryTypeLabel({ entry }: { entry: LogEntryDto }) {
   const Icon = ENTRY_TYPE_ICONS[type];
   const colourFor = useEntryTypeColour();
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: { sm: 'nowrap' } }}>
       <Icon aria-hidden sx={{ fontSize: 18, color: colourFor(type) }} />
       {entry.category?.name ?? ENTRY_TYPE_LABELS[type]}
     </Box>
