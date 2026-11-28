@@ -65,7 +65,7 @@ function buildWeeks(
 
 function describe(cell: Cell): string {
   const date = formatCalendarDate(cell.date);
-  if (cell.worked > 0) return `${date}: ${formatHours(cell.worked)} hours worked`;
+  if (cell.worked > 0) return `${date}: ${formatHours(cell.worked)} worked`;
   if (cell.leave > 0) return `${date}: Leave/Off`;
   return `${date}: ${cell.weekday ? 'nothing logged' : 'weekend'}`;
 }

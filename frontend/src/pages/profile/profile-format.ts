@@ -11,7 +11,7 @@ export function compareWithPrevious(current: number, previous: number): string {
   if (current === 0 && previous === 0) return '';
   if (previous === 0) return 'Nothing was logged in the previous period';
   if (current === 0) {
-    return `Nothing logged this period, against ${formatHours(previous)} hours before`;
+    return `Nothing logged this period, against ${formatHours(previous)} before`;
   }
   const change = Math.round(((current - previous) / previous) * 100);
   if (Math.abs(change) < SAME_WITHIN_PERCENT) return 'About the same as the previous period';

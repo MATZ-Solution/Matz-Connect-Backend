@@ -84,7 +84,7 @@ export function FilterSelect({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       slotProps={SHOW_ALL_CHOICE}
-      sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 } }}
+      sx={{ minWidth: { xs: '100%', sm: 160 } }}
     >
       <MenuItem value="">All</MenuItem>
       {options.map((option) => (
@@ -117,7 +117,7 @@ export function DateFilter({
       label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 } }}
+      sx={{ minWidth: { xs: '100%', sm: 160 } }}
       slotProps={{ inputLabel: { shrink: true }, htmlInput: { min, max } }}
     />
   );

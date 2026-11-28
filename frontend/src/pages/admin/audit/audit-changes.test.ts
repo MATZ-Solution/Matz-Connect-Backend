@@ -25,7 +25,7 @@ describe('describeChanges (ADM13)', () => {
     expect(changes).toEqual([
       { field: 'Type', before: 'Meeting', after: 'Project Work' },
       { field: 'End', before: '10:00', after: '11:30' },
-      { field: 'Hours', before: '1.00', after: '2.50' },
+      { field: 'Hours', before: '1h', after: '2h 30m' },
       { field: 'Status', before: 'In Progress', after: 'Completed' },
     ]);
   });

@@ -7,7 +7,7 @@ export function savedMessage(
   prefix: string,
   result: SaveEntryResponse,
 ): { message: string; severity: AlertColor } {
-  const saved = `${prefix}: ${formatHours(result.data.hours)} hours.`;
+  const saved = `${prefix}: ${formatHours(result.data.hours)}.`;
   const [warning] = result.meta.warnings;
   return warning
     ? { message: `${saved} ${warning.message}`, severity: 'warning' }

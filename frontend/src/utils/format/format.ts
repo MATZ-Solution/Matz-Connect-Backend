@@ -1,4 +1,4 @@
-import type { CalendarDate } from '@matz/shared';
+import { formatDuration, type CalendarDate } from '@matz/shared';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -61,9 +61,17 @@ export function formatPercent(share: number): string {
   return `${(share * 100).toFixed(1)}%`;
 }
 
-/** Hours always with two decimal places, e.g. "1.50" (UI09). */
+/**
+ * Hours as hours and minutes, e.g. 1.5 → "1h 30m" (DEC-039, replacing UI09's two decimals). The
+ * server sends hours rounded to two decimals, which still give back the exact minutes.
+ */
 export function formatHours(hours: number): string {
-  return hours.toFixed(2);
+  return formatDuration(hours * 60);
+}
+
+/** Adds hours up in whole minutes, so figures that were each rounded to two decimals don't drift. */
+export function sumHours(values: readonly number[]): number {
+  return values.reduce((minutes, hours) => minutes + Math.round(hours * 60), 0) / 60;
 }
 
 /** "09:00–10:30". */

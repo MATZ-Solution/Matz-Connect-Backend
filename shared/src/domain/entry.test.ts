@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../lib/calendar-date.js';
 import {
   durationMinutes,
+  formatDuration,
   isValidClockTime,
   minutesToHours,
   rangesOverlap,
@@ -111,5 +112,25 @@ describe('entry types by role (DEC-031)', () => {
     expect(isWorkedTime('other')).toBe(true);
     expect(requiredReference('team_talk')).toBe('team');
     expect(requiredReference('other')).toBeNull();
+  });
+});
+
+describe('durations as hours and minutes (DEC-039)', () => {
+  it.each([
+    [0, '0m'],
+    [5, '5m'],
+    [45, '45m'],
+    [60, '1h'],
+    [90, '1h 30m'],
+    [121, '2h 1m'],
+    [720, '12h'],
+    [60_000, '1000h'],
+  ])('writes %i minutes as %s', (minutes, text) => {
+    expect(formatDuration(minutes)).toBe(text);
+  });
+
+  it('rounds to whole minutes and keeps the sign of a negative difference', () => {
+    expect(formatDuration(89.6)).toBe('1h 30m');
+    expect(formatDuration(-90)).toBe('-1h 30m');
   });
 });

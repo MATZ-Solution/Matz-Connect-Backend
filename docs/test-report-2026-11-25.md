@@ -104,3 +104,20 @@ with a key kept outside the repository. Checked without a device:
 
 The `.apk` is not kept in the repository (it is rebuilt from the settings). See
 `android/README.md` for how to rebuild it and `docs/install-the-app.md` for installing it.
+
+## Additions of 28 Nov 2026 (DEC-039 to DEC-042)
+
+Built test-first: each change began with failing tests.
+
+- **Hours and minutes:** durations read "1h 30m"; the server's two-decimal hours give back exact
+  minutes for every minute of a day, and totals are added in minutes.
+- **Admin categories:** create, choose, log under, remove (with confirmation), re-add; names refused
+  when taken or permanent; past entries keep a removed category; only the Admin can manage them.
+- **Burndown chart:** target of 8 hours per weekday less leave, weekend work counted, never below
+  zero, summed in minutes; shown to the Admin only.
+- **Phones:** tables become one column of cards with a Sort by choice; secondary values fold under
+  "More details"; grids and entry-type tiles are one full-width column.
+
+A scripted walkthrough in Microsoft Edge, on a 1280 px computer and a 360 px phone, signed in as the
+Admin, an employee and a Team Lead and used the real screens: **91 checks, all passed**, with no page
+errors. It also checks that no phone screen scrolls sideways or still holds a table.

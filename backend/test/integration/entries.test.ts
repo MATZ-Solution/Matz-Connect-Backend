@@ -205,7 +205,7 @@ describe('time checks (EMP17, D03, D04, ERR08)', () => {
       warnings: [
         {
           code: 'DAILY_HOURS_OVER_LIMIT',
-          message: 'Your total for this day is now 13.50 hours, more than 12.',
+          message: 'Your total for this day is now 13h 30m, more than 12h.',
         },
       ],
     });

@@ -39,3 +39,6 @@ export const FIELD_LIMITS = {
   categoryMaxLength: 60,
   searchMaxLength: 100,
 } as const;
+
+/** DEC-041: a standard working day, which the burndown chart expects of each weekday. */
+export const STANDARD_DAY_HOURS = 8;

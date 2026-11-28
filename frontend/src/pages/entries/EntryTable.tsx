@@ -3,7 +3,6 @@ import Typography from '@mui/material/Typography';
 import {
   ENTRY_STATUS_LABELS,
   ENTRY_TYPE_LABELS,
-  type EntryType,
   type ListResponse,
   type LogEntryDto,
 } from '@matz/shared';
@@ -34,15 +33,16 @@ const COLUMNS: Column<LogEntryDto>[] = [
       </>
     ),
   },
-  { id: 'type', header: 'Type', render: (entry) => <EntryTypeLabel type={entry.entryType} /> },
+  { id: 'type', header: 'Type', render: (entry) => <EntryTypeLabel entry={entry} /> },
   {
     id: 'reference',
     header: 'Project / skill / team',
     hideBelow: 'sm',
+    onPhone: 'block',
     render: (entry) => {
       const reference = entry.project?.name ?? entry.skill?.name ?? entry.withTeam?.name;
       return (
-        <Box sx={{ minWidth: 220, whiteSpace: 'normal' }}>
+        <Box sx={{ minWidth: { sm: 220 }, whiteSpace: 'normal' }}>
           {reference && <Typography sx={{ fontWeight: 600 }}>{reference}</Typography>}
           <Typography
             variant="body2"
@@ -63,7 +63,7 @@ const COLUMNS: Column<LogEntryDto>[] = [
   },
   {
     id: 'hours',
-    header: 'Hours',
+    header: 'Duration',
     align: 'right',
     render: (entry) => (
       <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -75,6 +75,7 @@ const COLUMNS: Column<LogEntryDto>[] = [
     id: 'status',
     header: 'Status',
     hideBelow: 'sm',
+    onPhone: 'main',
     render: (entry) => (
       <StatusChip
         tone={STATUS_TONES.entry[entry.status]}
@@ -85,13 +86,14 @@ const COLUMNS: Column<LogEntryDto>[] = [
 ];
 
 /** An entry type with its icon; the name is always written out (not colour alone). */
-function EntryTypeLabel({ type }: { type: EntryType }) {
+function EntryTypeLabel({ entry }: { entry: LogEntryDto }) {
+  const type = entry.entryType;
   const Icon = ENTRY_TYPE_ICONS[type];
   const colourFor = useEntryTypeColour();
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
       <Icon aria-hidden sx={{ fontSize: 18, color: colourFor(type) }} />
-      {ENTRY_TYPE_LABELS[type]}
+      {entry.category?.name ?? ENTRY_TYPE_LABELS[type]}
     </Box>
   );
 }

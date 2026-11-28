@@ -28,6 +28,7 @@ import { EmployeeModel } from '../models/employee.model.js';
 import { LogEntryModel } from '../models/log-entry.model.js';
 import { ProjectModel } from '../models/project.model.js';
 import { SkillModel } from '../models/skill.model.js';
+import { EntryCategoryModel } from '../models/entry-category.model.js';
 import { TeamModel } from '../models/team.model.js';
 import {
   averageHours,
@@ -61,6 +62,8 @@ export interface RawEntryRow {
   employee: string;
   team: string;
   entryType: EntryType;
+  /** DEC-040: the Admin's category of an Other entry, or ''. */
+  category: string;
   project: string;
   skill: string;
   description: string;
@@ -114,11 +117,12 @@ export class ReportsService {
    * once; the rosters are small next to the entries.
    */
   async *rawEntries(scope: ReportScope): AsyncGenerator<RawEntryRow> {
-    const [employees, teams, projects, skills] = await Promise.all([
+    const [employees, teams, projects, skills, categories] = await Promise.all([
       EmployeeModel.find().select('name').lean(),
       TeamModel.find().select('name').lean(),
       ProjectModel.find().select('name').lean(),
       SkillModel.find().select('name').lean(),
+      EntryCategoryModel.find().select('name').lean(),
     ]).then((lists) => lists.map(toNameLookup));
     const nameOf = (lookup: NameLookup | undefined, id: Types.ObjectId | null) =>
       (id && lookup?.get(id.toString())) ?? '';
@@ -135,6 +139,7 @@ export class ReportsService {
         entryType: entry.entryType,
         project: nameOf(projects, entry.projectId),
         skill: nameOf(skills, entry.skillId),
+        category: nameOf(categories, entry.categoryId),
         description: entry.description,
         startTime: entry.startTime,
         endTime: entry.endTime,

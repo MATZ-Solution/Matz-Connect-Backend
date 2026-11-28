@@ -32,11 +32,10 @@ const newEntryButton = (label: string) => (
 );
 
 /** One figure at the top of Today. */
-function SummaryTile({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
+function SummaryTile({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Box
       sx={{
-        gridColumn: wide ? { xs: '1 / -1', sm: 'auto' } : undefined,
         p: 1.5,
         borderRadius: 1,
         bgcolor: 'action.hover',
@@ -100,15 +99,14 @@ export function HomePage() {
               display: 'grid',
               gap: 1.5,
               gridTemplateColumns: {
-                xs: 'repeat(2, minmax(0, 1fr))',
+                xs: 'minmax(0, 1fr)',
                 sm: 'repeat(3, minmax(0, 1fr))',
               },
             }}
           >
             <SummaryTile
-              wide
               label="Logged today"
-              value={loaded ? `${formatHours(totalHours)} hours` : <Skeleton width={120} />}
+              value={loaded ? formatHours(totalHours) : <Skeleton width={120} />}
             />
             <SummaryTile label="Entries" value={loaded ? todays.length : <Skeleton width={40} />} />
             <SummaryTile

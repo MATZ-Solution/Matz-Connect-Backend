@@ -52,6 +52,11 @@ const options = {
   },
 };
 
+const NEW_CATEGORY_ID = '64b7f0c2a1b2c3d4e5f60898';
+const removedCategories: string[] = [];
+/** The Admin's categories in the stubbed options; the other roles have none. */
+const categoriesOf = (data: object) =>
+  (data as { categories?: { id: string; name: string }[] }).categories ?? [];
 const savedEntries: unknown[] = [];
 /** Entries already logged on the day shown, as the entry list returns them. */
 let dayEntries: unknown[] = [];
@@ -76,6 +81,24 @@ beforeEach(() => {
         const skill = { id: NEW_SKILL_ID, name: body.name, category: body.category ?? 'General' };
         options.data.skills.push(skill);
         return Promise.resolve(respond(201, { data: skill }));
+      }
+      if (url.endsWith('/entry-categories') && init?.method === 'POST') {
+        const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
+          name: string;
+        };
+        const category = { id: NEW_CATEGORY_ID, name: body.name };
+        categoriesOf(options.data).push(category);
+        return Promise.resolve(respond(201, { data: category }));
+      }
+      if (url.includes('/entry-categories/') && init?.method === 'DELETE') {
+        const id = url.split('/').at(-1);
+        removedCategories.push(id ?? '');
+        const list = categoriesOf(options.data);
+        list.splice(
+          list.findIndex((category) => category.id === id),
+          1,
+        );
+        return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (url.endsWith('/me/entries') && init?.method === 'POST') {
         const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as Record<
@@ -273,7 +296,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     setTime('Start time', '09:00');
     setTime('End time', '10:30');
 
-    expect(await screen.findByText('1.50 hours')).toBeInTheDocument();
+    expect(await screen.findByText('1h 30m')).toBeInTheDocument();
   });
 
   it('refuses an end time that is not after the start time (EMP17)', async () => {
@@ -302,7 +325,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
-    expect(await screen.findByText(/Entry saved: 1\.50 hours/)).toBeInTheDocument();
+    expect(await screen.findByText(/Entry saved: 1h 30m/)).toBeInTheDocument();
     expect(savedEntries[0]).toMatchObject({
       entryType: 'project_work',
       projectId: DAILY_LOG_ID,
@@ -350,7 +373,7 @@ describe('logging an entry quickly (NFR13)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'End 30 min after the start' }));
 
     expect(screen.getByLabelText('End time')).toHaveValue('09:30');
-    expect(await screen.findByText('0.50 hours')).toBeInTheDocument();
+    expect(await screen.findByText('30m')).toBeInTheDocument();
   });
 
   it('keeps notes out of the way until they are wanted', async () => {
@@ -481,5 +504,106 @@ describe('adding a skill of my own while logging (DEC-032)', () => {
 
     expect(await screen.findByText('Required')).toBeInTheDocument();
     expect(options.data.skills.map((skill) => skill.id)).not.toContain(NEW_SKILL_ID);
+  });
+});
+
+describe("the Admin's own categories (DEC-040)", () => {
+  const HIRING_ID = '64b7f0c2a1b2c3d4e5f60897';
+  const employeeUser = { ...session.data.user };
+  const optionsBefore = { ...options.data };
+
+  beforeEach(() => {
+    removedCategories.length = 0;
+    session.data.user = { ...employeeUser, name: 'Talha Sheikh', role: 'admin', team: null };
+    options.data = {
+      ...optionsBefore,
+      teams: [{ id: 't1', name: 'MERN Stack' }],
+      categories: [{ id: HIRING_ID, name: 'Hiring' }],
+    } as typeof options.data;
+  });
+
+  afterEach(() => {
+    session.data.user = employeeUser;
+    options.data = optionsBefore;
+  });
+
+  const types = () => screen.findByRole('radiogroup', { name: 'Entry type' });
+  const values = async () =>
+    within(await types())
+      .getAllByRole('radio')
+      .map((radio) => radio.getAttribute('value'));
+
+  async function fillAndSave() {
+    await userEvent.type(screen.getByLabelText('Description'), 'Interviews');
+    setTime('Start time', '10:00');
+    setTime('End time', '11:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+    await waitFor(() => expect(savedEntries).toHaveLength(1));
+  }
+
+  it('lists the saved categories between the two permanent choices', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('radio', { name: 'Hiring' });
+
+    expect(await values()).toEqual(['team_talk', `category:${HIRING_ID}`, 'other']);
+  });
+
+  it('gives only the saved categories a remove button', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('radio', { name: 'Hiring' });
+
+    expect(screen.getByRole('button', { name: 'Remove category Hiring' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remove category Other/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove category Talked/ })).toBeNull();
+  });
+
+  it('saves an entry under a chosen category', async () => {
+    renderAppAt('/entries/new');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Hiring' }));
+    await fillAndSave();
+
+    expect(savedEntries[0]).toMatchObject({ entryType: 'other', categoryId: HIRING_ID });
+  });
+
+  it('makes a new category while logging, selects it, and saves under it', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('radio', { name: 'Hiring' });
+    await userEvent.click(screen.getByRole('radio', { name: 'Other' }));
+
+    await userEvent.type(screen.getByLabelText('Save as a new category (optional)'), 'Budget');
+    await userEvent.click(screen.getByRole('button', { name: 'Add category' }));
+
+    expect(await screen.findByRole('radio', { name: 'Budget' })).toBeChecked();
+    await fillAndSave();
+    expect(savedEntries[0]).toMatchObject({ entryType: 'other', categoryId: NEW_CATEGORY_ID });
+  });
+
+  it('removes a category after asking, and falls back to Other if it was chosen', async () => {
+    renderAppAt('/entries/new');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Hiring' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove category Hiring' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Hiring?' });
+    expect(dialog).toHaveTextContent('Past entries keep it');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+
+    // The page behind an open dialog is hidden, so wait for the dialog to close first.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Hiring' })).toBeNull());
+    expect(removedCategories).toEqual([HIRING_ID]);
+    expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked();
+  });
+
+  it('keeps a category when the Admin cancels the removal', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('radio', { name: 'Hiring' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove category Hiring' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Hiring?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(removedCategories).toEqual([]);
+    expect(screen.getByRole('radio', { name: 'Hiring' })).toBeInTheDocument();
   });
 });

@@ -35,7 +35,7 @@ export function TimeRangeFields({
         sx={{
           display: 'grid',
           gap: 2,
-          gridTemplateColumns: { xs: '1fr 1fr', sm: '180px 180px' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '180px 180px' },
         }}
       >
         <FormTextField
@@ -86,7 +86,7 @@ export function TimeRangeFields({
         >
           {minutes === null
             ? 'Hours are calculated from the start and end time.'
-            : `${formatHours(minutesToHours(minutes))} hours`}
+            : `${formatHours(minutesToHours(minutes))}`}
         </Typography>
       </Box>
     </Box>

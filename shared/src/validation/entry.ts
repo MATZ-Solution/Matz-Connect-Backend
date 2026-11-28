@@ -33,6 +33,8 @@ export const entrySchema = z
     skillId: objectIdSchema.nullish(),
     /** DEC-031: the team an Admin talked with. Not the team the person belongs to (D01). */
     withTeamId: objectIdSchema.nullish(),
+    /** DEC-040: the Admin's own category for an Other entry. */
+    categoryId: objectIdSchema.nullish(),
     description: z
       .string()
       .trim()
@@ -74,6 +76,7 @@ export const entrySchema = z
       projectId: needs === 'project' ? (entry.projectId ?? null) : null,
       skillId: needs === 'skill' ? (entry.skillId ?? null) : null,
       withTeamId: needs === 'team' ? (entry.withTeamId ?? null) : null,
+      categoryId: entry.entryType === 'other' ? (entry.categoryId ?? null) : null,
       notes: entry.notes || null,
     };
   });

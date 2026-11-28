@@ -114,7 +114,7 @@ async function* rawEntryCells(rows: AsyncIterable<RawEntryRow>): AsyncGenerator<
       row.date,
       row.employee,
       row.team,
-      ENTRY_TYPE_LABELS[row.entryType],
+      row.category || ENTRY_TYPE_LABELS[row.entryType],
       row.project,
       row.skill,
       row.description,

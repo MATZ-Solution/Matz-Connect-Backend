@@ -50,7 +50,7 @@ export function DayTimeline({ entries }: { entries: readonly LogEntryDto[] }) {
           return (
             <Box
               key={entry.id}
-              title={`${formatTimeRange(entry.startTime, entry.endTime)} · ${ENTRY_TYPE_LABELS[entry.entryType]}`}
+              title={`${formatTimeRange(entry.startTime, entry.endTime)} · ${entry.category?.name ?? ENTRY_TYPE_LABELS[entry.entryType]}`}
               sx={{
                 position: 'absolute',
                 top: 0,

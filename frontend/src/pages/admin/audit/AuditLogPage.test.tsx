@@ -41,7 +41,7 @@ describe('Audit Log (ADM13, D11)', () => {
     expect(row).toHaveTextContent('Entry corrected');
     expect(row).toHaveTextContent('Ali Raza · 2026-08-10 09:00–10:00');
     expect(row).toHaveTextContent('End10:00 → 11:30');
-    expect(row).toHaveTextContent('Hours1.00 → 2.50');
+    expect(row).toHaveTextContent('Hours1h → 2h 30m');
     expect(within(table).queryByRole('button', { name: /Actions/ })).not.toBeInTheDocument();
   });
 

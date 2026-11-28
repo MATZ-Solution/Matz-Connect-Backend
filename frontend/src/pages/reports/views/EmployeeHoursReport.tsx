@@ -76,7 +76,6 @@ export function EmployeeHoursReport({
       chart={
         <HorizontalBarChart
           title={`Worked hours per member of ${scope}, by entry type`}
-          unit="hours"
           formatValue={formatHours}
           series={workedTypes.map((type) => ({
             key: type,

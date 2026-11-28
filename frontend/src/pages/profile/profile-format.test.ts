@@ -13,9 +13,7 @@ describe('comparing a person with their own previous period', () => {
   });
 
   it('says so when work stopped, rather than a bare 100% less', () => {
-    expect(compareWithPrevious(0, 30)).toBe(
-      'Nothing logged this period, against 30.00 hours before',
-    );
+    expect(compareWithPrevious(0, 30)).toBe('Nothing logged this period, against 30h before');
   });
 });
 

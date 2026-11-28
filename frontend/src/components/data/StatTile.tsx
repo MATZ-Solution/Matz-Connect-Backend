@@ -71,7 +71,8 @@ export function StatTileGrid({ label, children }: { label: string; children: Rea
       sx={{
         display: 'grid',
         gap: 2,
-        gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
+        // DEC-042: one column on phones.
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr', md: 'repeat(4, 1fr)' },
         listStyle: 'none',
         p: 0,
         m: 0,

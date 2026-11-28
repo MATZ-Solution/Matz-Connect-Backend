@@ -15,7 +15,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useThemeVars } from '../../../app/useThemeVars';
 import { LocalDataTable, type LocalColumn } from '../../../components/data/LocalDataTable';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { formatDateRange, formatHours } from '../../../utils/format/format';
+import { formatDateRange, formatHours, sumHours } from '../../../utils/format/format';
 import { useEntryTypeColour } from '../../reports/chart-colours';
 import { axisTicks } from '../../reports/chart-scale';
 import {
@@ -45,7 +45,7 @@ function useTypeSeries(types: readonly EntryType[]): ChartSeries[] {
 }
 
 const totalWorked = (week: ProfileWeekDto) =>
-  WORKED_TYPES.reduce((sum, type) => sum + week.hoursByType[type], 0);
+  sumHours(WORKED_TYPES.map((type) => week.hoursByType[type]));
 
 /** One bar for the whole period, split by type, with each part labelled and its share written out. */
 function TimeMix({ profile }: { profile: ProfileDto }) {
@@ -53,7 +53,7 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
   const { hoursByType, workedHours } = profile.summary;
   const parts = series.filter((item) => hoursByType[item.key as EntryType] > 0);
   const summary = parts
-    .map((item) => `${item.label} ${formatHours(hoursByType[item.key as EntryType])} hours`)
+    .map((item) => `${item.label} ${formatHours(hoursByType[item.key as EntryType])}`)
     .join(', ');
 
   return (
@@ -100,7 +100,7 @@ function TimeMix({ profile }: { profile: ProfileDto }) {
                 {item.label}
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {formatHours(hours)} h · {share(hours, workedHours)}
+                {formatHours(hours)} · {share(hours, workedHours)}
               </Typography>
             </Box>
           );
@@ -163,7 +163,6 @@ function WeeklyTrend({ weeks }: { weeks: readonly ProfileWeekDto[] }) {
                 active={active}
                 payload={payload}
                 series={series}
-                unit="hours"
                 formatValue={formatHours}
               />
             )}

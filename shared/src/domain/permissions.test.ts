@@ -17,6 +17,7 @@ const CAPABILITY_MATRIX: ReadonlyArray<readonly [Permission, readonly Role[]]> =
   [PERMISSIONS.TEAMS_MANAGE, ['admin']],
   [PERMISSIONS.PROJECTS_MANAGE, ['admin']],
   [PERMISSIONS.SKILLS_MANAGE, ['admin']],
+  [PERMISSIONS.ENTRY_CATEGORIES_MANAGE, ['admin']],
   [PERMISSIONS.REPORTS_EXPORT, ['team_lead', 'admin']],
   [PERMISSIONS.ENTRIES_CORRECT_ANY, ['admin']],
   [PERMISSIONS.AUDIT_LOG_VIEW, ['admin']],

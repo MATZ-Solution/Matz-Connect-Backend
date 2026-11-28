@@ -26,13 +26,13 @@ describe('My History (EMP13)', () => {
     renderAppAt('/history');
 
     const table = await screen.findByRole('table', { name: 'My entries' });
-    for (const header of ['Date', 'Type', 'Project / skill / team', 'Hours', 'Status']) {
+    for (const header of ['Date', 'Type', 'Project / skill / team', 'Duration', 'Status']) {
       expect(within(table).getByRole('columnheader', { name: header })).toBeInTheDocument();
     }
     const row = await within(table).findByRole('row', { name: /20 Sep 2026/ });
     expect(row).toHaveTextContent('Project Work');
     expect(row).toHaveTextContent('Website');
-    expect(row).toHaveTextContent('1.50');
+    expect(row).toHaveTextContent('1h 30m');
     expect(row).toHaveTextContent('In Progress');
   });
 });

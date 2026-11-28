@@ -17,6 +17,8 @@ export const PERMISSIONS = {
   TEAMS_MANAGE: 'teams:manage',
   PROJECTS_MANAGE: 'projects:manage',
   SKILLS_MANAGE: 'skills:manage',
+  /** DEC-040: the Admin's own entry categories. */
+  ENTRY_CATEGORIES_MANAGE: 'entry-categories:manage',
   REPORTS_EXPORT: 'reports:export',
   ENTRIES_CORRECT_ANY: 'entries:correct-any',
   AUDIT_LOG_VIEW: 'audit-log:view',

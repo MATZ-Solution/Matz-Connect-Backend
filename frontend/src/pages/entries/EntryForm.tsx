@@ -44,6 +44,7 @@ import {
   type EditableEntryScope,
 } from '../../api/hooks/entries.api';
 import { AddSkillField } from './AddSkillField';
+import { AdminEntryTypeField } from './AdminEntryTypeField';
 import { EntryFormActions } from './EntryFormActions';
 import { ENTRY_TYPE_ICONS } from './entry-type-icons';
 import { TimeRangeFields } from './TimeRangeFields';
@@ -64,6 +65,7 @@ const FIELDS = [
   'projectId',
   'skillId',
   'withTeamId',
+  'categoryId',
   'description',
   'startTime',
   'endTime',
@@ -78,6 +80,7 @@ function blankEntry(date: string, startTime = ''): DefaultValues<EntryInput> {
     projectId: null,
     skillId: null,
     withTeamId: null,
+    categoryId: null,
     description: '',
     startTime,
     endTime: '',
@@ -93,6 +96,7 @@ function fromEntry(entry: LogEntryDto): EntryInput {
     projectId: entry.project?.id ?? null,
     skillId: entry.skill?.id ?? null,
     withTeamId: entry.withTeam?.id ?? null,
+    categoryId: entry.category?.id ?? null,
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,
@@ -286,13 +290,21 @@ export function EntryForm({
         />
       </Box>
 
-      <FormChoiceField
-        control={control}
-        name="entryType"
-        label="Entry type"
-        variant="tiles"
-        choices={typeChoices(typeRole)}
-      />
+      {typeRole === 'admin' ? (
+        <AdminEntryTypeField
+          control={control}
+          categories={options.data?.categories ?? []}
+          current={entry?.category}
+        />
+      ) : (
+        <FormChoiceField
+          control={control}
+          name="entryType"
+          label="Entry type"
+          variant="tiles"
+          choices={typeChoices(typeRole)}
+        />
+      )}
       {needs === 'project' && (
         <FormSelectField
           control={control}
@@ -359,8 +371,8 @@ export function EntryForm({
       />
       {overDailyLimit && (
         <Alert severity="warning">
-          This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)}{' '}
-          hours, more than {ENTRY_POLICY.dailyHoursWarning}. You can still save it.
+          This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)},
+          more than {formatHours(ENTRY_POLICY.dailyHoursWarning)}. You can still save it.
         </Alert>
       )}
 

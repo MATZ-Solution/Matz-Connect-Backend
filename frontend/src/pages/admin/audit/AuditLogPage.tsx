@@ -98,6 +98,7 @@ function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
       id: 'target',
       header: 'Record',
       hideBelow: 'sm',
+      onPhone: 'block',
       render: (record) => (
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
           {record.target.label}
@@ -108,6 +109,7 @@ function columns(timeZone: string | undefined): Column<AuditRecordDto>[] {
       id: 'changes',
       header: 'Before → after',
       hideBelow: 'md',
+      onPhone: 'block',
       render: (record) => <Changes record={record} />,
     },
   ];

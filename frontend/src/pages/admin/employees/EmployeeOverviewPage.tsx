@@ -45,6 +45,7 @@ export function EmployeeOverviewPage() {
         subject={{ kind: 'employee', id: employeeId }}
         filters={filters}
         onFiltersChange={setFilters}
+        showBurndown
       />
     </>
   );

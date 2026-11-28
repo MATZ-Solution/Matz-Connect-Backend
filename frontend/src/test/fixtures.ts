@@ -80,6 +80,7 @@ export const entryFixture: LogEntryDto = {
   project: WEBSITE,
   skill: null,
   withTeam: null,
+  category: null,
   description: 'Built the dashboard',
   startTime: '09:00',
   endTime: '10:30',

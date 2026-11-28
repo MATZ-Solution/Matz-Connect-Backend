@@ -64,7 +64,7 @@ export function EntryList({
                   {timeRange}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {formatHours(entry.hours)} hours
+                  {formatHours(entry.hours)}
                 </Typography>
               </Box>
               <Box sx={{ minWidth: 0 }}>
@@ -76,7 +76,7 @@ export function EntryList({
                 >
                   <TypeIcon sx={{ fontSize: 16 }} />
                   <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                    {ENTRY_TYPE_LABELS[entry.entryType]}
+                    {entry.category?.name ?? ENTRY_TYPE_LABELS[entry.entryType]}
                     {reference && ` · ${reference}`}
                   </Typography>
                 </Box>

@@ -41,7 +41,6 @@ export function HorizontalBarChart({
   title,
   data,
   series,
-  unit,
   formatValue,
   maxBars = 10,
 }: {
@@ -49,7 +48,6 @@ export function HorizontalBarChart({
   title: string;
   data: readonly ChartDatum[];
   series: readonly ChartSeries[];
-  unit: string;
   formatValue: (value: number) => string;
   maxBars?: number;
 }) {
@@ -85,6 +83,7 @@ export function HorizontalBarChart({
             axisLine={false}
             // Whole, round hours read cleanly; exact figures are in the table and the tooltip.
             ticks={ticks}
+            tickFormatter={formatValue}
             domain={[0, ticks.at(-1) ?? 1]}
           />
           <YAxis
@@ -104,7 +103,6 @@ export function HorizontalBarChart({
                 active={active}
                 payload={payload}
                 series={series}
-                unit={unit}
                 formatValue={formatValue}
               />
             )}

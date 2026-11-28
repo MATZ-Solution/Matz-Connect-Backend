@@ -119,7 +119,6 @@ export function EmployeeLearningReport({ rows, filters, scope }: ReportProps<Emp
       chart={
         <HorizontalBarChart
           title={`Learning hours per member of ${scope}`}
-          unit="hours"
           formatValue={formatHours}
           series={[{ key: 'hours', label: 'Learning hours', colour: colour('learning') }]}
           data={rows.map((row) => ({
@@ -154,7 +153,6 @@ export function SkillReport({ rows, filters, scope }: ReportProps<SkillSummaryRo
       chart={
         <HorizontalBarChart
           title={`Average hours per completed skill across ${scope}`}
-          unit="hours"
           formatValue={formatHours}
           series={[
             { key: 'average', label: 'Avg hours per completed skill', colour: colour('learning') },

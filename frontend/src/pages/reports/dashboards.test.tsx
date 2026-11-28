@@ -39,18 +39,18 @@ describe('Team Dashboard (TL01, TL02, D20)', () => {
     renderAppAt('/team/dashboard');
 
     const tiles = await screen.findByRole('list', { name: 'Summary' });
-    expect(within(tiles).getByText('Hours this week').parentElement).toHaveTextContent('12.50');
+    expect(within(tiles).getByText('Hours this week').parentElement).toHaveTextContent('12h 30m');
     expect(within(tiles).getByText('Active projects').parentElement).toHaveTextContent('3');
 
     const hours = screen.getByRole('table', { name: 'Hours per member' });
     const row = within(hours).getByRole('row', { name: /Ali Raza/ });
-    expect(row).toHaveTextContent('8.00');
+    expect(row).toHaveTextContent('8h');
     expect(row).toHaveTextContent('25.0%');
     expect(
       within(hours).getByRole('columnheader', { name: 'Leave/Off (not worked)' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Hours per project' })).toHaveTextContent('Website');
-    expect(screen.getByRole('table', { name: 'Learning per member' })).toHaveTextContent('2.00');
+    expect(screen.getByRole('table', { name: 'Learning per member' })).toHaveTextContent('2h');
     // The Skill Summary is company-wide (Section 7), so a team's dashboard leaves it out.
     expect(screen.queryByRole('table', { name: 'Skills' })).not.toBeInTheDocument();
 

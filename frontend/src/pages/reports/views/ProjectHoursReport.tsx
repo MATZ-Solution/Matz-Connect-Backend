@@ -60,7 +60,6 @@ export function ProjectHoursReport({
       chart={
         <HorizontalBarChart
           title={`Hours per project logged by ${scope}`}
-          unit="hours"
           formatValue={formatHours}
           series={[{ key: 'hours', label: 'Hours', colour: colour('project_work') }]}
           data={rows.map((row) => ({

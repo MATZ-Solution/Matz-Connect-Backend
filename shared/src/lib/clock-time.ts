@@ -32,3 +32,16 @@ export function rangesOverlap(a: TimeRange, b: TimeRange): boolean {
   // Zero-padded HH:mm strings sort in time order, so they compare directly.
   return a.startTime < b.endTime && b.startTime < a.endTime;
 }
+
+/**
+ * A duration as people say it: "45m", "1h", "1h 30m" (DEC-039). Rounded to whole minutes; a
+ * negative difference keeps its sign.
+ */
+export function formatDuration(minutes: number): string {
+  const total = Math.round(Math.abs(minutes));
+  const sign = minutes < 0 && total > 0 ? '-' : '';
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${sign}${rest}m`;
+  return rest === 0 ? `${sign}${hours}h` : `${sign}${hours}h ${rest}m`;
+}

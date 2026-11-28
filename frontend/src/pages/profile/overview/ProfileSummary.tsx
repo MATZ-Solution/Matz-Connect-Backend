@@ -31,7 +31,7 @@ export function ProfileSummary({ profile }: { profile: ProfileDto }) {
       <StatTile
         icon={SchoolOutlined}
         label="Learning"
-        value={`${formatHours(summary.learningHours)} h`}
+        value={formatHours(summary.learningHours)}
         detail={`${share(summary.learningHours, summary.workedHours)} of worked time`}
       />
       <StatTile
@@ -41,7 +41,7 @@ export function ProfileSummary({ profile }: { profile: ProfileDto }) {
         detail={
           summary.averageHoursPerCompletedSkill === null
             ? 'None completed in this period'
-            : `${formatHours(summary.averageHoursPerCompletedSkill)} h on average each`
+            : `${formatHours(summary.averageHoursPerCompletedSkill)} on average each`
         }
       />
     </StatTileGrid>

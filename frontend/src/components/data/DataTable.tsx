@@ -9,9 +9,12 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TableSortLabel from '@mui/material/TableSortLabel';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import type { ReactNode } from 'react';
 import { EmptyState } from '../feedback/EmptyState';
 import { ErrorState } from '../feedback/ErrorState';
+import { CardList } from './CardList';
 
 export interface Column<T> {
   id: string;
@@ -22,6 +25,11 @@ export interface Column<T> {
   align?: 'left' | 'right';
   /** Hides the column on narrow screens to avoid horizontal scrolling. */
   hideBelow?: 'sm' | 'md';
+  /**
+   * Where the value goes on a phone's card (DEC-042): beside its name, on its own full-width
+   * line, or folded under "More details". By default, a column a narrow table hides is folded.
+   */
+  onPhone?: 'main' | 'block' | 'extra';
   width?: number | string;
 }
 
@@ -79,6 +87,9 @@ export function DataTable<T>({
   const sortField = sort?.replace(/^-/, '');
   const sortDirection = sort?.startsWith('-') ? 'desc' : 'asc';
   const columnCount = columns.length + (rowActions ? 1 : 0);
+  // DEC-042: on a phone a table becomes one column of cards, so nothing is off screen.
+  const theme = useTheme();
+  const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
   if (error && !rows) return <ErrorState error={error} onRetry={onRetry} />;
 
@@ -87,83 +98,97 @@ export function DataTable<T>({
       {isFetching && !isLoading && (
         <LinearProgress sx={{ position: 'absolute', top: 0, left: 0, right: 0 }} aria-hidden />
       )}
-      {/* A wide table scrolls inside its card on phones. Positioned, so that the screen-reader-only
-          header text (absolutely placed) is clipped here too instead of widening the page. */}
-      <TableContainer sx={{ position: 'relative' }}>
-        <Table aria-label={caption} size="medium">
-          <TableHead>
-            <TableRow>
-              {columns.map((column) => {
-                const active = column.sortField !== undefined && column.sortField === sortField;
-                return (
-                  <TableCell
-                    key={column.id}
-                    align={column.align}
-                    sortDirection={active ? sortDirection : false}
-                    sx={{ width: column.width, ...responsiveDisplay(column.hideBelow) }}
-                  >
-                    {column.sortField && onSortChange ? (
-                      <TableSortLabel
-                        active={active}
-                        direction={active ? sortDirection : 'asc'}
-                        onClick={() => {
-                          const field = column.sortField ?? column.id;
-                          onSortChange(active && sortDirection === 'asc' ? `-${field}` : field);
-                        }}
-                      >
-                        {column.header}
-                      </TableSortLabel>
-                    ) : (
-                      column.header
-                    )}
-                  </TableCell>
-                );
-              })}
-              {rowActions && (
-                <TableCell align="right" sx={{ width: 64 }}>
-                  <Box component="span" sx={visuallyHidden}>
-                    Actions
-                  </Box>
-                </TableCell>
-              )}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {isLoading && !rows ? (
+      {onPhone ? (
+        <CardList
+          caption={caption}
+          columns={columns}
+          rows={rows}
+          getRowId={getRowId}
+          emptyMessage={emptyMessage}
+          isLoading={isLoading}
+          sort={sort}
+          onSortChange={onSortChange}
+          rowActions={rowActions}
+        />
+      ) : (
+        /* A wide table scrolls inside its card on small tablets. Positioned, so that the screen-reader-only
+          header text (absolutely placed) is clipped here too instead of widening the page. */
+        <TableContainer sx={{ position: 'relative' }}>
+          <Table aria-label={caption} size="medium">
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={columnCount} sx={{ p: 0 }}>
-                  <Box role="status" aria-label="Loading" sx={{ px: 2, py: 1 }}>
-                    {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                      <Skeleton key={index} height={40} />
-                    ))}
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ) : rows && rows.length > 0 ? (
-              rows.map((row) => (
-                <TableRow key={getRowId(row)} hover>
-                  {columns.map((column) => (
+                {columns.map((column) => {
+                  const active = column.sortField !== undefined && column.sortField === sortField;
+                  return (
                     <TableCell
                       key={column.id}
                       align={column.align}
-                      sx={responsiveDisplay(column.hideBelow)}
+                      sortDirection={active ? sortDirection : false}
+                      sx={{ width: column.width, ...responsiveDisplay(column.hideBelow) }}
                     >
-                      {column.render(row)}
+                      {column.sortField && onSortChange ? (
+                        <TableSortLabel
+                          active={active}
+                          direction={active ? sortDirection : 'asc'}
+                          onClick={() => {
+                            const field = column.sortField ?? column.id;
+                            onSortChange(active && sortDirection === 'asc' ? `-${field}` : field);
+                          }}
+                        >
+                          {column.header}
+                        </TableSortLabel>
+                      ) : (
+                        column.header
+                      )}
                     </TableCell>
-                  ))}
-                  {rowActions && <TableCell align="right">{rowActions(row)}</TableCell>}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={columnCount} sx={{ borderBottom: 0 }}>
-                  <EmptyState title={emptyMessage} />
-                </TableCell>
+                  );
+                })}
+                {rowActions && (
+                  <TableCell align="right" sx={{ width: 64 }}>
+                    <Box component="span" sx={visuallyHidden}>
+                      Actions
+                    </Box>
+                  </TableCell>
+                )}
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {isLoading && !rows ? (
+                <TableRow>
+                  <TableCell colSpan={columnCount} sx={{ p: 0 }}>
+                    <Box role="status" aria-label="Loading" sx={{ px: 2, py: 1 }}>
+                      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                        <Skeleton key={index} height={40} />
+                      ))}
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ) : rows && rows.length > 0 ? (
+                rows.map((row) => (
+                  <TableRow key={getRowId(row)} hover>
+                    {columns.map((column) => (
+                      <TableCell
+                        key={column.id}
+                        align={column.align}
+                        sx={responsiveDisplay(column.hideBelow)}
+                      >
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                    {rowActions && <TableCell align="right">{rowActions(row)}</TableCell>}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={columnCount} sx={{ borderBottom: 0 }}>
+                    <EmptyState title={emptyMessage} />
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
       {totalItems > 0 && (
         <TablePagination
           component="div"
@@ -173,6 +198,13 @@ export function DataTable<T>({
           rowsPerPageOptions={PAGE_SIZE_OPTIONS}
           onPageChange={(_event, nextPage) => onPageChange(nextPage + 1)}
           onRowsPerPageChange={(event) => onPageSizeChange(Number(event.target.value))}
+          // A phone has room for the page figures and both arrows only.
+          sx={{
+            '& .MuiTablePagination-selectLabel, & .MuiTablePagination-input': {
+              display: { xs: 'none', sm: 'flex' },
+            },
+            '& .MuiTablePagination-toolbar': { px: { xs: 1, sm: 2 } },
+          }}
         />
       )}
     </Box>

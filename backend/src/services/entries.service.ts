@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   OPEN_PROJECT_STATUSES,
   durationMinutes,
+  formatDuration,
   entryTypesFor,
   isProjectOpen,
   minutesToHours,
@@ -30,6 +31,7 @@ import { requireTeamScope } from '../utils/team-scope.js';
 import type { Clock } from '../utils/clock.js';
 import type { AuditService } from './audit.service.js';
 import { EmployeeModel } from '../models/employee.model.js';
+import { EntryCategoryModel } from '../models/entry-category.model.js';
 import type { PopulatedTeam } from '../utils/employee.presenter.js';
 import { ProjectModel } from '../models/project.model.js';
 import { SkillModel } from '../models/skill.model.js';
@@ -247,7 +249,7 @@ export class EntriesService {
    * with no team, such as the Admin, sees every team's. Skills are company-wide.
    */
   async entryOptions(auth: AuthContext): Promise<EntryOptionsDto> {
-    const [projects, skills, teams] = await Promise.all([
+    const [projects, skills, teams, categories] = await Promise.all([
       ProjectModel.find({
         status: { $in: [...OPEN_PROJECT_STATUSES] },
         ...(auth.teamId && { teamId: auth.teamId }),
@@ -264,6 +266,14 @@ export class EntriesService {
       // DEC-031: only the Admin logs time talking with a team.
       auth.role === 'admin'
         ? TeamModel.find({ status: 'active' })
+            .select('name')
+            .sort({ name: 1 })
+            .collation(LIST_COLLATION)
+            .lean()
+        : [],
+      // DEC-040: the Admin's own categories.
+      auth.role === 'admin'
+        ? EntryCategoryModel.find({ status: 'active' })
             .select('name')
             .sort({ name: 1 })
             .collation(LIST_COLLATION)
@@ -289,6 +299,7 @@ export class EntriesService {
       projects: projectOptions,
       skills: skills.map((skill) => ({ ...toEntityRef(skill), category: skill.category })),
       teams: teams.map(toEntityRef),
+      categories: categories.map(toEntityRef),
     };
   }
 
@@ -313,7 +324,9 @@ export class EntriesService {
       count: () => LogEntryModel.countDocuments(filter),
       fetch: (skip, limit) =>
         LogEntryModel.find(filter)
-          .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId'>>(ENTRY_REFERENCES)
+          .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId' | 'categoryId'>>(
+            ENTRY_REFERENCES,
+          )
           .sort({ date: direction, startTime: direction, _id: 1 })
           .skip(skip)
           .limit(limit)
@@ -330,7 +343,9 @@ export class EntriesService {
     canEdit: (entry: { createdAt: Date }) => boolean,
   ): Promise<SavedEntry> {
     const entry = await LogEntryModel.findOne({ _id: id, employeeId })
-      .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId'>>(ENTRY_REFERENCES)
+      .populate<Pick<EntryWithRefs, 'projectId' | 'skillId' | 'withTeamId' | 'categoryId'>>(
+        ENTRY_REFERENCES,
+      )
       .lean();
     if (!entry) throw Errors.notFound();
     const dayTotalHours = minutesToHours(dayMinutes);
@@ -341,7 +356,7 @@ export class EntriesService {
         ? [
             {
               code: 'DAILY_HOURS_OVER_LIMIT',
-              message: `${owner === 'own' ? 'Your' : 'Their'} total for this day is now ${dayTotalHours.toFixed(2)} hours, more than ${limit}.`,
+              message: `${owner === 'own' ? 'Your' : 'Their'} total for this day is now ${formatDuration(dayMinutes)}, more than ${formatDuration(limit * 60)}.`,
             },
           ]
         : [];
@@ -416,6 +431,7 @@ function storedFields(input: EntryData) {
     projectId: input.projectId,
     skillId: input.skillId,
     withTeamId: input.withTeamId,
+    categoryId: input.categoryId,
     description: input.description,
     startTime: input.startTime,
     endTime: input.endTime,
@@ -436,7 +452,7 @@ function storedFields(input: EntryData) {
  */
 async function assertReferencesOpen(
   input: EntryData,
-  existing: Pick<LogEntry, 'projectId' | 'skillId' | 'withTeamId'> | null,
+  existing: Pick<LogEntry, 'projectId' | 'skillId' | 'withTeamId' | 'categoryId'> | null,
   owner: { employeeId: string; teamId: string | null },
   session: ClientSession,
 ): Promise<void> {
@@ -469,6 +485,15 @@ async function assertReferencesOpen(
       .lean();
     if (team?.status !== 'active') throw Errors.invalidField('withTeamId', 'Choose an active team');
   }
+  if (input.categoryId && input.categoryId !== existing?.categoryId?.toString()) {
+    const category = await EntryCategoryModel.findById(input.categoryId)
+      .select('status')
+      .session(session)
+      .lean();
+    if (category?.status !== 'active') {
+      throw Errors.invalidField('categoryId', 'Choose a category that is still in the list');
+    }
+  }
 }
 
 /**
@@ -498,7 +523,7 @@ type EntrySnapshot = Record<string, string | number | null>;
 
 /** How an entry reads in the audit log: names rather than ids, and hours (D11). */
 async function auditSnapshot(entry: LogEntry, session: ClientSession): Promise<EntrySnapshot> {
-  const [project, skill, withTeam] = await Promise.all([
+  const [project, skill, withTeam, category] = await Promise.all([
     entry.projectId
       ? ProjectModel.findById(entry.projectId).select('name').session(session).lean()
       : null,
@@ -508,6 +533,9 @@ async function auditSnapshot(entry: LogEntry, session: ClientSession): Promise<E
     entry.withTeamId
       ? TeamModel.findById(entry.withTeamId).select('name').session(session).lean()
       : null,
+    entry.categoryId
+      ? EntryCategoryModel.findById(entry.categoryId).select('name').session(session).lean()
+      : null,
   ]);
   return {
     date: entry.date,
@@ -515,6 +543,7 @@ async function auditSnapshot(entry: LogEntry, session: ClientSession): Promise<E
     project: project?.name ?? null,
     skill: skill?.name ?? null,
     withTeam: withTeam?.name ?? null,
+    category: category?.name ?? null,
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,

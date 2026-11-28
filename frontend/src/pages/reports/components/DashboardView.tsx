@@ -41,7 +41,7 @@ function DashboardSkeleton({ showTiles }: { showTiles: boolean }) {
           sx={{
             display: 'grid',
             gap: 2,
-            gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr', md: 'repeat(4, 1fr)' },
           }}
         >
           {Array.from({ length: 4 }, (_, index) => (

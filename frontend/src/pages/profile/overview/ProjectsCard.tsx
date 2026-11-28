@@ -58,7 +58,6 @@ export function ProjectsCard({ profile }: { profile: ProfileDto }) {
       chart={
         <HorizontalBarChart
           title={`Hours per project logged by ${employee.name}`}
-          unit="hours"
           formatValue={formatHours}
           series={[{ key: 'hours', label: 'Hours', colour: colour('project_work') }]}
           data={projects.map((row) => ({

@@ -1,10 +1,12 @@
+import CloseRounded from '@mui/icons-material/CloseRounded';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import FormLabel from '@mui/material/FormLabel';
+import IconButton from '@mui/material/IconButton';
 import type { Theme } from '@mui/material/styles';
 import type { SystemStyleObject } from '@mui/system';
-import { useId, type ReactNode, type Ref } from 'react';
+import { Fragment, useId, type ReactNode, type Ref } from 'react';
 import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
 import { PRIMARY_COLOUR, primaryTint } from '../../app/theme';
 
@@ -12,16 +14,20 @@ export interface Choice {
   value: string;
   label: string;
   icon?: ReactNode;
+  /** Shows a small cross at the top right of the choice that removes it. */
+  onRemove?: () => void;
+  /** The cross's name for screen readers, e.g. "Remove category Hiring". */
+  removeLabel?: string;
 }
 
 type Variant = 'tiles' | 'chips';
 
 const LAYOUT: Readonly<Record<Variant, SystemStyleObject<Theme>>> = {
-  // Two columns fit a 360 px phone (UI02); three read at a glance on wider screens.
+  // One column on phones (DEC-042); three read at a glance on wider screens.
   tiles: {
     display: 'grid',
     gap: 1,
-    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+    gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
   },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 1 },
 };
@@ -86,6 +92,8 @@ export function ChoiceGroup({
   return (
     <FormControl
       component="fieldset"
+      // Without this the group is only as wide as its text, so one-column tiles looked small.
+      fullWidth
       error={invalid}
       disabled={disabled}
       sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
@@ -100,9 +108,8 @@ export function ChoiceGroup({
       <Box role="radiogroup" aria-labelledby={labelId} sx={LAYOUT[variant]}>
         {choices.map((choice, index) => {
           const checked = value === choice.value;
-          return (
+          const tile = (
             <Box
-              key={choice.value}
               component="label"
               sx={{
                 ...SHAPE[variant],
@@ -161,6 +168,34 @@ export function ChoiceGroup({
               <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 {choice.label}
               </Box>
+            </Box>
+          );
+          if (!choice.onRemove) return <Fragment key={choice.value}>{tile}</Fragment>;
+          return (
+            // The cross sits beside the label, not inside it, so tapping it never selects the tile.
+            <Box key={choice.value} sx={{ position: 'relative', display: 'grid', minWidth: 0 }}>
+              {tile}
+              <IconButton
+                aria-label={choice.removeLabel ?? `Remove ${choice.label}`}
+                onClick={choice.onRemove}
+                disabled={disabled}
+                size="small"
+                sx={{
+                  position: 'absolute',
+                  top: -8,
+                  right: -6,
+                  zIndex: 2,
+                  width: 26,
+                  height: 26,
+                  bgcolor: 'background.paper',
+                  border: 1,
+                  borderColor: 'divider',
+                  color: 'text.secondary',
+                  '&:hover': { bgcolor: 'background.paper', color: 'error.main' },
+                }}
+              >
+                <CloseRounded sx={{ fontSize: 16 }} />
+              </IconButton>
             </Box>
           );
         })}

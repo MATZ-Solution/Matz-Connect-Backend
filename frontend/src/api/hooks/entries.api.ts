@@ -2,7 +2,9 @@ import type {
   ChangePasswordInput,
   EntryFiltersDto,
   EntryInput,
+  CreateEntryCategoryInput,
   CreateOwnSkillInput,
+  EntityRef,
   EntryOptionsDto,
   ItemResponse,
   ListResponse,
@@ -89,6 +91,26 @@ export function useCreateOwnSkill() {
   return useMutation({
     mutationFn: async (input: CreateOwnSkillInput) =>
       (await apiRequest<ItemResponse<SkillOptionDto>>('POST', '/me/skills', { body: input })).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['entry-options'] }),
+  });
+}
+
+/** DEC-040: the Admin saves a category of their own, and the choices refresh. */
+export function useCreateEntryCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateEntryCategoryInput) =>
+      (await apiRequest<ItemResponse<EntityRef>>('POST', '/entry-categories', { body: input }))
+        .data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['entry-options'] }),
+  });
+}
+
+/** DEC-040: removes a category from new entries; past entries keep it. */
+export function useRemoveEntryCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiRequest<undefined>('DELETE', `/entry-categories/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['entry-options'] }),
   });
 }

@@ -19,6 +19,7 @@ export * from './validation/auth.js';
 export * from './validation/common.js';
 export * from './validation/employee.js';
 export * from './validation/entry.js';
+export * from './validation/entry-category.js';
 export * from './validation/error-map.js';
 export * from './validation/project.js';
 export * from './validation/report.js';

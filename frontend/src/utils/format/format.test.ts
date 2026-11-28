@@ -4,6 +4,7 @@ import {
   formatDateRange,
   formatDateTime,
   formatHours,
+  sumHours,
   formatLongDate,
   formatPercent,
   greeting,
@@ -23,10 +24,23 @@ describe('date formatting (NFR18)', () => {
 });
 
 describe('hours (UI09)', () => {
-  it('always shows two decimal places', () => {
-    expect(formatHours(1.5)).toBe('1.50');
-    expect(formatHours(0.33)).toBe('0.33');
-    expect(formatHours(12)).toBe('12.00');
+  it('writes hours as hours and minutes (DEC-039)', () => {
+    expect(formatHours(1.5)).toBe('1h 30m');
+    expect(formatHours(0.33)).toBe('20m');
+    expect(formatHours(12)).toBe('12h');
+    expect(formatHours(0)).toBe('0m');
+  });
+
+  it("gives back the exact minutes from the server's two-decimal hours", () => {
+    for (let minutes = 0; minutes <= 1440; minutes += 1) {
+      const hours = Math.round((minutes / 60) * 100) / 100;
+      expect(Math.round(hours * 60)).toBe(minutes);
+    }
+  });
+
+  it('adds hours up in minutes, so rounded parts do not drift', () => {
+    // Three 20-minute parts arrive as 0.33 each: adding the decimals would give 59 minutes.
+    expect(formatHours(sumHours([0.33, 0.33, 0.33]))).toBe('1h');
   });
 });
 

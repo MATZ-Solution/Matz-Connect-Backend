@@ -104,11 +104,9 @@ export function ChartTooltip({
   active,
   payload,
   series,
-  unit,
   formatValue,
 }: Pick<TooltipContentProps<number, string>, 'active' | 'payload'> & {
   series: readonly ChartSeries[];
-  unit: string;
   formatValue: (value: number) => string;
 }) {
   const datum = payload?.[0]?.payload as ChartDatum | undefined;
@@ -122,7 +120,7 @@ export function ChartTooltip({
         <Box key={item.key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Swatch colour={item.colour} shape="line" />
           <Typography variant="body2" sx={{ fontWeight: 700 }}>
-            {formatValue(datum.values[item.key] ?? 0)} {unit}
+            {formatValue(datum.values[item.key] ?? 0)}
           </Typography>
           {series.length > 1 && (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>

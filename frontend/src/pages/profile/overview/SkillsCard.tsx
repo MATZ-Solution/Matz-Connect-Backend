@@ -40,8 +40,8 @@ function SkillRow({ skill, mostHours }: { skill: ProfileSkillRow; mostHours: num
       </Box>
       <Typography variant="body2">
         {done && skill.completedOn !== null && skill.hoursToComplete !== null
-          ? `Completed ${formatCalendarDate(skill.completedOn)} after ${formatHours(skill.hoursToComplete)} hours`
-          : `${formatHours(skill.hours)} hours so far`}
+          ? `Completed ${formatCalendarDate(skill.completedOn)} after ${formatHours(skill.hoursToComplete)}`
+          : `${formatHours(skill.hours)} so far`}
       </Typography>
       <LinearProgress
         aria-hidden
@@ -53,7 +53,7 @@ function SkillRow({ skill, mostHours }: { skill: ProfileSkillRow; mostHours: num
         {skill.sessions} {skill.sessions === 1 ? 'session' : 'sessions'} · first{' '}
         {shortDate(skill.firstLogged)}, last {shortDate(skill.lastLogged)}
         {done && skill.hoursToComplete !== null && skill.hours > skill.hoursToComplete
-          ? ` · ${formatHours(skill.hours - skill.hoursToComplete)} more hours since`
+          ? ` · ${formatHours(skill.hours - skill.hoursToComplete)} more since`
           : ''}
       </Typography>
     </Box>

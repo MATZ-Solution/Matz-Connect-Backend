@@ -68,7 +68,13 @@ const COLUMNS: Column<EmployeeDto>[] = [
     hideBelow: 'md',
     render: (employee) => employee.email,
   },
-  { id: 'team', header: 'Team', hideBelow: 'sm', render: (employee) => employee.team?.name ?? '—' },
+  {
+    id: 'team',
+    header: 'Team',
+    hideBelow: 'sm',
+    onPhone: 'main',
+    render: (employee) => employee.team?.name ?? '—',
+  },
   { id: 'role', header: 'Role', render: (employee) => ROLE_LABELS[employee.role] },
   {
     id: 'status',

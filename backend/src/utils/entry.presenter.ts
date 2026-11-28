@@ -7,17 +7,22 @@ interface NamedRef {
   name: string;
 }
 
-/** An entry after populate('projectId', 'skillId' and 'withTeamId', 'name'). */
-export type EntryWithRefs = Omit<LogEntry, 'projectId' | 'skillId' | 'withTeamId'> & {
+/** An entry after its four references are populated with their names. */
+export type EntryWithRefs = Omit<
+  LogEntry,
+  'projectId' | 'skillId' | 'withTeamId' | 'categoryId'
+> & {
   projectId: NamedRef | null;
   skillId: NamedRef | null;
   withTeamId: NamedRef | null;
+  categoryId: NamedRef | null;
 };
 
 export const ENTRY_REFERENCES = [
   { path: 'projectId', select: 'name' },
   { path: 'skillId', select: 'name' },
   { path: 'withTeamId', select: 'name' },
+  { path: 'categoryId', select: 'name' },
 ];
 
 function toRef(record: NamedRef | null): EntityRef | null {
@@ -32,6 +37,7 @@ export function toLogEntryDto(entry: EntryWithRefs, editable: boolean): LogEntry
     project: toRef(entry.projectId),
     skill: toRef(entry.skillId),
     withTeam: toRef(entry.withTeamId),
+    category: toRef(entry.categoryId ?? null),
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,

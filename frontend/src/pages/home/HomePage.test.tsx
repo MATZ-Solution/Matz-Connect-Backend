@@ -46,7 +46,7 @@ describe('Home / Today (EMP05)', () => {
     const list = await screen.findByRole('list', { name: "Today's entries" });
     expect(within(list).getByText('09:00–10:30')).toBeInTheDocument();
     expect(within(list).getByText('11:00–12:15')).toBeInTheDocument();
-    expect(screen.getByText('2.75 hours')).toBeInTheDocument();
+    expect(screen.getByText('2h 45m')).toBeInTheDocument();
     const todayRequest = requests.find((request) => request.path === '/me/entries');
     expect(todayRequest?.query.get('from')).toBe(today);
     expect(todayRequest?.query.get('to')).toBe(today);

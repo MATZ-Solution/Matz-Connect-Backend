@@ -38,6 +38,9 @@ import { SkillsController } from './controllers/skills.controller.js';
 import { skillRoutes } from './routes/skills.routes.js';
 import { SkillsService } from './services/skills.service.js';
 import { systemRoutes } from './routes/system.routes.js';
+import { EntryCategoriesController } from './controllers/entry-categories.controller.js';
+import { entryCategoryRoutes } from './routes/entry-categories.routes.js';
+import { EntryCategoriesService } from './services/entry-categories.service.js';
 import { TeamsController } from './controllers/teams.controller.js';
 import { teamRoutes } from './routes/teams.routes.js';
 import { TeamsService } from './services/teams.service.js';
@@ -103,6 +106,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     logger,
   });
   const teams = new TeamsService();
+  const entryCategories = new EntryCategoriesService();
   const projects = new ProjectsService(teams);
   const skills = new SkillsService();
   const audit = new AuditService(config.app.companyTimezone);
@@ -131,6 +135,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     ...entryRoutes(new EntriesController(entries)),
     ...employeeRoutes(new EmployeesController(employees)),
     ...teamRoutes(new TeamsController(teams)),
+    ...entryCategoryRoutes(new EntryCategoriesController(entryCategories)),
     ...projectRoutes(new ProjectsController(projects)),
     ...skillRoutes(new SkillsController(skills)),
     ...reportRoutes(new ReportsController(reports)),
