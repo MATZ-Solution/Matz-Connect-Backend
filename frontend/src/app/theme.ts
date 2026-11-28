@@ -56,11 +56,11 @@ export const GLOW_RING = [
   `0 16px 40px -20px rgba(var(--mui-palette-primary-mainChannel) / 0.55)`,
 ].join(', ');
 
-/** The light scheme's panels: the dark scheme's teal halo, with a contact shadow (DEC-054). */
+/** The light scheme's panels: a faint echo of the dark scheme's teal halo (DEC-054). */
 export const LIGHT_GLOW = [
-  '0 0 0 1px rgba(78, 163, 148, 0.28)',
-  '0 16px 40px -20px rgba(78, 163, 148, 0.95)',
-  '0 1px 2px rgba(16, 26, 22, 0.08)',
+  '0 0 0 1px rgba(78, 163, 148, 0.12)',
+  '0 10px 28px -18px rgba(78, 163, 148, 0.4)',
+  '0 1px 2px rgba(16, 26, 22, 0.07)',
 ].join(', ');
 
 /** The edge of things you can press or type in, clear in both schemes. */
@@ -91,7 +91,7 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#e9ebea', paper: '#ffffff' },
+        background: { default: '#e6e9e2', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
         divider: '#b4baa9',
         action: {
