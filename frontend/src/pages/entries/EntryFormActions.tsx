@@ -1,6 +1,5 @@
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { TAB_BAR_SPACE } from '../../components/layout/tab-bar';
 
 /** Cancel and save. On a full-page form the bar sticks to the bottom of the screen. */
 export function EntryFormActions({
@@ -22,7 +21,7 @@ export function EntryFormActions({
         { justifyContent: 'flex-end' },
         sticky && {
           position: 'sticky',
-          bottom: { xs: TAB_BAR_SPACE, md: 0 },
+          bottom: 0,
           zIndex: 2,
           mx: { xs: -2, sm: -3 },
           pl: { xs: 2, sm: 3 },

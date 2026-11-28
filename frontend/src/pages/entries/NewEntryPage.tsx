@@ -21,7 +21,7 @@ export function NewEntryPage() {
   // DEC-046: a wide screen has room to show the day being added to, beside the form.
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
-  // DEC-047: on a phone the form starts at once; the Today tab is the way back.
+  // DEC-047: on a phone the introduction is left out, so the form starts sooner.
   const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
   return (
@@ -34,11 +34,9 @@ export function NewEntryPage() {
             : 'Log one task, meeting or learning session. The form stays open for the next one.'
         }
         action={
-          onPhone ? undefined : (
-            <Button component={RouterLink} to="/" startIcon={<ArrowBackRounded />}>
-              Back to Today
-            </Button>
-          )
+          <Button component={RouterLink} to="/" startIcon={<ArrowBackRounded />}>
+            Back to Today
+          </Button>
         }
       />
       <Box

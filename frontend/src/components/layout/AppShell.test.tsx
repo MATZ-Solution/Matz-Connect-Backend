@@ -1,9 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, respond, stubApi } from '../../test/api-stub';
 import { MERN } from '../../test/fixtures';
-import { stubPhone } from '../../test/phone';
 import { renderAppAt } from '../../test/render';
 
 beforeAll(async () => {
@@ -53,23 +52,5 @@ describe('signing out (EMP16)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(requests.some((request) => request.path === '/auth/logout')).toBe(true);
-  });
-});
-
-describe('the phone layout (DEC-047)', () => {
-  it("puts a person's own screens in a tab bar, with the rest under More", async () => {
-    stubPhone();
-    stubEmployee();
-    renderAppAt('/');
-
-    const tabs = await screen.findByRole('navigation', { name: 'Tabs' });
-    for (const name of ['Today', 'New', 'History', 'Profile']) {
-      expect(within(tabs).getByRole('link', { name })).toBeInTheDocument();
-    }
-    expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
-
-    await userEvent.click(within(tabs).getByRole('button', { name: 'More' }));
-
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 });

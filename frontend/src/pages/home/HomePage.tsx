@@ -97,7 +97,7 @@ export function HomePage() {
             ? `${greeting(timeZone)}, ${firstName(user.name)} · ${formatLongDate(new Date(), timeZone)}`
             : undefined
         }
-        // A phone has the New tab and the button under the day's entries (DEC-047).
+        // A phone has the floating button and the one under the day's entries (DEC-047).
         action={onPhone ? undefined : newEntryButton('New entry')}
       />
 

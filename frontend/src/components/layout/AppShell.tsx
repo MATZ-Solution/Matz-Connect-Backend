@@ -1,19 +1,20 @@
+import AddRounded from '@mui/icons-material/AddRounded';
+import MenuRounded from '@mui/icons-material/MenuRounded';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
+import Fab from '@mui/material/Fab';
+import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Toolbar from '@mui/material/Toolbar';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
-import { Outlet, useNavigation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
 import { useCurrentUser } from '../../context/AuthProvider';
 import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
 import { AmbientGlow } from './AmbientGlow';
-import { BottomTabs } from './BottomTabs';
 import { BrandMark } from './BrandMark';
 import { GetAppButton } from './GetAppButton';
 import { SidebarNav } from './SidebarNav';
@@ -21,6 +22,7 @@ import { useInstallApp } from './useInstallApp';
 
 const SIDEBAR_WIDTH = 264;
 const MAIN_CONTENT_ID = 'main-content';
+const NEW_ENTRY_PATH = '/entries/new';
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const user = useCurrentUser();
@@ -38,17 +40,19 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Signed-in layout: a sidebar on wide screens, tabs along the bottom on phones (UI01, UI02). */
+/** Signed-in layout: sidebar on wide screens, a menu button on phones (UI01, UI02). */
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isNavigating = useNavigation().state !== 'idle';
   const user = useCurrentUser();
+  const { pathname } = useLocation();
   const installApp = useInstallApp();
-  const theme = useTheme();
-  // Below this width the sidebar is hidden.
-  const narrow = useMediaQuery(theme.breakpoints.down('md'));
-  // The first section is the person's own screens; the rest stay under More.
-  const ownScreens = visibleNavigation(user.permissions).find((section) => !section.title);
+  // Logging time is what the app is used for most, so phones keep a button for it in reach.
+  const showNewEntryButton =
+    pathname !== NEW_ENTRY_PATH &&
+    visibleNavigation(user.permissions).some((section) =>
+      section.items.some((item) => item.path === NEW_ENTRY_PATH),
+    );
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
@@ -84,6 +88,14 @@ export function AppShell() {
         sx={{ display: { md: 'none' }, borderBottom: 1, borderColor: 'divider' }}
       >
         <Toolbar>
+          <IconButton
+            edge="start"
+            aria-label="Open menu"
+            onClick={() => setMobileOpen(true)}
+            sx={{ mr: 1 }}
+          >
+            <MenuRounded />
+          </IconButton>
           <BrandMark />
           {!installApp.standalone && (
             <Box sx={{ ml: 'auto' }}>
@@ -126,9 +138,9 @@ export function AppShell() {
           minWidth: 0,
           px: { xs: 2, sm: 3, lg: 4 },
           pt: { xs: 10, md: 4 },
-          // Room below the content for what floats over it: the tab bar on a phone, Get the app
-          // on a computer.
-          pb: { xs: 12, md: installApp.standalone ? 6 : 14 },
+          // Room below the content for the button that floats over it: New entry on a phone,
+          // Get the app on a computer.
+          pb: { xs: showNewEntryButton ? 12 : 6, md: installApp.standalone ? 6 : 14 },
           outline: 'none',
         }}
       >
@@ -140,7 +152,24 @@ export function AppShell() {
       {/* DEC-036: on a computer, a round glowing button in the bottom right corner. */}
       {!installApp.standalone && <GetAppButton app={installApp} placement="floating" />}
 
-      {narrow && <BottomTabs items={ownScreens?.items ?? []} onMore={() => setMobileOpen(true)} />}
+      {showNewEntryButton && (
+        <Fab
+          variant="extended"
+          color="primary"
+          component={NavLink}
+          to={NEW_ENTRY_PATH}
+          sx={{
+            display: { md: 'none' },
+            position: 'fixed',
+            right: 16,
+            bottom: 'calc(16px + env(safe-area-inset-bottom))',
+            gap: 1,
+          }}
+        >
+          <AddRounded />
+          New entry
+        </Fab>
+      )}
     </Box>
   );
 }
