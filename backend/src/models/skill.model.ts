@@ -1,5 +1,5 @@
 import { FIELD_LIMITS, SKILL_STATUSES, type SkillStatus } from '@matz/shared';
-import { Schema, model, type HydratedDocument, type Types } from 'mongoose';
+import { Schema, model, type Types } from 'mongoose';
 
 export interface Skill {
   _id: Types.ObjectId;
@@ -38,4 +38,3 @@ skillSchema.index({ category: 1 });
 skillSchema.index({ status: 1 });
 
 export const SkillModel = model<Skill>('Skill', skillSchema);
-export type SkillDocument = HydratedDocument<Skill>;

@@ -9,6 +9,29 @@ Status legend: **Done** means verified, with the evidence named. **Staging** mea
 ready and the check must run on staging. **Owner** means a decision or action for the project
 owner.
 
+## Final status, 28 November 2026
+
+Where the project stands now, in plain terms. **Done** is finished and checked; **To do** is for
+the project owner. The sections below hold the detailed checks behind it.
+
+| Check                                                                                                                    | Status |
+| ------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Final tests passed: 129 shared, 219 frontend and 296 backend tests, and the production build                             | Done   |
+| No known security vulnerabilities in the code libraries (27 were fixed)                                                  | Done   |
+| Online data zeroed out: entries, projects, skills, categories, teams and audit records; 5 accounts kept                  | Done   |
+| Team suggestions built: Admin entry types, personal skills, installable app                                              | Done   |
+| Get the app works: browser install popup, Android file to download, iPhone steps                                         | Done   |
+| Unused code removed and pushed to GitHub; Vercel deploys each push                                                       | Done   |
+| Documents written: Admin guide, install guide, test report, decision log, this overview                                  | Done   |
+| Change the temporary Admin password                                                                                      | To do  |
+| Change the database and Gmail passwords                                                                                  | To do  |
+| Give the live database a name that does not end in "demo", so the demo reset can never empty it                          | To do  |
+| Send a test invite to yourself, to check that email works                                                                | To do  |
+| Create the teams, invite the 17 employees, give each person a team                                                       | To do  |
+| Open the Android app on one phone and check it                                                                           | To do  |
+| Turn on two-step sign-in for GitHub, Vercel, the database host and email                                                 | To do  |
+| Choose the paid hosting, arrange backups, re-check speed with all users, and rebuild the Android app for the new address | To do  |
+
 ## Non-functional requirements (Section 16)
 
 | ID    | Requirement                                               | Status  | Evidence or next step                                                                                                                                                          |

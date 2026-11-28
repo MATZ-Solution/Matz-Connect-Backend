@@ -75,7 +75,3 @@ export function createListQuerySchema<const TField extends string>(
     q: searchTextSchema,
   });
 }
-
-export type ListQuery<TField extends string> = z.output<
-  ReturnType<typeof createListQuerySchema<TField>>
->;

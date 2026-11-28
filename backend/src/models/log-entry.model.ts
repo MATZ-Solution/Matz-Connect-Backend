@@ -9,7 +9,7 @@ import {
   type EntryStatus,
   type EntryType,
 } from '@matz/shared';
-import { Schema, model, type HydratedDocument, type Types } from 'mongoose';
+import { Schema, model, type Types } from 'mongoose';
 
 /** The core record: one task or activity by one employee on one day (Section 3). */
 export interface LogEntry {
@@ -99,4 +99,3 @@ logEntrySchema.index(
 );
 
 export const LogEntryModel = model<LogEntry>('LogEntry', logEntrySchema);
-export type LogEntryDocument = HydratedDocument<LogEntry>;

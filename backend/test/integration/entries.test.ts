@@ -186,11 +186,24 @@ describe('time checks (EMP17, D03, D04, ERR08)', () => {
     ]);
   });
 
+  it.each([
+    ['inside', '10:30', '11:00'],
+    ['covering', '09:00', '13:00'],
+    ['across the start of', '09:00', '10:30'],
+  ])('refuses an entry %s another of mine (D03)', async (_label, startTime, endTime) => {
+    await createOk(meeting({ startTime: '10:00', endTime: '12:00' }));
+
+    const response = await create(meeting({ startTime, endTime }));
+
+    expect(response.status).toBe(400);
+  });
+
   it('allows entries that touch end to start, and overlaps with other people', async () => {
     const colleague = await signInAs(t, 'employee');
     await createOk(meeting({ startTime: '10:00', endTime: '12:00' }));
 
     await createOk(meeting({ startTime: '12:00', endTime: '13:00' }));
+    await createOk(meeting({ startTime: '09:00', endTime: '10:00' }));
     await createOk(meeting({ startTime: '10:00', endTime: '12:00' }), colleague);
   });
 

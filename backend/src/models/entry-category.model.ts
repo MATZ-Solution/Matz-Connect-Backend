@@ -1,5 +1,5 @@
 import { FIELD_LIMITS } from '@matz/shared';
-import { Schema, model, type HydratedDocument, type Types } from 'mongoose';
+import { Schema, model, type Types } from 'mongoose';
 
 /** DEC-040: a category the Admin made for their own entries. Removed ones stay for history. */
 export interface EntryCategory {
@@ -22,4 +22,3 @@ const entryCategorySchema = new Schema<EntryCategory>(
 entryCategorySchema.index({ name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
 export const EntryCategoryModel = model<EntryCategory>('EntryCategory', entryCategorySchema);
-export type EntryCategoryDocument = HydratedDocument<EntryCategory>;

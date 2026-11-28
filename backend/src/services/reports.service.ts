@@ -1,12 +1,8 @@
 import {
   ENTRY_TYPES,
   OPEN_PROJECT_STATUSES,
-  endOfMonth,
-  endOfWeek,
   isWorkedTime,
   minutesToHours,
-  startOfMonth,
-  startOfWeek,
   todayIn,
   type CalendarDate,
   type DashboardDto,
@@ -160,28 +156,13 @@ export class ReportsService {
     return { hours: minutesToHours(minutes), entries, people: employeeIds.length };
   }
 
-  /** TL01, ADM01: this week and month are fixed periods, whatever the range filter says. */
+  /** TL01, ADM01: how things stand now, whatever the range filter says (DEC-045). */
   private async tiles(teamId: string | null): Promise<DashboardTilesDto> {
-    const today = todayIn(this.companyTimezone, this.clock.now());
-    const week = { from: startOfWeek(today), to: endOfWeek(today) };
-    const month = { from: startOfMonth(today), to: endOfMonth(today) };
-    const [hoursThisWeek, hoursThisMonth, entriesThisWeek, activeProjects] = await Promise.all([
-      workedMinutes({ teamId, range: week }),
-      workedMinutes({ teamId, range: month }),
-      LogEntryModel.countDocuments(entryMatch({ teamId, range: week })),
-      ProjectModel.countDocuments({
-        status: { $in: [...OPEN_PROJECT_STATUSES] },
-        ...(teamId && { teamId }),
-      }),
-    ]);
-    return {
-      hoursThisWeek: minutesToHours(hoursThisWeek),
-      hoursThisMonth: minutesToHours(hoursThisMonth),
-      activeProjects,
-      entriesThisWeek,
-      week,
-      month,
-    };
+    const activeProjects = await ProjectModel.countDocuments({
+      status: { $in: [...OPEN_PROJECT_STATUSES] },
+      ...(teamId && { teamId }),
+    });
+    return { activeProjects };
   }
 
   /** Employee Hours Summary (Section 7, D17): Leave/Off is shown but not counted as worked. */

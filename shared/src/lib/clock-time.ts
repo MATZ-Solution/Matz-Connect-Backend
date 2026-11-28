@@ -22,17 +22,6 @@ export function minutesToHours(minutes: number): number {
   return Math.round((minutes / 60) * 100) / 100;
 }
 
-export interface TimeRange {
-  startTime: ClockTime;
-  endTime: ClockTime;
-}
-
-/** True when two ranges share any time; ranges that only touch (12:00 end, 12:00 start) do not. */
-export function rangesOverlap(a: TimeRange, b: TimeRange): boolean {
-  // Zero-padded HH:mm strings sort in time order, so they compare directly.
-  return a.startTime < b.endTime && b.startTime < a.endTime;
-}
-
 /**
  * A duration as people say it: "45m", "1h", "1h 30m" (DEC-039). Rounded to whole minutes; a
  * negative difference keeps its sign.

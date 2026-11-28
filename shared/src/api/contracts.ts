@@ -128,15 +128,10 @@ export interface DateRangeDto {
   to: CalendarDate;
 }
 
-/** Stat tiles that lead every dashboard (Section 7, TL01, ADM01). Hours exclude Leave/Off (D17). */
+/** The dashboard figure that stands as of now; the others come from the chosen range (DEC-045). */
 export interface DashboardTilesDto {
-  hoursThisWeek: number;
-  hoursThisMonth: number;
   /** Projects with status Active, Starting or Reviving (D14). */
   activeProjects: number;
-  entriesThisWeek: number;
-  week: DateRangeDto;
-  month: DateRangeDto;
 }
 
 /** Employee Hours Summary row (Section 7, D17). */

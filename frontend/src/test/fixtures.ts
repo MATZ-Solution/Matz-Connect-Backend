@@ -25,14 +25,7 @@ export function dashboardFixture(team: EntityRef | null): DashboardDto {
     team,
     range: { from: '2026-09-01', to: '2026-09-30' },
     selected: { hours: 6, entries: 4, people: 2 },
-    tiles: {
-      hoursThisWeek: 12.5,
-      hoursThisMonth: 40,
-      activeProjects: 3,
-      entriesThisWeek: 9,
-      week: { from: '2026-09-21', to: '2026-09-27' },
-      month: { from: '2026-09-01', to: '2026-09-30' },
-    },
+    tiles: { activeProjects: 3 },
     employeeHours: [
       {
         employee: ALI,

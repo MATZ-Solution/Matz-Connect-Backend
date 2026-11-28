@@ -1,5 +1,5 @@
 import { FIELD_LIMITS, PROJECT_STATUSES, type ProjectStatus } from '@matz/shared';
-import { Schema, model, type HydratedDocument, type Types } from 'mongoose';
+import { Schema, model, type Types } from 'mongoose';
 
 export interface Project {
   _id: Types.ObjectId;
@@ -27,4 +27,3 @@ projectSchema.index(
 projectSchema.index({ status: 1 });
 
 export const ProjectModel = model<Project>('Project', projectSchema);
-export type ProjectDocument = HydratedDocument<Project>;

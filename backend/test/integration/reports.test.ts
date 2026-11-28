@@ -62,14 +62,7 @@ describe('Company Dashboard (ADM01)', () => {
 
     const data = await dashboard('/reports/company-dashboard');
 
-    expect(data.tiles).toEqual({
-      hoursThisWeek: 3,
-      hoursThisMonth: 5,
-      activeProjects: 2,
-      entriesThisWeek: 2,
-      week: { from: '2026-09-21', to: '2026-09-27' },
-      month: { from: '2026-09-01', to: '2026-09-30' },
-    });
+    expect(data.tiles).toEqual({ activeProjects: 2 });
     expect(data.range).toEqual({ from: '2026-09-01', to: '2026-09-30' });
     expect(data.team).toBeNull();
   });

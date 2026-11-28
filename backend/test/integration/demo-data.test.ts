@@ -58,7 +58,7 @@ describe('demo data (seed-demo)', () => {
     );
 
     expect(data.team?.name).toBe('MERN Stack');
-    expect(data.tiles.hoursThisMonth).toBeGreaterThan(0);
+    expect(data.tiles.activeProjects).toBeGreaterThan(0);
     expect(data.projectHours.length).toBeGreaterThan(0);
     expect(data.skills.some((row) => row.completions > 0)).toBe(true);
   });

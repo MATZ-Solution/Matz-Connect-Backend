@@ -20,7 +20,6 @@ export const setPasswordSchema = z.object({
 
 export type LoginInput = z.input<typeof loginSchema>;
 export type LoginData = z.output<typeof loginSchema>;
-export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 export type ForgotPasswordData = z.output<typeof forgotPasswordSchema>;
 export type SetPasswordInput = z.input<typeof setPasswordSchema>;
 export type SetPasswordData = z.output<typeof setPasswordSchema>;

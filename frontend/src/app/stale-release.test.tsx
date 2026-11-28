@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RouterProvider, createMemoryRouter } from 'react-router';
@@ -54,13 +54,17 @@ describe('a page left open across a release', () => {
     showFailingPage(new TypeError('Failed to fetch dynamically imported module: /assets/a.js'));
 
     await screen.findByRole('heading', { name: 'Something went wrong' });
-    expect(sessionStorage.getItem(KEY)).not.toBeNull();
+    // The reload is asked for just after the screen is drawn. Checking at once failed on a busy
+    // machine, and the late reload then leaked into the next test.
+    await waitFor(() => expect(sessionStorage.getItem(KEY)).not.toBeNull());
   });
 
   it('does not reload for a real fault in a page', async () => {
     showFailingPage(new Error('boom'));
 
     await screen.findByRole('heading', { name: 'Something went wrong' });
+    // Let anything the screen does after drawing happen before saying nothing did.
+    await act(() => Promise.resolve());
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 

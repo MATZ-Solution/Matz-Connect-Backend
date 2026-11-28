@@ -5,7 +5,6 @@ import {
   formatDuration,
   isValidClockTime,
   minutesToHours,
-  rangesOverlap,
 } from '../lib/clock-time.js';
 import {
   ENTRY_TYPE_LABELS,
@@ -36,24 +35,6 @@ describe('server-computed duration (EMP09, DR03)', () => {
     expect(minutesToHours(90)).toBe(1.5);
     expect(minutesToHours(20)).toBe(0.33);
     expect(minutesToHours(0)).toBe(0);
-  });
-});
-
-describe('overlapping entries (D03)', () => {
-  const tenToNoon = { startTime: '10:00', endTime: '12:00' };
-
-  it.each([
-    ['inside', '10:30', '11:00'],
-    ['covering', '09:00', '13:00'],
-    ['across the start', '09:00', '10:30'],
-    ['across the end', '11:30', '12:30'],
-  ])('detects an entry %s another', (_label, startTime, endTime) => {
-    expect(rangesOverlap({ startTime, endTime }, tenToNoon)).toBe(true);
-  });
-
-  it('allows entries that only touch end to start', () => {
-    expect(rangesOverlap({ startTime: '12:00', endTime: '13:00' }, tenToNoon)).toBe(false);
-    expect(rangesOverlap({ startTime: '09:00', endTime: '10:00' }, tenToNoon)).toBe(false);
   });
 });
 
