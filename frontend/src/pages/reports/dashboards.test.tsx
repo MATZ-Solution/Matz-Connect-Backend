@@ -39,7 +39,8 @@ describe('Team Dashboard (TL01, TL02, D20)', () => {
     renderAppAt('/team/dashboard');
 
     const tiles = await screen.findByRole('list', { name: 'Summary' });
-    expect(within(tiles).getByText('Hours this week').parentElement).toHaveTextContent('12h 30m');
+    // The tile is named after the period, which depends on the date the test runs on.
+    expect(within(tiles).getByText(/^Hours /).parentElement).toHaveTextContent('6h');
     expect(within(tiles).getByText('Active projects').parentElement).toHaveTextContent('3');
 
     const hours = screen.getByRole('table', { name: 'Hours per member' });
@@ -264,7 +265,7 @@ describe('date range of a report (Section 7)', () => {
       return respond(200, { data });
     });
 
-  it('shows Today: this day only, with a summary of the day ahead of the week and month', async () => {
+  it('shows Today: every figure is for today only (DEC-045)', async () => {
     const requests = stubDays();
 
     renderAppAt('/admin/dashboard');
@@ -274,23 +275,23 @@ describe('date range of a report (Section 7)', () => {
     await waitFor(() =>
       expect(lastRange(requests)).toEqual({ from: '2026-09-26', to: '2026-09-26' }),
     );
-    const day = await screen.findByRole('list', { name: 'Today' });
-    expect(within(day).getByText('Hours today').parentElement).toHaveTextContent('6');
-    expect(within(day).getByText('Entries today').parentElement).toHaveTextContent('4');
-    expect(within(day).getByText('People who logged today').parentElement).toHaveTextContent('2');
-    // The week and month tiles stay (DEC-013).
-    expect(screen.getByRole('list', { name: 'Summary' })).toBeInTheDocument();
+    const tiles = await screen.findByRole('list', { name: 'Summary' });
+    await waitFor(() => expect(within(tiles).getByText('Hours today')).toBeInTheDocument());
+    expect(within(tiles).getByText('Hours today').parentElement).toHaveTextContent('6h');
+    expect(within(tiles).getByText('Entries today').parentElement).toHaveTextContent('4');
+    expect(within(tiles).getByText('People who logged today').parentElement).toHaveTextContent('2');
+    expect(screen.queryByText(/this week|this month/, { selector: 'li *' })).toBeNull();
     expect(await periodChoice('Today')).toBeChecked();
   });
 
-  it('leaves the day summary out for a longer period', async () => {
+  it('names the tiles after the period chosen, this month first', async () => {
     stubDays();
 
     renderAppAt('/admin/dashboard');
 
-    await screen.findByRole('list', { name: 'Summary' });
-    expect(screen.queryByRole('list', { name: 'Today' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Selected day' })).not.toBeInTheDocument();
+    const tiles = await screen.findByRole('list', { name: 'Summary' });
+    expect(await within(tiles).findByText('Hours this month')).toBeInTheDocument();
+    expect(within(tiles).queryByText('Hours today')).not.toBeInTheDocument();
   });
 
   it('shows the figures of one picked date, starting on today and not beyond it', async () => {
@@ -308,8 +309,7 @@ describe('date range of a report (Section 7)', () => {
     await waitFor(() =>
       expect(lastRange(requests)).toEqual({ from: '2026-09-10', to: '2026-09-10' }),
     );
-    const day = await screen.findByRole('list', { name: 'Selected day' });
-    expect(within(day).getByText('Hours on this day')).toBeInTheDocument();
+    expect(await screen.findByText('Hours on this day')).toBeInTheDocument();
     expect(await periodChoice('Pick a date')).toBeChecked();
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
   });

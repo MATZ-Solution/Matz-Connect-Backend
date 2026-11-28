@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { todayIn, type DateRangeDto } from '@matz/shared';
 import { useState } from 'react';
@@ -80,46 +81,55 @@ export function ReportFilterBar({
   };
 
   return (
-    <Stack
-      role="group"
-      aria-label="Filters"
-      direction="row"
-      sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2, mb: 3 }}
-    >
-      <ChoiceGroup
-        label="Period"
-        hideLabel
-        name="period"
-        choices={PERIOD_CHOICES}
-        value={showDates ? CUSTOM : showDate ? DATE : period}
-        onChange={choosePeriod}
-        disabled={!today}
-      />
-      {showDate && (
-        <DateFilter
-          label="Date"
-          value={from}
-          max={today}
-          onChange={(value) => value && onChange({ from: value, to: value })}
-        />
-      )}
-      {showDates && (
-        <>
-          {/* Changing one end keeps the other where it is shown, not where a default would put it. */}
-          <DateRangeFilter
-            from={from}
-            to={to}
-            onFromChange={(value) => onChange({ from: value, to })}
-            onToChange={(value) => onChange({ from, to: value })}
+    <Stack role="group" aria-label="Filters" spacing={2} sx={{ mb: 3 }}>
+      {/* The team sits on the same row as the periods, which wrap within their own space. */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: { md: 'center' },
+          gap: 2,
+        }}
+      >
+        <Box sx={{ flex: { md: 1 }, minWidth: 0 }}>
+          <ChoiceGroup
+            label="Period"
+            hideLabel
+            name="period"
+            choices={PERIOD_CHOICES}
+            value={showDates ? CUSTOM : showDate ? DATE : period}
+            onChange={choosePeriod}
+            disabled={!today}
           />
-        </>
-      )}
-      {team && (
-        <TeamFilter
-          value={filters.teamId ?? ''}
-          required={team.required}
-          onChange={(teamId) => onChange({ teamId })}
-        />
+        </Box>
+        {team && (
+          <TeamFilter
+            value={filters.teamId ?? ''}
+            required={team.required}
+            onChange={(teamId) => onChange({ teamId })}
+          />
+        )}
+      </Box>
+      {(showDate || showDates) && (
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2 }}>
+          {showDate && (
+            <DateFilter
+              label="Date"
+              value={from}
+              max={today}
+              onChange={(value) => value && onChange({ from: value, to: value })}
+            />
+          )}
+          {/* Changing one end keeps the other where it is shown, not where a default would put it. */}
+          {showDates && (
+            <DateRangeFilter
+              from={from}
+              to={to}
+              onFromChange={(value) => onChange({ from: value, to })}
+              onToChange={(value) => onChange({ from, to: value })}
+            />
+          )}
+        </Stack>
       )}
     </Stack>
   );

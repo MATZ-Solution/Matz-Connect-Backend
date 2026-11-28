@@ -11,6 +11,8 @@ export interface ChartPalette {
   series3: string;
   series4: string;
   series5: string;
+  series6: string;
+  series7: string;
 }
 
 declare module '@mui/material/styles' {
@@ -80,14 +82,16 @@ export const theme = createTheme({
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
         background: { default: '#eef0eb', paper: '#ffffff' },
-        text: { primary: '#16211d', secondary: '#4b5750' },
-        divider: '#dfe1d8',
+        text: { primary: '#101a16', secondary: '#37433d' },
+        divider: '#cfd2c7',
         chart: {
           series1: '#2a78d6',
           series2: '#eb6834',
           series3: '#1baf7a',
           series4: '#eda100',
           series5: '#e87ba4',
+          series6: '#4a3aa7',
+          series7: '#008300',
         },
       },
     },
@@ -100,14 +104,16 @@ export const theme = createTheme({
         error: { main: '#e2685a' },
         info: { main: '#6fa3e0' },
         background: { default: '#0d0f0b', paper: '#1a1d16' },
-        text: { primary: '#eef0e9', secondary: '#c1c7b8' },
-        divider: '#2c3126',
+        text: { primary: '#f5f7f0', secondary: '#d5dbcc' },
+        divider: '#3a4033',
         chart: {
           series1: '#3987e5',
           series2: '#d95926',
           series3: '#199e70',
           series4: '#c98500',
           series5: '#d55181',
+          series6: '#9085e9',
+          series7: '#3fa34d',
         },
       },
     },
@@ -186,6 +192,8 @@ export const theme = createTheme({
     // Keyframes live here once, rather than injected by every component that uses them.
     MuiCssBaseline: {
       styleOverrides: {
+        // All text a step larger; relative, so a visitor's own browser text size still applies.
+        html: { fontSize: '106.25%' },
         // A stat tile's one-time settle-in (StatTile.tsx).
         '@keyframes matzTileIn': {
           from: { transform: 'translateY(6px)', opacity: 0 },

@@ -12,6 +12,7 @@ import type {
   SaveEntryResponse,
   SkillOptionDto,
 } from '@matz/shared';
+import { PAGINATION } from '@matz/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, type QueryParams } from '../client';
 
@@ -64,6 +65,15 @@ export function useEntries(
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   });
+}
+
+/** The caller's own entries from one date to another, on one page: a day's or a week's. */
+export function useOwnEntriesBetween(from: string | undefined, to: string | undefined) {
+  return useEntries(
+    OWN_ENTRIES,
+    { from, to, sort: 'date', pageSize: PAGINATION.maxPageSize },
+    { enabled: from !== undefined && to !== undefined },
+  );
 }
 
 /** Projects and skills found in the caller's own entries, for My History filters (EMP14). */

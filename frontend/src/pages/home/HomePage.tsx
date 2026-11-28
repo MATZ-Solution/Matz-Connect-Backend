@@ -9,7 +9,7 @@ import CardActionArea from '@mui/material/CardActionArea';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { PAGINATION, minutesToHours, todayIn } from '@matz/shared';
+import { minutesToHours, todayIn } from '@matz/shared';
 import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
@@ -19,11 +19,12 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { useCurrentUser } from '../../context/AuthProvider';
 import { firstName, formatHours, formatLongDate, greeting } from '../../utils/format/format';
 import { useAppSettings } from '../../hooks/useAppSettings';
-import { OWN_ENTRIES, useEntries } from '../../api/hooks/entries.api';
+import { useOwnEntriesBetween } from '../../api/hooks/entries.api';
 import { latestEndTime } from '../entries/entry-times';
 import { EntryList } from '../entries/EntryList';
 import { useEntryEditing } from '../entries/useEntryEditing';
 import { DayTimeline } from './DayTimeline';
+import { WeekSummary } from './WeekSummary';
 
 const newEntryButton = (label: string) => (
   <Button variant="contained" startIcon={<AddRounded />} component={RouterLink} to="/entries/new">
@@ -66,11 +67,7 @@ export function HomePage() {
   const settings = useAppSettings();
   const timeZone = settings.data?.companyTimezone;
   const today = timeZone ? todayIn(timeZone) : undefined;
-  const entries = useEntries(
-    OWN_ENTRIES,
-    { from: today, to: today, sort: 'date', pageSize: PAGINATION.maxPageSize },
-    { enabled: today !== undefined },
-  );
+  const entries = useOwnEntriesBetween(today, today);
   const editing = useEntryEditing(timeZone);
   const todays = entries.data?.data ?? [];
   const totalHours = minutesToHours(todays.reduce((total, entry) => total + entry.minutes, 0));
@@ -152,6 +149,7 @@ export function HomePage() {
         </Box>
       </Paper>
       {editing.dialogs}
+      {today && <WeekSummary today={today} />}
 
       {shortcuts.length > 0 && (
         <Box component="section" aria-labelledby="shortcuts-heading" sx={{ mt: 4 }}>

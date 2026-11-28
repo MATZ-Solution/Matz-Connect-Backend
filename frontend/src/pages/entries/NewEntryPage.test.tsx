@@ -149,30 +149,21 @@ function setTime(label: string, value: string) {
 }
 
 describe('New Log Entry (EMP06–EMP11)', () => {
-  it('shows who the entry is for, locked to the signed-in employee (EMP06)', async () => {
+  it('shows who the entry is for and for which day, as one line (EMP06, DEC-046)', async () => {
     renderAppAt('/entries/new');
 
-    const employee = await screen.findByLabelText('Employee');
-    expect(employee).toHaveValue('Ayesha Khan');
-    expect(employee).toBeDisabled();
-    expect(screen.getByLabelText('Date')).toHaveValue(formatCalendarDate(todayIn(TIMEZONE)));
-  });
+    const details = await screen.findByRole('group', { name: 'Entry details' });
 
-  it('shows today as view-only text, like the name: no picker and no arrow (DEC-030, DEC-043)', async () => {
-    renderAppAt('/entries/new');
-
-    const date = await screen.findByLabelText('Date');
-
-    expect(date).toHaveValue(formatCalendarDate(todayIn(TIMEZONE)));
-    expect(date).toBeDisabled();
-    expect(date).toHaveAttribute('type', 'text');
+    expect(details).toHaveTextContent(`${formatCalendarDate(todayIn(TIMEZONE))} · Ayesha Khan`);
+    expect(details).toHaveTextContent('Entries are logged for today only.');
+    // DEC-030: nothing to edit or pick.
+    expect(within(details).queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open calendar' })).toBeNull();
-    expect(screen.getByText('Entries are logged for today only.')).toBeInTheDocument();
   });
 
   it('does not save an empty form: every required field is flagged and nothing is sent', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
@@ -182,7 +173,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('does not save Project Work without a status or a project, and sends nothing', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Project Work');
     await userEvent.type(screen.getByLabelText('Description'), 'Built the form');
     setTime('Start time', '09:00');
@@ -198,7 +189,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('says a meeting is marked Completed automatically, and saves it that way', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await choose('Entry type', 'Meeting');
     expect(screen.getByText(/set automatically/)).toHaveTextContent('Status: Completed');
@@ -213,7 +204,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('asks a meeting for its times but not for a status (DEC-030)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     expect(screen.getByRole('radiogroup', { name: 'Status' })).toBeInTheDocument();
 
     await choose('Entry type', 'Meeting');
@@ -227,7 +218,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     'asks %s for its times but not for a status (DEC-030)',
     async (type) => {
       renderAppAt('/entries/new');
-      await screen.findByLabelText('Employee');
+      await screen.findByRole('group', { name: 'Entry details' });
 
       await choose('Entry type', type);
 
@@ -240,7 +231,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('saves Leave/Off for the times chosen, marked Completed (DEC-030)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Leave/Off');
     await userEvent.type(screen.getByLabelText('Description'), 'Family event');
     setTime('Start time', '13:00');
@@ -259,7 +250,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('still asks Project Work for a status', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await choose('Entry type', 'Project Work');
 
@@ -269,7 +260,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('shows the project field only for Project Work and the skill field only for learning', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     expect(screen.queryByRole('combobox', dropdown('Project'))).not.toBeInTheDocument();
 
     await choose('Entry type', 'Project Work');
@@ -283,7 +274,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('explains what Completed means for learning entries (EMP11, D02)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await choose('Entry type', 'Learning/Upskilling');
 
@@ -292,7 +283,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('shows the hours before saving, calculated from the times (EMP09)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     setTime('Start time', '09:00');
     setTime('End time', '10:30');
@@ -302,7 +293,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('refuses an end time that is not after the start time (EMP17)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Meeting');
     await userEvent.type(screen.getByLabelText('Description'), 'Stand-up');
     setTime('Start time', '17:00');
@@ -316,7 +307,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
   it('saves, then clears the form and stays open for the next entry (EMP10)', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Project Work');
     await chooseOption('Project', 'Daily Log');
     await userEvent.type(screen.getByLabelText('Description'), 'Built the form');
@@ -368,7 +359,7 @@ describe('logging an entry quickly (NFR13)', () => {
 
   it('sets the end time from the start with one tap', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     setTime('Start time', '09:00');
 
     await userEvent.click(screen.getByRole('button', { name: 'End 30 min after the start' }));
@@ -379,7 +370,7 @@ describe('logging an entry quickly (NFR13)', () => {
 
   it('keeps notes out of the way until they are wanted', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     expect(screen.queryByLabelText('Notes (optional)')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add notes' }));
@@ -424,7 +415,7 @@ describe('New Log Entry as the Admin (DEC-031)', () => {
 
   it('asks for the team talked with, takes no status, and saves the team', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await choose('Entry type', 'Talked with a team');
     expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
@@ -444,7 +435,7 @@ describe('New Log Entry as the Admin (DEC-031)', () => {
 
   it('does not save Talked with a team until a team is chosen', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Talked with a team');
     await userEvent.type(screen.getByLabelText('Description'), 'Agreed the scope');
     setTime('Start time', '10:00');
@@ -458,7 +449,7 @@ describe('New Log Entry as the Admin (DEC-031)', () => {
 
   it('saves Other with just a description and times', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
 
     await choose('Entry type', 'Other');
     expect(screen.queryByRole('combobox', dropdown('Team'))).not.toBeInTheDocument();
@@ -479,7 +470,7 @@ describe('adding a skill of my own while logging (DEC-032)', () => {
 
   it('adds a skill that is not in the list, chooses it, and saves the entry against it', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Learning/Upskilling');
 
     await userEvent.type(screen.getByLabelText('Not in the list? Add a skill'), 'Rust');
@@ -498,7 +489,7 @@ describe('adding a skill of my own while logging (DEC-032)', () => {
 
   it('asks for a name before adding, and sends nothing', async () => {
     renderAppAt('/entries/new');
-    await screen.findByLabelText('Employee');
+    await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Learning/Upskilling');
 
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));

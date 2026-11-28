@@ -3,12 +3,13 @@ import Typography from '@mui/material/Typography';
 import {
   ENTRY_STATUS_LABELS,
   ENTRY_TYPE_LABELS,
+  formatDuration,
   type ListResponse,
   type LogEntryDto,
 } from '@matz/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { DataTable, type Column } from '../../components/data/DataTable';
+import { DataTable, type Column, type RowGroups } from '../../components/data/DataTable';
 import { STATUS_TONES, StatusChip } from '../../components/data/StatusChip';
 import { formatCalendarDate, formatHours, formatTimeRange } from '../../utils/format/format';
 import { useEntryTypeColour } from '../reports/chart-colours';
@@ -19,6 +20,14 @@ const COLUMNS: Column<LogEntryDto>[] = [
     id: 'date',
     header: 'Date',
     sortField: 'date',
+    whenGrouped: {
+      header: 'Time',
+      render: (entry) => (
+        <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          {formatTimeRange(entry.startTime, entry.endTime)}
+        </Typography>
+      ),
+    },
     render: (entry) => (
       <>
         <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -85,6 +94,21 @@ const COLUMNS: Column<LogEntryDto>[] = [
   },
 ];
 
+/** DEC-046: the wide table lists each day under its date, with what was logged that day. */
+const BY_DAY: RowGroups<LogEntryDto> = {
+  key: (entry) => entry.date,
+  heading: (entries, partial) => {
+    const total = formatDuration(entries.reduce((sum, entry) => sum + entry.minutes, 0));
+    return (
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, fontWeight: 700 }}>
+        <span>{formatCalendarDate(entries[0]?.date ?? '')}</span>
+        {/* A day split across pages must not pass for the whole day's total. */}
+        <span>{partial ? `${total} on this page` : `Total ${total}`}</span>
+      </Box>
+    );
+  },
+};
+
 /** An entry type with its icon; the name is always written out (not colour alone). */
 function EntryTypeLabel({ entry }: { entry: LogEntryDto }) {
   const type = entry.entryType;
@@ -141,6 +165,8 @@ export function EntryTable({
       onPageChange={list.setPage}
       onPageSizeChange={list.setPageSize}
       rowActions={rowActions}
+      // Only date order keeps a day's entries together.
+      groups={list.sort.replace(/^-/, '') === 'date' ? BY_DAY : undefined}
     />
   );
 }

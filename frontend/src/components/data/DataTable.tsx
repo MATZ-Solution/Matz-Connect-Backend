@@ -31,6 +31,16 @@ export interface Column<T> {
    */
   onPhone?: 'main' | 'block' | 'extra';
   width?: number | string;
+  /** What a grouped table shows instead, when the group's own row already says part of it. */
+  whenGrouped?: { header: string; render: (row: T) => ReactNode };
+}
+
+/** Rows that belong together, e.g. one day's entries, under a row of their own (DEC-046). */
+export interface RowGroups<T> {
+  /** Neighbouring rows with the same key make one group. */
+  key: (row: T) => string;
+  /** `partial`: the group may continue on another page. */
+  heading: (rows: readonly T[], partial: boolean) => ReactNode;
 }
 
 export interface DataTableProps<T> {
@@ -52,10 +62,32 @@ export interface DataTableProps<T> {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   rowActions?: (row: T) => ReactNode;
+  /** Groups the rows of the wide table and keeps its column headings in view. */
+  groups?: RowGroups<T> | undefined;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 const SKELETON_ROWS = 5;
+
+/** Splits rows into runs of neighbours with the same key; one unnamed run when not grouping. */
+function groupRows<T>(rows: readonly T[], key: ((row: T) => string) | undefined) {
+  const runs: { key: string; rows: T[] }[] = [];
+  for (const row of rows) {
+    const name = key?.(row) ?? '';
+    const last = runs.at(-1);
+    if (last && last.key === name) last.rows.push(row);
+    else runs.push({ key: name, rows: [row] });
+  }
+  return runs;
+}
+
+// Only where the table fits without scrolling sideways, which sticking to the window rules out.
+const STICKY_HEADING = {
+  position: { lg: 'sticky' },
+  top: 0,
+  zIndex: 2,
+  bgcolor: 'background.paper',
+} as const;
 
 function responsiveDisplay(hideBelow: Column<unknown>['hideBelow']) {
   return hideBelow ? { display: { xs: 'none', [hideBelow]: 'table-cell' } } : undefined;
@@ -83,6 +115,7 @@ export function DataTable<T>({
   onPageChange,
   onPageSizeChange,
   rowActions,
+  groups,
 }: DataTableProps<T>) {
   const sortField = sort?.replace(/^-/, '');
   const sortDirection = sort?.startsWith('-') ? 'desc' : 'asc';
@@ -92,6 +125,19 @@ export function DataTable<T>({
   const onPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
   if (error && !rows) return <ErrorState error={error} onRetry={onRetry} />;
+
+  const shown = groups ? columns.map((column) => ({ ...column, ...column.whenGrouped })) : columns;
+  const runs = groupRows(rows ?? [], groups?.key);
+  const dataRow = (row: T) => (
+    <TableRow key={getRowId(row)} hover>
+      {shown.map((column) => (
+        <TableCell key={column.id} align={column.align} sx={responsiveDisplay(column.hideBelow)}>
+          {column.render(row)}
+        </TableCell>
+      ))}
+      {rowActions && <TableCell align="right">{rowActions(row)}</TableCell>}
+    </TableRow>
+  );
 
   return (
     <Box sx={{ position: 'relative' }}>
@@ -113,18 +159,24 @@ export function DataTable<T>({
       ) : (
         /* A wide table scrolls inside its card on small tablets. Positioned, so that the screen-reader-only
           header text (absolutely placed) is clipped here too instead of widening the page. */
-        <TableContainer sx={{ position: 'relative' }}>
+        <TableContainer
+          sx={{ position: 'relative', ...(groups && { overflowX: { lg: 'visible' } }) }}
+        >
           <Table aria-label={caption} size="medium">
             <TableHead>
               <TableRow>
-                {columns.map((column) => {
+                {shown.map((column) => {
                   const active = column.sortField !== undefined && column.sortField === sortField;
                   return (
                     <TableCell
                       key={column.id}
                       align={column.align}
                       sortDirection={active ? sortDirection : false}
-                      sx={{ width: column.width, ...responsiveDisplay(column.hideBelow) }}
+                      sx={{
+                        width: column.width,
+                        ...(groups && STICKY_HEADING),
+                        ...responsiveDisplay(column.hideBelow),
+                      }}
                     >
                       {column.sortField && onSortChange ? (
                         <TableSortLabel
@@ -144,7 +196,7 @@ export function DataTable<T>({
                   );
                 })}
                 {rowActions && (
-                  <TableCell align="right" sx={{ width: 64 }}>
+                  <TableCell align="right" sx={{ width: 64, ...(groups && STICKY_HEADING) }}>
                     <Box component="span" sx={visuallyHidden}>
                       Actions
                     </Box>
@@ -152,40 +204,50 @@ export function DataTable<T>({
                 )}
               </TableRow>
             </TableHead>
-            <TableBody>
-              {isLoading && !rows ? (
-                <TableRow>
-                  <TableCell colSpan={columnCount} sx={{ p: 0 }}>
-                    <Box role="status" aria-label="Loading" sx={{ px: 2, py: 1 }}>
-                      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                        <Skeleton key={index} height={40} />
-                      ))}
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ) : rows && rows.length > 0 ? (
-                rows.map((row) => (
-                  <TableRow key={getRowId(row)} hover>
-                    {columns.map((column) => (
+            {groups && runs.length > 0 ? (
+              runs.map((run, index) => {
+                const partial =
+                  (index === 0 && page > 1) ||
+                  (index === runs.length - 1 && page * pageSize < totalItems);
+                return (
+                  <TableBody key={`${run.key}-${index}`}>
+                    <TableRow>
                       <TableCell
-                        key={column.id}
-                        align={column.align}
-                        sx={responsiveDisplay(column.hideBelow)}
+                        component="th"
+                        scope="rowgroup"
+                        colSpan={columnCount}
+                        sx={{ bgcolor: 'action.hover', py: 1 }}
                       >
-                        {column.render(row)}
+                        {groups.heading(run.rows, partial)}
                       </TableCell>
-                    ))}
-                    {rowActions && <TableCell align="right">{rowActions(row)}</TableCell>}
+                    </TableRow>
+                    {run.rows.map(dataRow)}
+                  </TableBody>
+                );
+              })
+            ) : (
+              <TableBody>
+                {isLoading && !rows ? (
+                  <TableRow>
+                    <TableCell colSpan={columnCount} sx={{ p: 0 }}>
+                      <Box role="status" aria-label="Loading" sx={{ px: 2, py: 1 }}>
+                        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                          <Skeleton key={index} height={40} />
+                        ))}
+                      </Box>
+                    </TableCell>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={columnCount} sx={{ borderBottom: 0 }}>
-                    <EmptyState title={emptyMessage} />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
+                ) : rows && rows.length > 0 ? (
+                  rows.map(dataRow)
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={columnCount} sx={{ borderBottom: 0 }}>
+                      <EmptyState title={emptyMessage} />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            )}
           </Table>
         </TableContainer>
       )}

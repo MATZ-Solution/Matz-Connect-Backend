@@ -138,8 +138,9 @@ export function AppShell() {
           minWidth: 0,
           px: { xs: 2, sm: 3, lg: 4 },
           pt: { xs: 10, md: 4 },
-          // Room below the content for the phone's New entry button.
-          pb: { xs: showNewEntryButton ? 12 : 6, md: 6 },
+          // Room below the content for the button that floats over it: New entry on a phone,
+          // Get the app on a computer.
+          pb: { xs: showNewEntryButton ? 12 : 6, md: installApp.standalone ? 6 : 14 },
           outline: 'none',
         }}
       >

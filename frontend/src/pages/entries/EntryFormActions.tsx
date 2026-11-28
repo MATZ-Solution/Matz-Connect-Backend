@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 
-/** Cancel and save. On a phone's full-page form the bar sticks to the bottom of the screen. */
+/** Cancel and save. On a full-page form the bar sticks to the bottom of the screen. */
 export function EntryFormActions({
   submitLabel,
   isSubmitting,
@@ -20,14 +20,16 @@ export function EntryFormActions({
       sx={[
         { justifyContent: 'flex-end' },
         sticky && {
-          position: { xs: 'sticky', sm: 'static' },
+          position: 'sticky',
           bottom: 0,
           zIndex: 2,
-          mx: { xs: -2, sm: 0 },
-          px: { xs: 2, sm: 0 },
-          py: { xs: 1.5, sm: 0 },
+          mx: { xs: -2, sm: -3 },
+          pl: { xs: 2, sm: 3 },
+          // On narrower computer screens Save stays clear of the floating Get the app button.
+          pr: { xs: 2, sm: 3, md: 11, lg: 3 },
+          py: 1.5,
           bgcolor: 'background.paper',
-          borderTop: { xs: 1, sm: 0 },
+          borderTop: 1,
           borderColor: 'divider',
         },
       ]}

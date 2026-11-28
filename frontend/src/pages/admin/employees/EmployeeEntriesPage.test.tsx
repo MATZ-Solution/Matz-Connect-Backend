@@ -90,7 +90,9 @@ describe("an employee's history for an Admin (ADM04, ADM12)", () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     const dialog = await screen.findByRole('dialog', { name: "Correct Ali Raza's entry" });
-    expect(within(dialog).getByLabelText('Employee')).toHaveValue('Ali Raza');
+    expect(within(dialog).getByRole('group', { name: 'Entry details' })).toHaveTextContent(
+      'Ali Raza',
+    );
     const description = within(dialog).getByLabelText('Description');
     await userEvent.clear(description);
     await userEvent.paste('Client call and follow-up');

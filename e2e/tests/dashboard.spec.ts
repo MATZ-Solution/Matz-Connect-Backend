@@ -16,7 +16,7 @@ test.describe('dashboards (VA04, TL01, TL02, ADM01)', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Team dashboard' })).toBeVisible();
     await expect(page.getByText(`How ${SEEDED.team} spends its time.`)).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Summary' })).toContainText('Hours this week');
+    await expect(page.getByRole('list', { name: 'Summary' })).toContainText('Hours this month');
 
     const projects = page.getByRole('table', { name: 'Hours per project' });
     await expect(projects.getByRole('row', { name: new RegExp(SEEDED.project) })).toContainText(

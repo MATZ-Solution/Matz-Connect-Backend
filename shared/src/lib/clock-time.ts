@@ -43,5 +43,7 @@ export function formatDuration(minutes: number): string {
   const hours = Math.floor(total / 60);
   const rest = total % 60;
   if (hours === 0) return `${sign}${rest}m`;
-  return rest === 0 ? `${sign}${hours}h` : `${sign}${hours}h ${rest}m`;
+  // "2,528h" is easier to take in than "2528h".
+  const shown = `${sign}${hours.toLocaleString('en-GB')}h`;
+  return rest === 0 ? shown : `${shown} ${rest}m`;
 }

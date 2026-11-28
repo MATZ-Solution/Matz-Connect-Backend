@@ -11,7 +11,7 @@ import type { ReportFilters } from '../../../api/hooks/reports.api';
 import { EmployeeHoursReport } from '../views/EmployeeHoursReport';
 import { EmployeeLearningReport, SkillReport } from '../views/LearningReports';
 import { ProjectHoursReport } from '../views/ProjectHoursReport';
-import { DayTiles, StatTiles } from './StatTiles';
+import { StatTiles } from './StatTiles';
 
 interface ViewProps {
   data: DashboardDto;
@@ -86,10 +86,13 @@ export function DashboardView({
         Figures for {data.team ? `${data.team.name}, ` : 'every team, '}
         {formatDateRange(data.range.from, data.range.to)}.
       </Typography>
-      {showTiles && data.range.from === data.range.to && (
-        <DayTiles day={data.range.from} selected={data.selected} />
+      {showTiles && (
+        <StatTiles
+          range={data.range}
+          selected={data.selected}
+          activeProjects={data.tiles.activeProjects}
+        />
       )}
-      {showTiles && <StatTiles tiles={data.tiles} />}
       {reports.map((kind) => (
         <Fragment key={kind}>{REPORT_VIEWS[kind]({ data, filters, scope })}</Fragment>
       ))}

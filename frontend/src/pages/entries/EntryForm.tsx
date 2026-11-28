@@ -4,7 +4,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
   ADMIN_ENTRY_TYPES,
@@ -171,20 +170,32 @@ function typeRoleFor(userRole: Role, entry?: LogEntryDto, owner?: EntityRef): Ro
 }
 
 /**
- * DEC-030, DEC-043: an owner's date is today and cannot be changed, so it is shown like the name:
- * view-only text, with no picker or arrow that suggests otherwise.
+ * DEC-030, DEC-046: whose entry this is and for which day, as one small line. An owner's date is
+ * today and cannot be changed, so there is nothing that looks like a field.
  */
-function LockedDateField({ control }: { control: Control<EntryInput, unknown, EntryData> }) {
+function EntryDetails({
+  control,
+  name,
+  owner,
+}: {
+  control: Control<EntryInput, unknown, EntryData>;
+  name: string;
+  owner: boolean;
+}) {
   const { field, fieldState } = useController({ control, name: 'date' });
+  const date = typeof field.value === 'string' ? formatCalendarDate(field.value) : '';
   return (
-    <TextField
-      label="Date"
-      value={typeof field.value === 'string' ? formatCalendarDate(field.value) : ''}
-      disabled
-      fullWidth
-      error={fieldState.invalid}
-      helperText={fieldState.error?.message ?? 'Entries are logged for today only.'}
-    />
+    <Box role="group" aria-label="Entry details">
+      <Typography sx={{ fontWeight: 600 }}>{owner ? name : `${date} · ${name}`}</Typography>
+      <Typography
+        variant="body2"
+        sx={{ color: !owner && fieldState.error ? 'error.main' : 'text.secondary' }}
+      >
+        {owner
+          ? 'The change is recorded in the audit log.'
+          : (fieldState.error?.message ?? 'Entries are logged for today only.')}
+      </Typography>
+    </Box>
   );
 }
 
@@ -200,7 +211,7 @@ export interface EntryFormProps {
   submitLabel: string;
   onSaved: (result: SaveEntryResponse) => void;
   onCancel?: () => void;
-  /** Keeps the save button in view on phones, for a full-page form. */
+  /** Keeps the save button in view, for a full-page form. */
   stickyActions?: boolean;
 }
 
@@ -285,8 +296,9 @@ export function EntryForm({
     <Stack component="form" onSubmit={(event) => void onSubmit(event)} noValidate spacing={3}>
       {formError && <Alert severity="error">{formError}</Alert>}
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        {owner ? (
+      <Stack spacing={2}>
+        <EntryDetails control={control} name={owner?.name ?? user.name} owner={Boolean(owner)} />
+        {owner && (
           <FormTextField
             control={control}
             name="date"
@@ -295,21 +307,8 @@ export function EntryForm({
             helperText="Corrections can use any past date."
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
           />
-        ) : (
-          <LockedDateField control={control} />
         )}
-        <TextField
-          label="Employee"
-          value={owner?.name ?? user.name}
-          disabled
-          fullWidth
-          helperText={
-            owner
-              ? 'The change is recorded in the audit log.'
-              : 'Entries are always logged for you.'
-          }
-        />
-      </Box>
+      </Stack>
 
       {typeRole === 'admin' ? (
         <AdminEntryTypeField

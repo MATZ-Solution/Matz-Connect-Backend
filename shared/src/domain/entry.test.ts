@@ -124,7 +124,7 @@ describe('durations as hours and minutes (DEC-039)', () => {
     [90, '1h 30m'],
     [121, '2h 1m'],
     [720, '12h'],
-    [60_000, '1000h'],
+    [60_000, '1,000h'],
   ])('writes %i minutes as %s', (minutes, text) => {
     expect(formatDuration(minutes)).toBe(text);
   });
