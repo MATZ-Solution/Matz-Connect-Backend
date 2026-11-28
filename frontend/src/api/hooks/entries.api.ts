@@ -67,7 +67,7 @@ export function useEntries(
   });
 }
 
-/** The caller's own entries from one date to another, on one page: a day's or a week's. */
+/** The caller's own entries from one date to another, on one page. */
 export function useOwnEntriesBetween(from: string | undefined, to: string | undefined) {
   return useEntries(
     OWN_ENTRIES,

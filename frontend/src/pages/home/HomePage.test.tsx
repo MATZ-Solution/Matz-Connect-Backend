@@ -48,21 +48,9 @@ describe('Home / Today (EMP05)', () => {
     expect(within(list).getByText('09:00–10:30')).toBeInTheDocument();
     expect(within(list).getByText('11:00–12:15')).toBeInTheDocument();
     expect(screen.getByText('Logged today').parentElement).toHaveTextContent('2h 45m');
-    // The week's figures are a second request, so look for the one for today alone.
-    const ranges = requests
-      .filter((request) => request.path === '/me/entries')
-      .map((request) => [request.query.get('from'), request.query.get('to')]);
-    expect(ranges).toContainEqual([today, today]);
-  });
-
-  it('sums up this week under today (DEC-046)', async () => {
-    stubToday();
-
-    renderAppAt('/');
-
-    const week = await screen.findByRole('region', { name: 'This week' });
-    expect(week).toHaveTextContent('2h 45m in 2 entries');
-    expect(within(week).getByText('Monday')).toBeInTheDocument();
+    const todayRequest = requests.find((request) => request.path === '/me/entries');
+    expect(todayRequest?.query.get('from')).toBe(today);
+    expect(todayRequest?.query.get('to')).toBe(today);
   });
 
   it('sums the day up in one strip on a phone, leaving logging to the floating button (DEC-049)', async () => {

@@ -26,7 +26,6 @@ import { latestEndTime } from '../entries/entry-times';
 import { EntryList } from '../entries/EntryList';
 import { useEntryEditing } from '../entries/useEntryEditing';
 import { DayTimeline } from './DayTimeline';
-import { WeekSummary } from './WeekSummary';
 
 const newEntryButton = (label: string) => (
   <Button variant="contained" startIcon={<AddRounded />} component={RouterLink} to="/entries/new">
@@ -195,7 +194,6 @@ export function HomePage() {
         </Box>
       </Paper>
       {editing.dialogs}
-      {today && <WeekSummary today={today} />}
 
       {shortcuts.length > 0 && (
         <Box component="section" aria-labelledby="shortcuts-heading" sx={{ mt: 4 }}>
