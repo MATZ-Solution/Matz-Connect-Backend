@@ -11,7 +11,6 @@ import Toolbar from '@mui/material/Toolbar';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
-import { pageSurface } from '../../app/theme';
 import { useCurrentUser } from '../../context/AuthProvider';
 import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
@@ -56,7 +55,7 @@ export function AppShell() {
     );
 
   return (
-    <Box sx={[{ display: 'flex', minHeight: '100dvh' }, pageSurface]}>
+    <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
       <AmbientGlow />
       {isNavigating && (
         <LinearProgress

@@ -1,4 +1,4 @@
-import { createTheme, type Theme } from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
 
 /**
  * Categorical chart colours, in a fixed order (dataviz reference palette). Validated for colour
@@ -50,31 +50,18 @@ export function paperTint(opacity: number): string {
   return `rgba(var(--mui-palette-background-paperChannel) / ${opacity})`;
 }
 
-/**
- * The page behind the cards. Light mode shades its base colour: a soft brand tint in one corner,
- * a warm one in the other, and a gentle fall from lighter to deeper (DEC-053). Dark mode keeps
- * its plain base, with AmbientGlow over it.
- */
-export function pageSurface(theme: Theme) {
-  return {
-    backgroundColor: theme.vars!.palette.background.default,
-    backgroundImage: [
-      `radial-gradient(70rem 45rem at 0% 0%, ${primaryTint(0.14)}, transparent 70%)`,
-      `radial-gradient(60rem 40rem at 100% 100%, ${secondaryTint(0.14)}, transparent 70%)`,
-      'linear-gradient(165deg, #edf0e9 0%, #e3e7dd 45%, #d7ded3 100%)',
-    ].join(', '),
-    backgroundAttachment: 'fixed',
-    ...theme.applyStyles('dark', { backgroundImage: 'none' }),
-  };
-}
-
 /** A soft edge-plus-glow in the primary colour, for the dark scheme's elevated panels. */
 export const GLOW_RING = [
   `0 0 0 1px rgba(var(--mui-palette-primary-mainChannel) / 0.16)`,
   `0 16px 40px -20px rgba(var(--mui-palette-primary-mainChannel) / 0.55)`,
 ].join(', ');
 
-const LIGHT_LIFT = '0 1px 2px rgba(16, 26, 22, 0.1), 0 6px 18px -10px rgba(16, 26, 22, 0.28)';
+/** The light scheme's panels: the dark scheme's teal halo, with a contact shadow (DEC-054). */
+export const LIGHT_GLOW = [
+  '0 0 0 1px rgba(78, 163, 148, 0.28)',
+  '0 16px 40px -20px rgba(78, 163, 148, 0.95)',
+  '0 1px 2px rgba(16, 26, 22, 0.08)',
+].join(', ');
 
 /** The edge of things you can press or type in, clear in both schemes. */
 export const CONTROL_EDGE = 'rgba(var(--mui-palette-text-primaryChannel) / 0.42)';
@@ -104,7 +91,7 @@ export const theme = createTheme({
         warning: { main: '#a56a12' },
         error: { main: '#b23b30' },
         info: { main: '#2a5c9e' },
-        background: { default: '#e3e7dd', paper: '#ffffff' },
+        background: { default: '#e9ebea', paper: '#ffffff' },
         text: { primary: '#101a16', secondary: '#37433d' },
         divider: '#b4baa9',
         action: {
@@ -176,7 +163,7 @@ export const theme = createTheme({
         // the variant every card in the app already uses, so the whole product picks it up.
         outlined: ({ theme }) => ({
           borderColor: theme.vars.palette.divider,
-          boxShadow: LIGHT_LIFT,
+          boxShadow: LIGHT_GLOW,
           ...theme.applyStyles('dark', {
             backgroundColor: paperTint(0.75),
             backdropFilter: 'blur(20px)',
@@ -191,7 +178,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderColor: theme.vars.palette.divider,
-          boxShadow: LIGHT_LIFT,
+          boxShadow: LIGHT_GLOW,
           ...liftOnInteraction,
           ...theme.applyStyles('dark', {
             backgroundColor: paperTint(0.75),

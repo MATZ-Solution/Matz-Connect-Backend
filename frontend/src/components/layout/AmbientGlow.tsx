@@ -3,7 +3,7 @@ import { primaryTint, secondaryTint } from '../../app/theme';
 
 /**
  * Two soft, still colour fields behind the page, in the primary and secondary brand colours.
- * Dark mode only (DEC-024): light mode shades its page background instead (pageSurface). Decorative and `aria-hidden`; it never moves, so it never competes for attention during
+ * Dark mode only (DEC-024). Decorative and `aria-hidden`; it never moves, so it never competes for attention during
  * a full day of use, and it is unaffected by `prefers-reduced-motion` because it has none.
  */
 export function AmbientGlow() {
