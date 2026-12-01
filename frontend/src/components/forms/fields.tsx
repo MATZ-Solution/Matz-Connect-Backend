@@ -10,13 +10,37 @@ type BaseProps<T extends FieldValues> = {
   name: Path<T>;
 } & Omit<TextFieldProps, 'name' | 'value' | 'onChange' | 'onBlur' | 'select' | 'children'>;
 
+/**
+ * Removes what the box does not take, as it is typed or pasted, leaving the cursor where it was.
+ */
+function cleanInPlace(
+  input: HTMLInputElement | HTMLTextAreaElement,
+  clean: (text: string) => string,
+): string {
+  const typed = input.value;
+  const cleaned = clean(typed);
+  if (cleaned !== typed) {
+    const caret = Math.max(
+      0,
+      (input.selectionStart ?? typed.length) - typed.length + cleaned.length,
+    );
+    input.value = cleaned;
+    input.setSelectionRange(caret, caret);
+  }
+  return cleaned;
+}
+
 /** A text input bound to a form field; its validation message appears beside it (UI03). */
 export function FormTextField<T extends FieldValues>({
   control,
   name,
   helperText,
+  clean,
   ...props
-}: BaseProps<T>) {
+}: BaseProps<T> & {
+  /** Drops characters the field does not take. */
+  clean?: (text: string) => string;
+}) {
   const { field, fieldState } = useController({ control, name });
   const icon = inputIcon(props.type);
   return (
@@ -35,7 +59,9 @@ export function FormTextField<T extends FieldValues>({
       name={field.name}
       inputRef={field.ref}
       value={field.value ?? ''}
-      onChange={field.onChange}
+      onChange={
+        clean ? (event) => field.onChange(cleanInPlace(event.target, clean)) : field.onChange
+      }
       onBlur={field.onBlur}
       error={fieldState.invalid}
       helperText={fieldState.error?.message ?? helperText}

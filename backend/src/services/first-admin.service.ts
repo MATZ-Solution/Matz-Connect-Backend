@@ -1,4 +1,4 @@
-import { emailSchema, nameSchema, todayIn } from '@matz/shared';
+import { emailSchema, personNameSchema, todayIn } from '@matz/shared';
 import { z } from 'zod';
 import { LOCK_KEYS, lockKey } from '../database/locks.js';
 import { withTransaction } from '../database/transaction.js';
@@ -6,7 +6,7 @@ import type { Clock } from '../utils/clock.js';
 import type { AccountLinkService } from './account-link.service.js';
 import { EmployeeModel } from '../models/employee.model.js';
 
-export const firstAdminSettingsSchema = z.object({ name: nameSchema, email: emailSchema });
+export const firstAdminSettingsSchema = z.object({ name: personNameSchema, email: emailSchema });
 export type FirstAdminSettings = z.input<typeof firstAdminSettingsSchema>;
 
 export interface FirstAdminResult {

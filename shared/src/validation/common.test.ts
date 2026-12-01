@@ -4,7 +4,9 @@ import {
   createListQuerySchema,
   emailSchema,
   objectIdSchema,
+  onlyNameCharacters,
   passwordSchema,
+  personNameSchema,
 } from './common.js';
 
 describe('passwordSchema', () => {
@@ -81,5 +83,47 @@ describe('createListQuerySchema', () => {
 
   it('refuses a search given as an object, blocking operator injection', () => {
     expect(schema.safeParse({ q: { $regex: '.*' } }).success).toBe(false);
+  });
+});
+
+describe("a person's full name (DEC-071)", () => {
+  it.each([
+    'Syed Hassan Bukhari',
+    "Anne-Marie O'Neil",
+    'Sara D’Souza',
+    'Dr. S. M. Ali Jr.',
+    'José Núñez',
+    'Zoë',
+    'محمد علی',
+    'राहुल शर्मा',
+    '李小龙',
+  ])('accepts %s', (name) => {
+    expect(personNameSchema.safeParse(name).success).toBe(true);
+    expect(onlyNameCharacters(name)).toBe(name);
+  });
+
+  it.each([
+    'Ali2',
+    '12345',
+    'Ali@Khan',
+    'Sara_Malik',
+    'Omar (HR)',
+    'Zed!',
+    'a<script>',
+    'Ali \ud83d\ude00',
+  ])('refuses %s', (name) => {
+    expect(personNameSchema.safeParse(name).success).toBe(false);
+  });
+
+  it('refuses punctuation with no letters, and an empty name', () => {
+    for (const name of ['-', "' .", '   ']) {
+      expect(personNameSchema.safeParse(name).success).toBe(false);
+    }
+  });
+
+  it('can strip what does not belong, for the box being typed in', () => {
+    expect(onlyNameCharacters('Ali2 Khan_#!')).toBe('Ali Khan');
+    // A pasted tab or non-breaking space still separates the words.
+    expect(onlyNameCharacters('Ali\u00a0Khan\tJr')).toBe('Ali Khan Jr');
   });
 });

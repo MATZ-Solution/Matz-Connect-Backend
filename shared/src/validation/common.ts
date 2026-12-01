@@ -13,6 +13,23 @@ export const nameSchema = z
   .min(1, 'Required')
   .max(FIELD_LIMITS.nameMaxLength, `Use at most ${FIELD_LIMITS.nameMaxLength} characters`);
 
+/**
+ * What does not belong in a person's name. Names keep letters of any alphabet (with their accents
+ * and joiners), spaces, apostrophes, hyphens and full stops (DEC-071).
+ */
+const NOT_IN_A_NAME = /[^\p{L}\p{M}\p{Join_Control} .'\u2019-]/gu;
+export const PERSON_NAME_MESSAGE = "Use letters, spaces and . ' - only";
+
+/** The text without anything a name does not take: what a name box accepts as it is typed. */
+export function onlyNameCharacters(text: string): string {
+  return text.replace(/\s/g, ' ').replace(NOT_IN_A_NAME, '');
+}
+
+/** A person's full name. Projects, teams and skills use `nameSchema`, as they may hold numbers. */
+export const personNameSchema = nameSchema
+  .refine((name) => onlyNameCharacters(name) === name, PERSON_NAME_MESSAGE)
+  .refine((name) => /\p{L}/u.test(name), PERSON_NAME_MESSAGE);
+
 /** Trimmed and lower-cased so that uniqueness and sign-in ignore letter case (D08). */
 export const emailSchema = z
   .string()

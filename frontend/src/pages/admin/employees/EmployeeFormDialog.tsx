@@ -6,6 +6,7 @@ import {
   ROLE_LABELS,
   friendlyErrorMap,
   isCurrentEmployee,
+  onlyNameCharacters,
   roleRequiresTeam,
   todayIn,
   toOptions,
@@ -117,7 +118,15 @@ export function EmployeeFormDialog({
       onSubmit={onSubmit}
       onClose={onClose}
     >
-      <FormTextField control={control} name="name" label="Full name" autoComplete="off" autoFocus />
+      <FormTextField
+        control={control}
+        name="name"
+        label="Full name"
+        autoComplete="off"
+        autoFocus
+        clean={onlyNameCharacters}
+        helperText="Letters, spaces and . ' - only"
+      />
       <FormTextField
         control={control}
         name="email"

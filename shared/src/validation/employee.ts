@@ -7,8 +7,8 @@ import {
   createListQuerySchema,
   emailSchema,
   hasAnyField,
-  nameSchema,
   objectIdSchema,
+  personNameSchema,
 } from './common.js';
 
 export const TEAM_REQUIRED_MESSAGE = 'Choose a team for this role';
@@ -27,7 +27,7 @@ function checkTeamForRole(
 }
 
 const employeeFields = {
-  name: nameSchema,
+  name: personNameSchema,
   email: emailSchema,
   role: z.enum(ROLES),
   teamId: objectIdSchema.nullable(),

@@ -28,7 +28,8 @@ email, or filter by team, role or status.
 ### Add someone
 
 1. Select **Add employee**.
-2. Enter their full name and work email. The email is their username and must be unique.
+2. Enter their full name and work email. The name takes letters, spaces, apostrophes, hyphens and
+   full stops, not numbers or symbols. The email is their username and must be unique.
 3. Choose a role:
    - **Employee** logs their own time.
    - **Team Lead** also sees their team's dashboard and members.

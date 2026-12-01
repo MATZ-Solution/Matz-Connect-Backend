@@ -77,6 +77,24 @@ describe('adding an employee (ADM05)', () => {
     expect(session.user.status).toBe('onboarding');
   });
 
+  it('refuses a full name with numbers or symbols, when adding and when editing (DEC-071)', async () => {
+    const team = await createTeam();
+    const details = {
+      email: 'name.check@matz.test',
+      role: 'employee',
+      teamId: team.id,
+      status: 'active',
+    };
+
+    const added = await addEmployee({ ...details, name: 'Ali 2 @home' });
+
+    expect(added.status).toBe(400);
+    expect(added.body).toMatchObject({ errors: [{ field: 'name' }] });
+    const person = await createEmployee({ name: 'Ali Raza' });
+    expect((await patchEmployee(person.id, { name: 'R2D2' })).status).toBe(400);
+    expect((await patchEmployee(person.id, { name: "Ali O'Raza-Khan Jr." })).status).toBe(200);
+  });
+
   it('never lets the Admin set or see the password (D06)', async () => {
     const team = await createTeam();
     const response = await addEmployee({
@@ -127,7 +145,7 @@ describe('adding an employee (ADM05)', () => {
     await createEmployee({ email: 'sara@matz.test' });
 
     const response = await addEmployee({
-      name: 'Sara 2',
+      name: 'Sara Second',
       email: 'SARA@matz.test',
       role: 'employee',
       teamId: team.id,
