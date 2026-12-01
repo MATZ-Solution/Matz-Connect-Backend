@@ -389,8 +389,10 @@ export interface NewEntryNoticeDto {
 
 /** DEC-072: what has been logged today, for the bell. */
 export interface TodayEntriesDto {
-  /** Oldest first. */
+  /** The newest of the day, oldest first. */
   entries: NewEntryNoticeDto[];
+  /** Everything logged today, which is more than `entries` once the day passes the list's limit. */
+  total: number;
 }
 
 export interface NewEntriesDto {

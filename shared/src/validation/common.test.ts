@@ -14,16 +14,18 @@ describe('passwordSchema', () => {
     passwordSchema.safeParse(password).error?.issues.map((issue) => issue.message) ?? [];
 
   it('requires at least 8 characters (D08)', () => {
-    expect(problems('Sh0rt!!')).toEqual(['Use at least 8 characters']);
+    expect(problems('Sh0rt!!')).toEqual(['Needs 8 or more characters']);
     expect(problems('l0nger!!')).toEqual([]);
   });
 
   it.each([
-    ['12345678!', 'Add a letter'],
-    ['no-numbers-here', 'Add a number'],
-    ['letters123', 'Add a symbol, such as ! @ # ?'],
-    ['spaces are 1 not symbols', 'Add a symbol, such as ! @ # ?'],
-  ])('asks %s for what it is missing (DEC-076)', (password, message) => {
+    ['12345678!', 'Needs a letter'],
+    ['no-numbers-here', 'Needs a number'],
+    ['letters123', 'Needs a symbol'],
+    ['spaces are 1 not symbols', 'Needs a symbol'],
+    ['abc', 'Needs 8 or more characters, a number and a symbol'],
+    ['12', 'Needs 8 or more characters, a letter and a symbol'],
+  ])('says what %s is missing, all at once (DEC-076)', (password, message) => {
     expect(problems(password)).toEqual([message]);
   });
 

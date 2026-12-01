@@ -408,7 +408,7 @@ describe('forgotten passwords (EMP02, D06, D08)', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.errors).toEqual([
-      { field: 'password', message: 'Use at least 8 characters' },
+      { field: 'password', message: 'Needs 8 or more characters, a number and a symbol' },
     ]);
   });
 

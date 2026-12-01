@@ -6,7 +6,7 @@ import {
   type NewEntryNoticeDto,
   type TodayEntriesDto,
 } from '@matz/shared';
-import type { Types } from 'mongoose';
+import type { QueryFilter, Types } from 'mongoose';
 import { EmployeeModel } from '../models/employee.model.js';
 import { LogEntryModel, type LogEntry } from '../models/log-entry.model.js';
 import type { AuthContext } from '../utils/auth-context.js';
@@ -17,7 +17,7 @@ import { resolveTeamScope } from '../utils/team-scope.js';
 const LOOK_BACK_LIMIT_MS = 60 * 60_000;
 const MAX_ENTRIES = 20;
 /** The bell's list for the day; past this the oldest are left to the dashboards. */
-const MAX_TODAY = 10;
+const MAX_TODAY = 100;
 
 interface Named {
   _id: Types.ObjectId;
@@ -42,32 +42,44 @@ export class NotificationsService {
     if (!query.after) return { entries: [], checkedAt };
 
     const since = new Date(Math.max(Date.parse(query.after), now.getTime() - LOOK_BACK_LIMIT_MS));
-    return { checkedAt, entries: await this.loggedSince(auth, since, MAX_ENTRIES) };
+    return {
+      checkedAt,
+      entries: await this.loggedSince(await this.visibleSince(auth, since), MAX_ENTRIES),
+    };
   }
 
   /** DEC-072: what has been logged since midnight, company time (D05), for the bell. */
   async today(auth: AuthContext): Promise<TodayEntriesDto> {
     const date = todayIn(this.companyTimezone, this.clock.now());
     const midnight = startOfDayInZone(date, this.companyTimezone);
-    return { entries: await this.loggedSince(auth, midnight, MAX_TODAY) };
+    const filter = await this.visibleSince(auth, midnight);
+    const [entries, total] = await Promise.all([
+      this.loggedSince(filter, MAX_TODAY),
+      LogEntryModel.countDocuments(filter),
+    ]);
+    return { entries, total };
   }
 
   /**
-   * Logs by employees and Team Leads from `since` on, the newest `limit`, oldest first. The Admin
-   * hears of everyone; a Team Lead of their own team only (Section 8); nobody of their own.
+   * Which logs `auth` hears of, from `since` on. The Admin hears of everyone; a Team Lead of their
+   * own team only (Section 8); nobody of their own.
    */
-  private async loggedSince(
-    auth: AuthContext,
-    since: Date,
-    limit: number,
-  ): Promise<NewEntryNoticeDto[]> {
+  private async visibleSince(auth: AuthContext, since: Date): Promise<QueryFilter<LogEntry>> {
     const teamId = resolveTeamScope(auth, undefined);
     const admins = await EmployeeModel.distinct('_id', { role: 'admin' });
-    const newest = await LogEntryModel.find({
+    return {
       createdAt: { $gt: since },
       employeeId: { $nin: [...admins, auth.employeeId] },
       ...(teamId && { teamId }),
-    })
+    };
+  }
+
+  /** The newest `limit` logs that match, oldest first. */
+  private async loggedSince(
+    filter: QueryFilter<LogEntry>,
+    limit: number,
+  ): Promise<NewEntryNoticeDto[]> {
+    const newest = await LogEntryModel.find(filter)
       .sort({ createdAt: -1 })
       .limit(limit)
       .select('employeeId entryType projectId skillId description createdAt')

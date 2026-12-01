@@ -28,6 +28,9 @@ const STEPS = [
 ] as const;
 /** A month is a handful of columns, so its squares are big; a year is many, so they are small. */
 const cellSize = (weeks: number) => (weeks <= 8 ? 32 : weeks <= 20 ? 18 : 12);
+/** The day of the month is written in the square while the squares are big enough to hold it. */
+const NUMBERED_UP_TO_WEEKS = 20;
+const DARK_FROM_ALPHA = 0.7;
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', ''];
 
 interface Cell {
@@ -70,11 +73,13 @@ function describe(cell: Cell): string {
   return `${date}: ${cell.weekday ? 'nothing logged' : 'weekend'}`;
 }
 
+const cellAlpha = (cell: Cell) =>
+  (STEPS.find((candidate) => cell.worked <= candidate.upTo) ?? STEPS[0]).alpha;
+
 /** Hours by depth of one hue; leave is hatched and a missed weekday dashed, so none rests on colour. */
 function cellStyle(cell: Cell) {
   if (cell.worked > 0) {
-    const step = STEPS.find((candidate) => cell.worked <= candidate.upTo) ?? STEPS[0];
-    return { bgcolor: primaryTint(step.alpha) };
+    return { bgcolor: primaryTint(cellAlpha(cell)) };
   }
   if (cell.leave > 0) {
     return {
@@ -87,6 +92,21 @@ function cellStyle(cell: Cell) {
   return cell.weekday
     ? { border: '1px dashed', borderColor: 'divider' }
     : { bgcolor: 'action.hover' };
+}
+
+/** The day of the month, readable on whatever the square is filled with. */
+function dayNumberStyle(cell: Cell, size: number) {
+  const onDark = cell.worked > 0 && cellAlpha(cell) >= DARK_FROM_ALPHA;
+  return {
+    fontSize: size >= 28 ? '0.7rem' : '0.56rem',
+    lineHeight: 1,
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+    color: onDark ? 'common.white' : cell.weekday ? 'text.primary' : 'text.secondary',
+    // Over the leave hatching, the number sits on a small plain patch.
+    ...(cell.worked === 0 &&
+      cell.leave > 0 && { bgcolor: 'background.paper', borderRadius: '2px', px: '2px' }),
+  };
 }
 
 function Square({ sx }: { sx: object }) {
@@ -168,6 +188,8 @@ const dayColumns: LocalColumn<ProfileDayDto>[] = [
 export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
   const { range, asOf, days } = profile;
   const weeks = buildWeeks(range, asOf, days);
+  const size = cellSize(weeks.length);
+  const numbered = weeks.length <= NUMBERED_UP_TO_WEEKS;
   const label = `Worked hours on each day from ${formatCalendarDate(range.from)} to ${formatCalendarDate(asOf)}`;
 
   return (
@@ -176,7 +198,7 @@ export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
       description="Each square is a day; a darker square is more worked hours."
       chart={
         weeks.length === 0 ? null : (
-          <Box sx={{ '--cell': `${cellSize(weeks.length)}px` }}>
+          <Box sx={{ '--cell': `${size}px` }}>
             <Box sx={{ display: 'flex', gap: `${GAP}px`, overflowX: 'auto', pb: 1 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: `${GAP}px`, pr: 0.5 }}>
                 <Box sx={{ height: 'var(--cell)' }} />
@@ -232,6 +254,8 @@ export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
                               width: 'var(--cell)',
                               height: 'var(--cell)',
                               borderRadius: '3px',
+                              display: 'grid',
+                              placeItems: 'center',
                               '@media (prefers-reduced-motion: no-preference)': {
                                 transition: 'transform 120ms ease, box-shadow 120ms ease',
                               },
@@ -243,7 +267,13 @@ export function ActivityCalendar({ profile }: { profile: ProfileDto }) {
                               },
                               ...cellStyle(cell),
                             }}
-                          />
+                          >
+                            {numbered && (
+                              <Box component="span" sx={dayNumberStyle(cell, size)}>
+                                {Number(cell.date.slice(8))}
+                              </Box>
+                            )}
+                          </Box>
                         ) : (
                           <Box key={index} sx={{ width: 'var(--cell)', height: 'var(--cell)' }} />
                         ),

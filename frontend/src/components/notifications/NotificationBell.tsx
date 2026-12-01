@@ -46,7 +46,9 @@ export function NotificationBell() {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const timeZone = useAppSettings().data?.companyTimezone;
   // The server gives oldest first; the list reads newest first.
-  const entries = [...(useTodayEntries().data ?? [])].reverse();
+  const today = useTodayEntries().data;
+  const entries = [...(today?.entries ?? [])].reverse();
+  const total = today?.total ?? entries.length;
   // Both are the server's own UTC times, so they compare as text.
   const waiting = entries.filter((entry) => entry.createdAt > seenUpTo);
   const open = anchor !== null;
@@ -202,6 +204,15 @@ export function NotificationBell() {
               </ListItem>
             ))}
           </List>
+        )}
+        {total > entries.length && (
+          <Typography
+            variant="caption"
+            component="p"
+            sx={{ px: 2, py: 1, color: 'text.secondary', borderTop: 1, borderColor: 'divider' }}
+          >
+            Showing the newest {entries.length} of {total} today. The rest are in the dashboards.
+          </Typography>
         )}
       </Popover>
     </>

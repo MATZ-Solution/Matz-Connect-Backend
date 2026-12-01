@@ -157,15 +157,37 @@ describe("today's logs, for the bell (DEC-072)", () => {
     expect((await listed(admin)).sort()).toEqual(['Mine', 'Other team', 'Same team']);
   });
 
-  it('keeps only the newest ten', async () => {
+  const logMany = async (count: number) => {
     const midnight = startOfDayInZone(today, 'Asia/Karachi').getTime();
-    for (let number = 1; number <= 12; number += 1) {
-      await loggedAt(ali, `Log ${number}`, new Date(midnight + number * 60_000));
-    }
-
-    expect(await listed(admin)).toEqual(
-      Array.from({ length: 10 }, (_, index) => `Log ${index + 3}`),
+    await Promise.all(
+      Array.from({ length: count }, (_, index) =>
+        loggedAt(ali, `Log ${index + 1}`, new Date(midnight + (index + 1) * 60_000)),
+      ),
     );
+  };
+  const todayDto = async (who: SignedInEmployee) =>
+    ((await todays(who).expect(200)).body as { data: TodayEntriesDto }).data;
+
+  it('keeps the whole day, well past ten', async () => {
+    await logMany(25);
+
+    const day = await todayDto(admin);
+
+    expect(day.entries.map((entry) => entry.description)).toEqual(
+      Array.from({ length: 25 }, (_, index) => `Log ${index + 1}`),
+    );
+    expect(day.total).toBe(25);
+  });
+
+  it('keeps the newest hundred of a bigger day, and says how many there were', async () => {
+    await logMany(105);
+
+    const day = await todayDto(admin);
+
+    expect(day.entries).toHaveLength(100);
+    expect(day.entries[0]?.description).toBe('Log 6');
+    expect(day.entries.at(-1)?.description).toBe('Log 105');
+    expect(day.total).toBe(105);
   });
 
   it('is refused to an employee', async () => {

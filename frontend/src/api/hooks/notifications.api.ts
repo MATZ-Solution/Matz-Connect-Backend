@@ -18,7 +18,7 @@ export function useTodayEntries() {
   return useQuery({
     queryKey: TODAY_ENTRIES_KEY,
     queryFn: async () =>
-      (await apiRequest<ItemResponse<TodayEntriesDto>>('GET', '/notifications/today')).data.entries,
+      (await apiRequest<ItemResponse<TodayEntriesDto>>('GET', '/notifications/today')).data,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
     staleTime: 0,

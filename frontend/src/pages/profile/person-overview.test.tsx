@@ -46,6 +46,12 @@ describe('My profile overview (EMP18)', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Days' }));
     expect(screen.getByRole('heading', { name: 'Day by day' })).toBeInTheDocument();
+    // Each square carries its day of the month (DEC-078).
+    const calendar = screen.getByRole('img', { name: /^Worked hours on each day/ });
+    for (const day of ['1', '9', '24']) {
+      expect(within(calendar).getByText(day)).toBeInTheDocument();
+    }
+    expect(within(calendar).queryByText('25')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));
     const skills = screen.getByRole('list', { name: 'Skills' });

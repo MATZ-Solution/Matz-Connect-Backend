@@ -238,8 +238,9 @@ description, and goes away after a few seconds. Team Leads get them for their ow
 
 The bell in the top right corner lists everything logged today, including what came in while the app
 was closed (DEC-072). It swings and shows a number while some of it you have not looked at; opening
-it marks that as seen. The list starts afresh at midnight, company time, and shows the newest 10;
-older ones are in the dashboards and reports. What you have seen is remembered by each browser
+it marks that as seen. The list starts afresh at midnight, company time, and holds the whole day,
+newest first. On a day with more than 100 logs it shows the newest 100 and says how many there
+were; the rest are in the dashboards and reports. What you have seen is remembered by each browser
 separately.
 
 ## Reports and exports

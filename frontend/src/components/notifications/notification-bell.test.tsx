@@ -23,6 +23,8 @@ const OMAR = notice(3, 'Omar Ali', 'Tested');
 
 /** What the server says has been logged today, oldest first. */
 let today: NewEntryNoticeDto[] = [];
+/** How many were logged in all, when that is more than the list holds. */
+let totalToday: number | null = null;
 /** What the pop-up feed has to tell, one answer per ask. */
 let arrivals: NewEntryNoticeDto[][] = [];
 
@@ -42,6 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   localStorage.clear();
   today = [];
+  totalToday = null;
   arrivals = [];
 });
 
@@ -53,7 +56,7 @@ afterEach(() => {
 async function openAs(role: Role) {
   const requests = stubApi({ role, team: role === 'admin' ? null : MERN }, (request) => {
     if (request.path === '/notifications/today') {
-      return respond(200, { data: { entries: today } });
+      return respond(200, { data: { entries: today, total: totalToday ?? today.length } });
     }
     if (request.path !== '/notifications/new-entries') return undefined;
     const entries = arrivals.shift() ?? [];
@@ -169,5 +172,25 @@ describe('the notification bell (DEC-072)', () => {
 
     expect(bell()).toHaveTextContent('9+');
     expect(bell()).toHaveAccessibleName('Notifications, 12 new');
+  });
+
+  it('lists a whole busy day, every one of them', async () => {
+    today = Array.from({ length: 100 }, (_, i) => notice(i, `Person ${i}`, `Work ${i}`));
+    await openAs('admin');
+
+    await user().click(bell());
+
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(100);
+    expect(list()).not.toHaveTextContent(/Showing the newest/);
+  });
+
+  it('says how many there were when the day is bigger than the list', async () => {
+    today = Array.from({ length: 100 }, (_, i) => notice(i, `Person ${i}`, `Work ${i}`));
+    totalToday = 130;
+    await openAs('admin');
+
+    await user().click(bell());
+
+    expect(list()).toHaveTextContent('Showing the newest 100 of 130 today');
   });
 });

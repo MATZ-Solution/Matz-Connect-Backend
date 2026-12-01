@@ -6,11 +6,10 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { changePasswordSchema, friendlyErrorMap } from '@matz/shared';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useNotify } from '../../components/feedback/Notifier';
 import { FormTextField } from '../../components/forms/fields';
-import { PasswordRules } from '../../components/forms/PasswordRules';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useChangePassword } from '../../api/hooks/entries.api';
 
@@ -36,10 +35,10 @@ export function ChangePasswordCard() {
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(passwordFormSchema, { error: friendlyErrorMap }),
+    // Red, as it is typed, with what is missing (DEC-076).
+    mode: 'onChange',
     defaultValues: EMPTY_FORM,
   });
-
-  const typed = useWatch({ control, name: 'newPassword' });
 
   const onSubmit = handleSubmit(async ({ currentPassword, newPassword }) => {
     setFormError(null);
@@ -73,7 +72,6 @@ export function ChangePasswordCard() {
           type="password"
           autoComplete="new-password"
         />
-        <PasswordRules password={typed} />
         <FormTextField
           control={control}
           name="confirmPassword"

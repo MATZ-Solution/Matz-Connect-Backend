@@ -11,11 +11,10 @@ import {
   type AccountLinkPurpose,
 } from '@matz/shared';
 import { useEffect, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { FormTextField } from '../../components/forms/fields';
-import { PasswordRules } from '../../components/forms/PasswordRules';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { ApiError } from '../../api/api-error';
@@ -67,10 +66,10 @@ export function SetPasswordPage({ purpose }: { purpose: AccountLinkPurpose }) {
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(newPasswordSchema, { error: friendlyErrorMap }),
+    // Red, as it is typed, with what is missing (DEC-076).
+    mode: 'onChange',
     defaultValues: { password: '', confirmPassword: '' },
   });
-
-  const typed = useWatch({ control, name: 'password' });
 
   const onSubmit = handleSubmit(async ({ password }) => {
     if (!token) return;
@@ -125,7 +124,6 @@ export function SetPasswordPage({ purpose }: { purpose: AccountLinkPurpose }) {
           autoComplete="new-password"
           autoFocus
         />
-        <PasswordRules password={typed} />
         <FormTextField
           control={control}
           name="confirmPassword"

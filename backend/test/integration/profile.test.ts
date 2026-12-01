@@ -60,7 +60,7 @@ describe('changing my password (EMP04)', () => {
     });
 
     expect(response.body.errors).toEqual([
-      { field: 'newPassword', message: 'Use at least 8 characters' },
+      { field: 'newPassword', message: 'Needs 8 or more characters, a number and a symbol' },
     ]);
   });
 

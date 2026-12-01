@@ -42,35 +42,29 @@ export const emailSchema = z
   );
 
 /** What a new password needs, in the order a person is told about it (DEC-076). */
-export const PASSWORD_RULES: readonly {
-  /** Shown in the checklist beside the box. */
-  label: string;
-  /** Shown as the box's error. */
-  message: string;
-  test: (password: string) => boolean;
-}[] = [
+const PASSWORD_PARTS: readonly { needs: string; has: (password: string) => boolean }[] = [
   {
-    label: `At least ${PASSWORD_POLICY.minLength} characters`,
-    message: `Use at least ${PASSWORD_POLICY.minLength} characters`,
-    test: (password) => password.length >= PASSWORD_POLICY.minLength,
+    needs: `${PASSWORD_POLICY.minLength} or more characters`,
+    has: (password) => password.length >= PASSWORD_POLICY.minLength,
   },
-  { label: 'A letter', message: 'Add a letter', test: (password) => /\p{L}/u.test(password) },
-  { label: 'A number', message: 'Add a number', test: (password) => /\d/.test(password) },
-  {
-    label: 'A symbol, such as ! @ # ?',
-    message: 'Add a symbol, such as ! @ # ?',
-    test: (password) => /[^\p{L}\p{M}\p{N}\s]/u.test(password),
-  },
+  { needs: 'a letter', has: (password) => /\p{L}/u.test(password) },
+  { needs: 'a number', has: (password) => /\d/.test(password) },
+  { needs: 'a symbol', has: (password) => /[^\p{L}\p{M}\p{N}\s]/u.test(password) },
 ];
 
-/**
- * For a new password only: signing in with an older one is not affected. One thing is asked for at
- * a time.
- */
+/** Names what is missing from a new password, all at once, or null when it has everything. */
+export function missingFromPassword(password: string): string | null {
+  const missing = PASSWORD_PARTS.filter((part) => !part.has(password)).map((part) => part.needs);
+  if (missing.length === 0) return null;
+  const last = missing.pop();
+  return `Needs ${missing.length > 0 ? `${missing.join(', ')} and ` : ''}${last}`;
+}
+
+/** For a new password only: signing in with an older one is not affected. */
 export const passwordSchema = z.string().superRefine((password, context) => {
-  const missing = PASSWORD_RULES.find((rule) => !rule.test(password))?.message;
-  const tooLong = utf8ByteLength(password) > PASSWORD_POLICY.maxBytes;
-  const message = missing ?? (tooLong ? 'Password is too long' : undefined);
+  const message =
+    missingFromPassword(password) ??
+    (utf8ByteLength(password) > PASSWORD_POLICY.maxBytes ? 'Password is too long' : null);
   if (message) context.addIssue({ code: 'custom', message });
 });
 
