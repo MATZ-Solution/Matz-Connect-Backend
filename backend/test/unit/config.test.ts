@@ -114,3 +114,30 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...PRODUCTION_ENV, ...override })).toThrow(message);
   });
 });
+
+describe('phone alert keys (DEC-081)', () => {
+  it('leaves the feature off when there are none', () => {
+    expect(loadConfig(MINIMAL_ENV).push).toBeNull();
+  });
+
+  it('takes a pair, naming the app as the sender unless told otherwise', () => {
+    const config = loadConfig({
+      ...MINIMAL_ENV,
+      VAPID_PUBLIC_KEY: 'public',
+      VAPID_PRIVATE_KEY: 'private',
+    });
+
+    expect(config.push).toEqual({
+      publicKey: 'public',
+      privateKey: 'private',
+      subject: 'http://localhost:5173',
+    });
+  });
+
+  it.each([{ VAPID_PUBLIC_KEY: 'public' }, { VAPID_PRIVATE_KEY: 'private' }])(
+    'refuses half a pair: %j',
+    (half) => {
+      expect(() => loadConfig({ ...MINIMAL_ENV, ...half })).toThrow(/VAPID/);
+    },
+  );
+});

@@ -54,18 +54,19 @@ Run it again with `-- --reset` to start over with fresh dates.
    each database call is short.
 4. Deploy. Every later push to `main` deploys again by itself.
 
-| Variable                  | Value                                                                     |
-| ------------------------- | ------------------------------------------------------------------------- |
-| `MONGODB_URI`             | The Atlas connection string from step 1 (mark it Sensitive)               |
-| `JWT_ACCESS_SECRET`       | At least 32 random characters (mark it Sensitive)                         |
-| `COMPANY_NAME`            | `MATZ Solutions`. Read at build time too, so changing it needs a redeploy |
-| `MONGODB_MAX_POOL_SIZE`   | `5`, so many instances cannot exhaust Atlas's connection limit            |
-| `TRUST_PROXY`             | `1`                                                                       |
-| `MAIL_TRANSPORT`          | `smtp` (production refuses console email)                                 |
-| `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `465`                                                  |
-| `SMTP_SECURE`             | `true`                                                                    |
-| `SMTP_USER` / `SMTP_PASS` | The mailbox and its Google app password (mark `SMTP_PASS` Sensitive)      |
-| `MAIL_FROM`               | `MATZ Daily Log <the same mailbox address>`                               |
+| Variable                                 | Value                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                            | The Atlas connection string from step 1 (mark it Sensitive)                                              |
+| `JWT_ACCESS_SECRET`                      | At least 32 random characters (mark it Sensitive)                                                        |
+| `COMPANY_NAME`                           | `MATZ Solutions`. Read at build time too, so changing it needs a redeploy                                |
+| `MONGODB_MAX_POOL_SIZE`                  | `5`, so many instances cannot exhaust Atlas's connection limit                                           |
+| `TRUST_PROXY`                            | `1`                                                                                                      |
+| `MAIL_TRANSPORT`                         | `smtp` (production refuses console email)                                                                |
+| `SMTP_HOST` / `SMTP_PORT`                | `smtp.gmail.com` / `465`                                                                                 |
+| `SMTP_SECURE`                            | `true`                                                                                                   |
+| `SMTP_USER` / `SMTP_PASS`                | The mailbox and its Google app password (mark `SMTP_PASS` Sensitive)                                     |
+| `MAIL_FROM`                              | `MATZ Daily Log <the same mailbox address>`                                                              |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Optional: switches on the Admin's phone alerts (see the developer guide). Mark the private key Sensitive |
 
 `APP_ORIGIN` is not needed: the API uses Vercel's own production address. Set it only when a
 custom domain is added. Do not set `NODE_ENV`; Vercel sets it.

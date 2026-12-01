@@ -30,6 +30,8 @@ import { Errors } from '../utils/errors.js';
 import { requireTeamScope } from '../utils/team-scope.js';
 import type { Clock } from '../utils/clock.js';
 import type { AuditService } from './audit.service.js';
+import { noEntryAlerts, type EntryAlerts } from './phone-alerts.service.js';
+import { detachedBackground, type BackgroundRunner } from '../utils/background.js';
 import { EmployeeModel } from '../models/employee.model.js';
 import { EntryCategoryModel } from '../models/entry-category.model.js';
 import type { PopulatedTeam } from '../utils/employee.presenter.js';
@@ -69,6 +71,8 @@ export class EntriesService {
     private readonly clock: Clock,
     private readonly companyTimezone: string,
     private readonly audit: AuditService,
+    private readonly alerts: EntryAlerts = noEntryAlerts,
+    private readonly background: BackgroundRunner = detachedBackground,
   ) {}
 
   /** EMP13, EMP14: the caller's own entries; editable while still on the day they were logged. */
@@ -116,7 +120,12 @@ export class EntriesService {
         dayMinutes: await dayMinutesOf(auth.employeeId, input.date, session),
       };
     });
-    return this.saved(auth.employeeId, id, dayMinutes, 'own', (entry) => this.isEditable(entry));
+    const saved = await this.saved(auth.employeeId, id, dayMinutes, 'own', (entry) =>
+      this.isEditable(entry),
+    );
+    // DEC-081: an Admin whose app is closed hears of it on their phone, after the reply.
+    await this.background(this.alerts.entryLogged(auth));
+    return saved;
   }
 
   /** EMP15: replaces an own entry on the day it was logged, re-running every check (EMP17). */
