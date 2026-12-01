@@ -18,7 +18,7 @@ export const nameSchema = z
  * and joiners), spaces, apostrophes, hyphens and full stops (DEC-071).
  */
 const NOT_IN_A_NAME = /[^\p{L}\p{M}\p{Join_Control} .'\u2019-]/gu;
-export const PERSON_NAME_MESSAGE = "Use letters, spaces and . ' - only";
+export const PERSON_NAME_MESSAGE = 'Numbers and symbols are not allowed';
 
 /** The text without anything a name does not take: what a name box accepts as it is typed. */
 export function onlyNameCharacters(text: string): string {

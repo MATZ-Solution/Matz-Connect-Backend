@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   EMPLOYEE_STATUS_LABELS,
   INITIAL_EMPLOYEE_STATUSES,
+  PERSON_NAME_MESSAGE,
   ROLES,
   ROLE_LABELS,
   friendlyErrorMap,
@@ -29,6 +30,8 @@ import { employeeResource } from '../../../api/hooks/employees.api';
 const ROLE_OPTIONS = toOptions(ROLES, ROLE_LABELS);
 const STATUS_OPTIONS = toOptions(INITIAL_EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS);
 const FIELDS = ['name', 'email', 'role', 'teamId', 'status', 'joinedAt'] as const;
+/** DEC-071: the Full name box drops numbers and symbols, and says so. */
+const NAME_REFUSAL = { clean: onlyNameCharacters, message: PERSON_NAME_MESSAGE };
 
 /**
  * Add an employee (ADM05) or edit their details, role and team (ADM06). Deactivation and
@@ -124,8 +127,7 @@ export function EmployeeFormDialog({
         label="Full name"
         autoComplete="off"
         autoFocus
-        clean={onlyNameCharacters}
-        helperText="Letters, spaces and . ' - only"
+        refuse={NAME_REFUSAL}
       />
       <FormTextField
         control={control}
