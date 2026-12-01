@@ -36,7 +36,7 @@ the project owner. The sections below hold the detailed checks behind it.
 
 | ID    | Requirement                                               | Status  | Evidence or next step                                                                                                                                                          |
 | ----- | --------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| NFR01 | 95% of requests within 500 ms, 99% within 1 s, 100 users  | Staging | Load-test kit ready (`npm run load:seed`, `npm run load:run`, README "Load testing"). Run on staging.                                                                          |
+| NFR01 | 95% of requests within 500 ms, 99% within 1 s, 100 users  | Staging | Load-test kit ready (`npm run load:seed`, `npm run load:run`, developer guide "Load testing"). Run on staging.                                                                 |
 | NFR02 | New Log Entry ready within 2.5 s on a phone over 4G       | Done    | E2E check on every PR: Pixel 7, slow 4G, 4x slower CPU, empty cache. Measured 2.2 s (was 5.1 s before compression, DEC-015). Confirm with Lighthouse (mobile) on staging.      |
 | NFR03 | 100 users and five years of entries                       | Staging | Streaming exports (DEC-016) and a date index for company-wide reports. The load-test seed creates the five-year volume; run it on staging.                                     |
 | NFR04 | 99.5% availability                                        | Staging | Needs a paid instance that does not sleep (D24) and the uptime monitor below.                                                                                                  |
@@ -54,7 +54,7 @@ the project owner. The sections below hold the detailed checks behind it.
 | NFR16 | Linted, formatted, tested on every PR                     | Done    | CI runs format, lint, typecheck, unit, integration, E2E and the build on every pull request. Turn on branch protection (below).                                                |
 | NFR17 | Request logs, reference IDs, outage alert in 5 minutes    | Staging | Every request is logged with time, user, route, status and duration; errors show a reference ID (ERR12). Set up the uptime monitor below.                                      |
 | NFR18 | English, Asia/Karachi, "25 Sep 2026", 24-hour times       | Done    | Company timezone in configuration (D05); date formatting tests.                                                                                                                |
-| NFR19 | All configuration through environment variables           | Done    | README "Deployment" lists every variable; nothing environment-specific is in the code.                                                                                         |
+| NFR19 | All configuration through environment variables           | Done    | Developer guide "Deployment" and `.env.example` list every variable; nothing environment-specific is in the code.                                                              |
 
 ## Verification rules (Section 19)
 
@@ -76,7 +76,7 @@ the project owner. The sections below hold the detailed checks behind it.
 2. **Create the Atlas cluster.** Add a database user and allow the host's addresses, then copy the
    connection string.
 3. **Create the web service** (Render or Railway), using the build and start commands, health check
-   and environment variables in the README's "Deployment" section, with `COMPANY_NAME` set to
+   and environment variables in the developer guide's "Deployment" section, with `COMPANY_NAME` set to
    the company's name (DEC-018). Generate the token secret with:
 
    ```bash
@@ -84,7 +84,7 @@ the project owner. The sections below hold the detailed checks behind it.
    ```
 
 4. **Set up email through Gmail (DEC-017).** Create an app password for the app's mailbox and
-   fill in the `SMTP_*` variables and `MAIL_FROM`, as in the README's "Email through Gmail".
+   fill in the `SMTP_*` variables and `MAIL_FROM`, as in the developer guide's "Email through Gmail".
    Render's free plan blocks email, so this needs the paid instance from step 1.
 5. **Deploy to staging first.** Run `npm run setup:admin` once in the service shell, then set a
    password from the invitation email.
@@ -97,7 +97,7 @@ the project owner. The sections below hold the detailed checks behind it.
 
      Fix anything high-risk and keep the report.
 
-   - **Load test (NFR01, NFR03).** Follow the README's "Load testing" section, against a separate
+   - **Load test (NFR01, NFR03).** Follow the developer guide's "Load testing" section, against a separate
      `matz_load_test` database, never the real one.
    - **Restore drill (NFR05).** In Atlas, restore last night's snapshot to a new cluster, point
      staging at it, sign in and check yesterday's entries are there. Record how long it took

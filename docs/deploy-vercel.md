@@ -98,7 +98,7 @@ missing or wrong ("MATZ Daily Log could not start: …").
 ## Limits
 
 - **The free Hobby plan is for personal, non-commercial use** (Vercel's terms). It suits this test
-  and demo. Real use by MATZ belongs on a Pro plan, or on the always-on hosting in the README.
+  and demo. Real use by MATZ belongs on a Pro plan, or on the always-on hosting in the developer guide.
 - **Atlas M0 has no backups** (NFR05 needs them) and a small connection limit. Use a paid tier
   before it holds real data.
 - **The sign-in rate limiter counts per instance.** The per-account lockout (D08) is kept in the

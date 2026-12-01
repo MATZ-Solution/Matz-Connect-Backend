@@ -140,7 +140,7 @@ arrives, run the last command again to resend it. Then delete `.env.production`.
 4. **Backup drill**: in Atlas, **Backup, Restore** a snapshot to a scratch cluster and confirm the
    data is there. Do this once before real data goes in, then every quarter.
 5. **Speed check** (NFR01): run the load test against a separate Atlas database named `matz_load_test`
-   (README, Load testing), never the real one. Share the result with the CTO.
+   (developer guide, Load testing), never the real one. Share the result with the CTO.
 6. Add the address to **UptimeRobot** (5-minute checks, email alerts).
 7. Delete the test employee (deactivate them, then leave them or remove from the roster).
 
