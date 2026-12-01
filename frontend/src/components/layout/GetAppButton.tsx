@@ -41,6 +41,24 @@ const floatIn = keyframes`
   to { opacity: 1; transform: none; }
 `;
 
+/** Beside the bell, a narrow phone has no room for the words: the arrow alone, still named. */
+const iconOnlyWhenNarrow = {
+  '@media (max-width: 439.95px)': {
+    minWidth: 0,
+    width: 36,
+    height: 36,
+    p: 0,
+    '& .MuiButton-startIcon': { m: 0 },
+    '& .get-app-words': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clip: 'rect(0 0 0 0)',
+    },
+  },
+} as const;
+
 /** The Android app file, served from the site itself (DEC-035). */
 export const ANDROID_APP_PATH = '/downloads/matz-daily-log.apk';
 
@@ -182,6 +200,7 @@ function IphoneOption({ app }: { app: InstallApp }) {
 export function GetAppButton({
   app,
   placement = 'floating',
+  tight = false,
 }: {
   app: InstallApp;
   /**
@@ -189,6 +208,8 @@ export function GetAppButton({
    * "bar": a plain white button for the top bar on a phone, with no movement at all.
    */
   placement?: 'floating' | 'bar';
+  /** The bar also holds the bell. */
+  tight?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // DEC-037: on a computer, one click opens the browser's own install popup, exactly what the install
@@ -221,9 +242,10 @@ export function GetAppButton({
               borderColor: primaryTint(0.4),
               boxShadow: 'none',
             },
+            ...(tight && iconOnlyWhenNarrow),
           }}
         >
-          Get the app
+          <span className="get-app-words">Get the app</span>
         </Button>
       ) : (
         <Tooltip title="Get the app" placement="left">

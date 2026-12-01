@@ -70,6 +70,8 @@ export function AppShell() {
   const user = useCurrentUser();
   const { pathname } = useLocation();
   const installApp = useInstallApp();
+  // DEC-069, DEC-072: pop-ups and the bell, for those who may see colleagues' entries.
+  const notified = user.permissions.includes(PERMISSIONS.TEAM_ENTRIES_VIEW);
   // Logging time is what the app is used for most, so phones keep a button for it in reach.
   const showNewEntryButton =
     pathname !== NEW_ENTRY_PATH &&
@@ -80,8 +82,6 @@ export function AppShell() {
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
       <AmbientGlow />
-      {/* DEC-069: only for those who may see colleagues' entries. */}
-      {user.permissions.includes(PERMISSIONS.TEAM_ENTRIES_VIEW) && <NewEntryNotifications />}
       {isNavigating && (
         <LinearProgress
           aria-label="Loading page"
@@ -124,11 +124,18 @@ export function AppShell() {
           <BrandMark />
           {!installApp.standalone && (
             <Box sx={{ ml: 'auto' }}>
-              <GetAppButton app={installApp} placement="bar" />
+              <GetAppButton app={installApp} placement="bar" tight={notified} />
             </Box>
+          )}
+          {/* Room for the bell, which floats over this corner. */}
+          {notified && (
+            <Box sx={{ width: 46, flexShrink: 0, ml: installApp.standalone ? 'auto' : 0 }} />
           )}
         </Toolbar>
       </AppBar>
+
+      {/* After the skip link and the top bar, so the keyboard reaches the bell in that order. */}
+      {notified && <NewEntryNotifications />}
 
       <Box component="aside" sx={{ width: { md: DESKTOP_SIDEBAR_WIDTH }, flexShrink: { md: 0 } }}>
         <Drawer
@@ -137,7 +144,13 @@ export function AppShell() {
           onClose={() => setMobileOpen(false)}
           sx={(theme) => ({
             display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH, ...sidebarGlass(theme) },
+            // Solid in the light scheme: a phone darkens the page behind, and that showing through
+            // turned the panel grey (DEC-065).
+            '& .MuiDrawer-paper': {
+              width: SIDEBAR_WIDTH,
+              ...sidebarGlass(theme),
+              backgroundColor: paperTint(1),
+            },
           })}
         >
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
@@ -166,7 +179,8 @@ export function AppShell() {
           flex: 1,
           minWidth: 0,
           px: { xs: 2, sm: 3, lg: 4 },
-          pt: { xs: 10, md: 4 },
+          // With the bell in the top right corner, a computer page starts below it.
+          pt: { xs: 10, md: notified ? 8 : 4 },
           // Room below the content for the button that floats over it: New entry on a phone,
           // Get the app on a computer.
           pb: { xs: showNewEntryButton ? 12 : 6, md: installApp.standalone ? 6 : 14 },

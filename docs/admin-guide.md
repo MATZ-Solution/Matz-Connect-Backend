@@ -236,6 +236,10 @@ description, and goes away after a few seconds. Team Leads get them for their ow
 - The browser plays the sound only after you have clicked or typed on the page since opening it.
 - Nothing appears while the app is closed.
 
+The bell in the top right corner swings and shows a number while there are new logs you have not
+looked at (DEC-072). Open it to see them; that marks them as seen. The list holds what arrived since
+the app was opened, so reloading the page empties it.
+
 ## Reports and exports
 
 **Admin → Reports & export** shows the four summary reports for any date range, across every team.
