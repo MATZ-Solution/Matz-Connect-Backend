@@ -11,3 +11,12 @@ frontend/dist
 shared/dist
 docs
 scripts/windows
+# Local-only things a command-line deploy must never upload: the Android signing key and file,
+# copies of the company's data, generated test output, tool settings and Word documents.
+android/signing
+android/*.apk
+backups
+.claude
+e2e/test-results
+e2e/playwright-report
+*.docx

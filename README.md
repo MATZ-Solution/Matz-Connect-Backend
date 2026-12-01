@@ -210,33 +210,6 @@ clears the local database first). For a real first Admin on the local database, 
 The app can also run on Vercel's free plan with an Atlas free cluster: see
 [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
-### Online preview on Render (free)
-
-[`render.yaml`](render.yaml) describes a free preview on Render with a free MongoDB Atlas
-cluster. It is for showing the app, not for real data: it sleeps after 15 minutes without
-visits (the next visit takes about a minute), it cannot send email (Render blocks SMTP on free
-services), and the free cluster has no backups.
-
-1. **MongoDB Atlas** ([sign up](https://www.mongodb.com/cloud/atlas/register)): create a free
-   **M0** cluster (AWS, Singapore).
-   - **Database Access:** add a database user with a generated password and the role "Read and
-     write to any database".
-   - **Network Access:** allow access from anywhere (`0.0.0.0/0`), because Render's free plan
-     has no fixed address.
-   - **Connect → Drivers:** copy the connection string, put the password in, and add the
-     database name `matz_demo` before the `?`:
-     `mongodb+srv://<user>:<password>@<cluster>/matz_demo?retryWrites=true&w=majority`.
-2. **Render** ([sign up](https://render.com)): sign in with GitHub and allow access to this
-   repository. Choose **New → Blueprint** and this repository; Render reads `render.yaml`. Paste
-   the Atlas connection string into `MONGODB_URI` and apply.
-3. When the deploy is live, open the address Render shows, such as
-   `https://matz-daily-log-demo.onrender.com`. The demo password is `DEMO_PASSWORD` on the
-   service's **Environment** page.
-
-Each push to `main` redeploys the preview and keeps its data. To refresh the dates, run
-`npm run demo:seed -w @matz/api -- --reset` with `MONGODB_URI` set to the Atlas connection
-string.
-
 ## Scripts
 
 | Command                                    | What it does                                           |
