@@ -10,4 +10,8 @@ export class NotificationsController {
   async newEntries(auth: AuthContext, query: NewEntriesQuery, res: Response): Promise<void> {
     sendData(res, await this.notifications.newEntries(auth, query));
   }
+
+  async today(auth: AuthContext, res: Response): Promise<void> {
+    sendData(res, await this.notifications.today(auth));
+  }
 }

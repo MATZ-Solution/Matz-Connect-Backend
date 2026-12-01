@@ -387,6 +387,12 @@ export interface NewEntryNoticeDto {
   createdAt: Timestamp;
 }
 
+/** DEC-072: what has been logged today, for the bell. */
+export interface TodayEntriesDto {
+  /** Oldest first. */
+  entries: NewEntryNoticeDto[];
+}
+
 export interface NewEntriesDto {
   entries: NewEntryNoticeDto[];
   /** When the server looked: ask again from around here. */

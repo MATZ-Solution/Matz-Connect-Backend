@@ -12,5 +12,12 @@ export function notificationRoutes(controller: NotificationsController): RouteDe
       schemas: { query: newEntriesQuerySchema },
       handle: ({ auth, query, res }) => controller.newEntries(auth, query, res),
     }),
+    // DEC-072: the bell's list, with the same permission and the same scope.
+    defineRoute({
+      method: 'get',
+      path: '/notifications/today',
+      access: PERMISSIONS.TEAM_ENTRIES_VIEW,
+      handle: ({ auth, res }) => controller.today(auth, res),
+    }),
   ];
 }

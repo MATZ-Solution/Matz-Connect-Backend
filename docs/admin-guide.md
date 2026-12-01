@@ -236,9 +236,10 @@ description, and goes away after a few seconds. Team Leads get them for their ow
 - The browser plays the sound only after you have clicked or typed on the page since opening it.
 - Nothing appears while the app is closed.
 
-The bell in the top right corner swings and shows a number while there are new logs you have not
-looked at (DEC-072). Open it to see them; that marks them as seen. The list holds what arrived since
-the app was opened, so reloading the page empties it.
+The bell in the top right corner lists everything logged today, including what came in while the app
+was closed (DEC-072). It swings and shows a number while some of it you have not looked at; opening
+it marks that as seen. The list starts afresh at midnight, company time, and shows at most the
+newest 100. What you have seen is remembered by each browser separately.
 
 ## Reports and exports
 

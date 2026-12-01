@@ -129,7 +129,7 @@ export function AppShell() {
           )}
           {/* Room for the bell, which floats over this corner. */}
           {notified && (
-            <Box sx={{ width: 46, flexShrink: 0, ml: installApp.standalone ? 'auto' : 0 }} />
+            <Box sx={{ width: 44, flexShrink: 0, ml: installApp.standalone ? 'auto' : 0 }} />
           )}
         </Toolbar>
       </AppBar>

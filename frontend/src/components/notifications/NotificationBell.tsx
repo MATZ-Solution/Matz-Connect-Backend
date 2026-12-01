@@ -7,12 +7,15 @@ import ListItem from '@mui/material/ListItem';
 import Popover from '@mui/material/Popover';
 import { keyframes } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import { ENTRY_TYPE_LABELS, type NewEntryNoticeDto } from '@matz/shared';
+import { ENTRY_TYPE_LABELS } from '@matz/shared';
 import { useState } from 'react';
+import { useTodayEntries } from '../../api/hooks/notifications.api';
 import { primaryTint } from '../../app/theme';
+import { useCurrentUser } from '../../context/AuthProvider';
 import { useAppSettings } from '../../hooks/useAppSettings';
 import { formatDateTime } from '../../utils/format/format';
 import { UserAvatar } from '../data/UserAvatar';
+import { readSeenUpTo, saveSeenUpTo } from './bell-seen';
 
 /** A few swings from the top, then a rest, over and over while something waits. */
 const ring = keyframes`
@@ -30,38 +33,41 @@ const popIn = keyframes`
   100% { scale: 1; }
 `;
 
-export interface BellItem {
-  entry: NewEntryNoticeDto;
-  unseen: boolean;
-}
-
 /**
- * The bell in the top right corner (DEC-072). It swings and carries a count only while there are
- * logs not yet looked at; opening it lists them and counts them as seen.
+ * The bell in the top right corner (DEC-072): everything logged today, even while the app was
+ * closed. It swings and carries a count only while some of that has not been looked at; opening it
+ * counts it as seen.
  */
-export function NotificationBell({
-  items,
-  onOpenChange,
-}: {
-  /** Newest first. */
-  items: BellItem[];
-  onOpenChange: (open: boolean) => void;
-}) {
+export function NotificationBell() {
+  const { id: userId } = useCurrentUser();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [seenUpTo, setSeenUpTo] = useState(() => readSeenUpTo(userId));
   // What was new at the moment of opening stays marked while the list is open.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const timeZone = useAppSettings().data?.companyTimezone;
-  const unseen = items.filter((item) => item.unseen).length;
+  // The server gives oldest first; the list reads newest first.
+  const entries = [...(useTodayEntries().data ?? [])].reverse();
+  // Both are the server's own UTC times, so they compare as text.
+  const waiting = entries.filter((entry) => entry.createdAt > seenUpTo);
   const open = anchor !== null;
 
+  const unseen = open ? 0 : waiting.length;
+
+  const markSeen = () => {
+    const newest = entries[0]?.createdAt;
+    if (!newest || newest <= seenUpTo) return;
+    setSeenUpTo(newest);
+    saveSeenUpTo(userId, newest);
+  };
   const show = (button: HTMLElement) => {
-    setFresh(new Set(items.filter((item) => item.unseen).map((item) => item.entry.id)));
+    setFresh(new Set(waiting.map((entry) => entry.id)));
     setAnchor(button);
-    onOpenChange(true);
+    markSeen();
   };
   const hide = () => {
+    // Whatever arrived while the list was open has been seen too.
+    markSeen();
     setAnchor(null);
-    onOpenChange(false);
   };
 
   return (
@@ -74,30 +80,41 @@ export function NotificationBell({
         onClick={(event) => show(event.currentTarget)}
         sx={(theme) => ({
           position: 'fixed',
-          top: { xs: 8, md: 14 },
-          right: { xs: 10, md: 24 },
+          top: { xs: 10, md: 14 },
+          right: { xs: 16, md: 24 },
           // Over the phone's top bar, under the menu drawer and any dialog.
           zIndex: theme.zIndex.appBar + 1,
-          width: 40,
-          height: 40,
-          bgcolor: 'background.paper',
+          // On a phone it is the twin of Get the app beside it: size, white, outline and green.
+          width: { xs: 36, md: 40 },
+          height: { xs: 36, md: 40 },
+          bgcolor: { xs: 'common.white', md: 'background.paper' },
           border: '1px solid',
-          borderColor: 'divider',
-          boxShadow: 2,
-          color: unseen > 0 ? 'primary.main' : 'text.secondary',
-          '&:hover': { bgcolor: 'background.paper', borderColor: 'primary.main' },
+          borderColor: { xs: primaryTint(0.4), md: 'divider' },
+          boxShadow: { xs: 'none', md: 2 },
+          color: { xs: 'primary.main', md: unseen > 0 ? 'primary.main' : 'text.secondary' },
+          '&:hover': {
+            bgcolor: { xs: 'common.white', md: 'background.paper' },
+            borderColor: { xs: primaryTint(0.4), md: 'primary.main' },
+          },
         })}
       >
         <Badge
           badgeContent={unseen}
           max={9}
           color="error"
-          overlap="circular"
           // Drawn afresh for each count, so the number pops and the bell swings as it changes.
           key={unseen}
           sx={(theme) => ({
             '& .MuiBadge-badge': {
               fontWeight: 700,
+              // Up in the corner and small, so the bell stays in view under it.
+              top: -3,
+              right: -4,
+              minWidth: { xs: 15, md: 18 },
+              height: { xs: 15, md: 18 },
+              borderRadius: 999,
+              px: 0.375,
+              fontSize: { xs: '0.6rem', md: '0.68rem' },
               // A rim in the button's own colour, so the number stands off the bell.
               boxShadow: `0 0 0 2px ${theme.vars?.palette.background.paper ?? theme.palette.background.paper}`,
               '@media (prefers-reduced-motion: no-preference)': {
@@ -108,7 +125,7 @@ export function NotificationBell({
         >
           <NotificationsRounded
             sx={{
-              fontSize: 22,
+              fontSize: { xs: 18, md: 22 },
               transformOrigin: '50% 10%',
               '@media (prefers-reduced-motion: no-preference)': {
                 animation: unseen > 0 ? `${ring} 2.6s ease-in-out infinite` : 'none',
@@ -133,15 +150,15 @@ export function NotificationBell({
         }}
       >
         <Typography variant="subtitle1" component="h2" sx={{ px: 2, py: 1.25, fontWeight: 700 }}>
-          Notifications
+          Logged today
         </Typography>
-        {items.length === 0 ? (
+        {entries.length === 0 ? (
           <Typography variant="body2" sx={{ px: 2, pb: 2, color: 'text.secondary' }}>
-            No new logs yet
+            No one has logged yet today
           </Typography>
         ) : (
           <List disablePadding sx={{ maxHeight: 'min(420px, 70dvh)', overflowY: 'auto' }}>
-            {items.map(({ entry }) => (
+            {entries.map((entry) => (
               <ListItem
                 key={entry.id}
                 alignItems="flex-start"

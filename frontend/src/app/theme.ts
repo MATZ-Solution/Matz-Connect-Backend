@@ -259,6 +259,18 @@ export const theme = createTheme({
           from: { transform: 'translateY(6px)', opacity: 0 },
           to: { transform: 'translateY(0)', opacity: 1 },
         },
+        // DEC-073: the page's own scrollbar is a thin, see-through green line. `scrollbar-color`
+        // would switch the finer styling off in Chrome and Edge, so only others (Firefox) get it.
+        'html::-webkit-scrollbar': { width: 6, height: 6 },
+        'html::-webkit-scrollbar-track': { background: 'transparent' },
+        'html::-webkit-scrollbar-thumb': {
+          borderRadius: 999,
+          background: `linear-gradient(180deg, ${primaryTint(0.35)}, ${primaryTint(0.6)})`,
+        },
+        'html::-webkit-scrollbar-thumb:hover': { background: primaryTint(0.75) },
+        '@supports not selector(::-webkit-scrollbar)': {
+          html: { scrollbarWidth: 'thin', scrollbarColor: `${primaryTint(0.45)} transparent` },
+        },
       },
     },
   },

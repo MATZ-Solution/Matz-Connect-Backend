@@ -1,6 +1,7 @@
-import { todayIn, type NewEntriesDto } from '@matz/shared';
+import { startOfDayInZone, todayIn, type NewEntriesDto, type TodayEntriesDto } from '@matz/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LogEntryModel } from '../../src/models/log-entry.model.js';
 import { createEntry, createProject, createTeam } from '../support/factories.js';
 import { api, signInAs, type SignedInEmployee } from '../support/http.js';
 import { buildTestApp, useTestDatabase, type TestApp } from '../support/test-app.js';
@@ -119,5 +120,44 @@ describe('new-log notifications (DEC-069)', () => {
     const later = await signInAs(t, 'admin', { team: null });
 
     expect((await read(later, '2020-01-01T00:00:00.000Z')).entries).toEqual([]);
+  });
+});
+
+describe("today's logs, for the bell (DEC-072)", () => {
+  const todays = (who: SignedInEmployee) =>
+    request(t.app).get(api('/notifications/today')).set(who.headers);
+
+  const listed = async (who: SignedInEmployee) =>
+    ((await todays(who).expect(200)).body as { data: TodayEntriesDto }).data.entries.map(
+      (entry) => entry.description,
+    );
+
+  /** Moves when an entry was logged, past the model, which stamps that itself. */
+  const loggedAt = async (who: SignedInEmployee, description: string, createdAt: Date) => {
+    const entry = await log(who, description);
+    await LogEntryModel.collection.updateOne({ _id: entry._id }, { $set: { createdAt } });
+  };
+
+  it('holds everything logged since midnight, company time, and nothing from before', async () => {
+    const midnight = startOfDayInZone(today, 'Asia/Karachi').getTime();
+    await loggedAt(ali, 'Last night', new Date(midnight - 60_000));
+    await loggedAt(ali, 'Just after midnight', new Date(midnight + 60_000));
+    await log(lead, 'Just now');
+
+    expect(await listed(admin)).toEqual(['Just after midnight', 'Just now']);
+  });
+
+  it('follows the same rules as the pop-ups: own team for a Team Lead, never your own', async () => {
+    await log(ali, 'Same team');
+    await log(outsider, 'Other team');
+    await log(lead, 'Mine');
+    await createEntry(admin.employee, { date: today, entryType: 'other', description: 'Admin' });
+
+    expect(await listed(lead)).toEqual(['Same team']);
+    expect((await listed(admin)).sort()).toEqual(['Mine', 'Other team', 'Same team']);
+  });
+
+  it('is refused to an employee', async () => {
+    expect((await todays(ali)).status).toBe(403);
   });
 });

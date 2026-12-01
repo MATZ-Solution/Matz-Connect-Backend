@@ -1,4 +1,4 @@
-import type { ItemResponse, NewEntriesDto, NewEntryNoticeDto } from '@matz/shared';
+import type { ItemResponse, NewEntriesDto, NewEntryNoticeDto, TodayEntriesDto } from '@matz/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { apiRequest } from '../client';
@@ -7,6 +7,24 @@ import { apiRequest } from '../client';
 const ASK_EVERY_MS = 20_000;
 /** A save can land a little after the moment it is stamped, so each ask reaches back a bit. */
 const OVERLAP_MS = 10_000;
+
+export const TODAY_ENTRIES_KEY = ['notifications', 'today'] as const;
+
+/**
+ * What has been logged today, for the bell (DEC-072). Asked again every minute as well as when
+ * something arrives, so that deleted logs and yesterday's drop out.
+ */
+export function useTodayEntries() {
+  return useQuery({
+    queryKey: TODAY_ENTRIES_KEY,
+    queryFn: async () =>
+      (await apiRequest<ItemResponse<TodayEntriesDto>>('GET', '/notifications/today')).data.entries,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    retry: false,
+  });
+}
 
 /**
  * Asks, while the app is open, what has newly been logged, and hands each entry over once

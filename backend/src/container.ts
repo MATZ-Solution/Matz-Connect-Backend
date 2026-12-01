@@ -124,7 +124,7 @@ export function createContainer(deps: ContainerDependencies): Container {
   const entries = new EntriesService(clock, config.app.companyTimezone, audit);
   const reports = new ReportsService(clock, config.app.companyTimezone);
   const profiles = new ProfileService(clock, config.app.companyTimezone);
-  const notifications = new NotificationsService(clock);
+  const notifications = new NotificationsService(clock, config.app.companyTimezone);
   const firstAdmin = new FirstAdminService(accountLinks, clock, config.app.companyTimezone);
 
   const routes = [
