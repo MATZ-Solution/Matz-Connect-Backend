@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import {
+  getAppCopy,
   getInstallPromptState,
+  markDownloaded,
   showInstallPrompt,
   startInstallPromptCapture,
   subscribeToInstallPrompt,
@@ -20,6 +22,10 @@ export interface InstallApp {
   outcome: InstallOutcome | null;
   /** The app was installed from this browser. */
   installed: boolean;
+  /** This browser has installed or downloaded it, now or on an earlier visit (DEC-075). */
+  obtained: boolean;
+  /** Called when the Android file is downloaded. */
+  downloaded: () => void;
   platform: Platform;
   /** Opens the browser's own install popup (the one from the address bar's install icon). */
   install: () => Promise<void>;
@@ -44,12 +50,15 @@ function detectPlatform(): Platform {
 export function useInstallApp(): InstallApp {
   startInstallPromptCapture();
   const state = useSyncExternalStore(subscribeToInstallPrompt, getInstallPromptState);
+  const copy = useSyncExternalStore(subscribeToInstallPrompt, getAppCopy);
 
   return {
     standalone: isStandalone(),
     canPrompt: state.offer !== null,
     outcome: state.outcome,
     installed: state.installed,
+    obtained: copy !== null,
+    downloaded: markDownloaded,
     platform: detectPlatform(),
     install: showInstallPrompt,
   };

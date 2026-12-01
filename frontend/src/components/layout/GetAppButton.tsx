@@ -193,9 +193,10 @@ function IphoneOption({ app }: { app: InstallApp }) {
 }
 
 /**
- * "Get the app" (DEC-035, DEC-036): a white button in the top bar on a phone, a round glowing one bottom right on a computer. It stays on screen however many times
- * it is used, and opens every way to get the app: install from the browser (computer and phone),
- * the Android app file, and the steps for an iPhone, where the browser has no install prompt.
+ * "Get the app" (DEC-035, DEC-036): a white button in the top bar on a phone, a round glowing one
+ * bottom right on a computer. It opens every way to get the app: install from the browser (computer
+ * and phone), the Android app file, and the steps for an iPhone, where the browser has no install
+ * prompt. The button goes away once this browser has installed or downloaded it (DEC-075).
  */
 export function GetAppButton({
   app,
@@ -220,7 +221,7 @@ export function GetAppButton({
 
   return (
     <>
-      {placement === 'bar' ? (
+      {app.obtained ? null : placement === 'bar' ? (
         <Button
           variant="outlined"
           size="small"
@@ -326,6 +327,7 @@ export function GetAppButton({
                     component="a"
                     href={ANDROID_APP_PATH}
                     download="matz-daily-log.apk"
+                    onClick={app.downloaded}
                     variant="outlined"
                     startIcon={<FileDownloadOutlined />}
                   >

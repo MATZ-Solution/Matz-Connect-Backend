@@ -41,7 +41,7 @@ describe('changing my password (EMP04)', () => {
 
     const response = await changePassword(accessToken, {
       currentPassword: 'not-my-password',
-      newPassword: 'a-brand-new-password',
+      newPassword: 'a-brand-new-password-1',
     });
 
     expect(response.status).toBe(400);
@@ -71,12 +71,12 @@ describe('changing my password (EMP04)', () => {
 
     const response = await changePassword(thisDevice.accessToken, {
       currentPassword: DEFAULT_PASSWORD,
-      newPassword: 'a-brand-new-password',
+      newPassword: 'a-brand-new-password-1',
     });
 
     expect(response.status).toBe(204);
     expect((await login(employee.email, DEFAULT_PASSWORD)).status).toBe(401);
-    expect((await login(employee.email, 'a-brand-new-password')).status).toBe(200);
+    expect((await login(employee.email, 'a-brand-new-password-1')).status).toBe(200);
     const me = (token: string) => request(t.app).get(api('/auth/me')).set(bearer(token));
     expect((await me(thisDevice.accessToken)).status).toBe(200);
     expect((await me(otherDevice.accessToken)).status).toBe(401);
@@ -88,23 +88,23 @@ describe('changing my password (EMP04)', () => {
 
     await changePassword(session.accessToken, {
       currentPassword: DEFAULT_PASSWORD,
-      newPassword: 'a-brand-new-password',
+      newPassword: 'a-brand-new-password-1',
     });
 
     const stored = await EmployeeModel.findById(employee._id).select('+passwordHash').lean();
     expect(stored?.passwordHash).toMatch(/^\$2[aby]\$\d{2}\$.{53}$/);
-    expect(stored?.passwordHash).not.toContain('a-brand-new-password');
+    expect(stored?.passwordHash).not.toContain('a-brand-new-password-1');
   });
 
   it('locks further attempts after repeated wrong current passwords (D08)', async () => {
     const employee = await createEmployee();
     const { accessToken } = await signIn(t, employee.email);
-    const wrong = { currentPassword: 'wrong-password', newPassword: 'a-brand-new-password' };
+    const wrong = { currentPassword: 'wrong-password', newPassword: 'a-brand-new-password-1' };
     for (let attempt = 0; attempt < 5; attempt += 1) await changePassword(accessToken, wrong);
 
     const response = await changePassword(accessToken, {
       currentPassword: DEFAULT_PASSWORD,
-      newPassword: 'a-brand-new-password',
+      newPassword: 'a-brand-new-password-1',
     });
 
     expect(response.status).toBe(429);

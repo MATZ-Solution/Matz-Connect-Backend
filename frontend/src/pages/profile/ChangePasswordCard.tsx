@@ -4,12 +4,13 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { PASSWORD_POLICY, changePasswordSchema, friendlyErrorMap } from '@matz/shared';
+import { changePasswordSchema, friendlyErrorMap } from '@matz/shared';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useNotify } from '../../components/feedback/Notifier';
 import { FormTextField } from '../../components/forms/fields';
+import { PasswordRules } from '../../components/forms/PasswordRules';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { useChangePassword } from '../../api/hooks/entries.api';
 
@@ -37,6 +38,8 @@ export function ChangePasswordCard() {
     resolver: zodResolver(passwordFormSchema, { error: friendlyErrorMap }),
     defaultValues: EMPTY_FORM,
   });
+
+  const typed = useWatch({ control, name: 'newPassword' });
 
   const onSubmit = handleSubmit(async ({ currentPassword, newPassword }) => {
     setFormError(null);
@@ -69,8 +72,8 @@ export function ChangePasswordCard() {
           label="New password"
           type="password"
           autoComplete="new-password"
-          helperText={`At least ${PASSWORD_POLICY.minLength} characters.`}
         />
+        <PasswordRules password={typed} />
         <FormTextField
           control={control}
           name="confirmPassword"

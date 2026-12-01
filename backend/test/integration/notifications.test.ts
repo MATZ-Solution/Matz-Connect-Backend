@@ -157,6 +157,17 @@ describe("today's logs, for the bell (DEC-072)", () => {
     expect((await listed(admin)).sort()).toEqual(['Mine', 'Other team', 'Same team']);
   });
 
+  it('keeps only the newest ten', async () => {
+    const midnight = startOfDayInZone(today, 'Asia/Karachi').getTime();
+    for (let number = 1; number <= 12; number += 1) {
+      await loggedAt(ali, `Log ${number}`, new Date(midnight + number * 60_000));
+    }
+
+    expect(await listed(admin)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `Log ${index + 3}`),
+    );
+  });
+
   it('is refused to an employee', async () => {
     expect((await todays(ali)).status).toBe(403);
   });

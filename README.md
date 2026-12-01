@@ -187,7 +187,7 @@ The demo only writes to a database whose name ends in `demo`, so it cannot touch
 
 Create `backend/.env.demo` (git-ignored) from `backend/.env.example`, with `PORT=4100`,
 `APP_ORIGIN=http://localhost:4100`, `WEB_DIST_DIR=../frontend/dist`, a new `JWT_ACCESS_SECRET` and a
-`DEMO_PASSWORD` of at least 8 characters. Then:
+`DEMO_PASSWORD` of at least 8 characters with a letter, a number and a symbol. Then:
 
 ```bash
 npm run demo:local

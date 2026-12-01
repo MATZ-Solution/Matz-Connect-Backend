@@ -25,6 +25,39 @@ export interface InstallPromptState {
   readonly installed: boolean;
 }
 
+/** How this browser got the app. Remembered, so the button stays away on later visits (DEC-075). */
+export type AppCopy = 'installed' | 'downloaded';
+const COPY_KEY = 'matz.app';
+/** For a browser that keeps nothing: remembered until the page is closed. */
+let unsaved: AppCopy | null = null;
+
+export function getAppCopy(): AppCopy | null {
+  try {
+    const saved = localStorage.getItem(COPY_KEY);
+    return saved === 'installed' || saved === 'downloaded' ? saved : null;
+  } catch {
+    return unsaved;
+  }
+}
+
+function saveAppCopy(copy: AppCopy | null): void {
+  unsaved = copy;
+  try {
+    if (copy) localStorage.setItem(COPY_KEY, copy);
+    else localStorage.removeItem(COPY_KEY);
+  } catch {
+    // Storage is blocked or full: `unsaved` holds it for this visit.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+/** A downloaded file stays downloaded; installing as well does not change that. */
+const markInstalled = () => {
+  if (getAppCopy() !== 'downloaded') saveAppCopy('installed');
+};
+
+export const markDownloaded = () => saveAppCopy('downloaded');
+
 const EMPTY: InstallPromptState = { offer: null, outcome: null, installed: false };
 
 let state: InstallPromptState = EMPTY;
@@ -43,9 +76,14 @@ export function startInstallPromptCapture(): void {
   window.addEventListener('beforeinstallprompt', (event) => {
     // Keep it for our button, instead of the browser's small automatic banner.
     event.preventDefault();
+    // The browser only offers an app it does not have, so an installed one was removed since.
+    if (getAppCopy() === 'installed') saveAppCopy(null);
     update({ offer: event as BeforeInstallPromptEvent });
   });
-  window.addEventListener('appinstalled', () => update({ offer: null, installed: true }));
+  window.addEventListener('appinstalled', () => {
+    markInstalled();
+    update({ offer: null, installed: true });
+  });
 }
 
 export function subscribeToInstallPrompt(listener: () => void): () => void {
@@ -62,11 +100,13 @@ export async function showInstallPrompt(): Promise<void> {
   update({ offer: null });
   await offer.prompt();
   const { outcome } = await offer.userChoice;
+  if (outcome === 'accepted') markInstalled();
   update({ outcome, installed: state.installed || outcome === 'accepted' });
 }
 
 /** For tests: forgets everything that was saved. */
 export function resetInstallPrompt(): void {
   state = EMPTY;
+  unsaved = null;
   listeners.forEach((listener) => listener());
 }

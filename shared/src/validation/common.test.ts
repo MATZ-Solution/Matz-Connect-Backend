@@ -10,15 +10,31 @@ import {
 } from './common.js';
 
 describe('passwordSchema', () => {
+  const problems = (password: string) =>
+    passwordSchema.safeParse(password).error?.issues.map((issue) => issue.message) ?? [];
+
   it('requires at least 8 characters (D08)', () => {
-    expect(passwordSchema.safeParse('short12').success).toBe(false);
-    expect(passwordSchema.safeParse('longer12').success).toBe(true);
+    expect(problems('Sh0rt!!')).toEqual(['Use at least 8 characters']);
+    expect(problems('l0nger!!')).toEqual([]);
+  });
+
+  it.each([
+    ['12345678!', 'Add a letter'],
+    ['no-numbers-here', 'Add a number'],
+    ['letters123', 'Add a symbol, such as ! @ # ?'],
+    ['spaces are 1 not symbols', 'Add a symbol, such as ! @ # ?'],
+  ])('asks %s for what it is missing (DEC-076)', (password, message) => {
+    expect(problems(password)).toEqual([message]);
+  });
+
+  it('counts letters of any alphabet', () => {
+    expect(problems('پاسورڈ-12')).toEqual([]);
   });
 
   it('rejects passwords over 72 bytes, the most bcrypt can use', () => {
-    expect(passwordSchema.safeParse('a'.repeat(72)).success).toBe(true);
-    // "é" is 2 bytes in UTF-8, so 37 of them is 74 bytes but only 37 characters.
-    expect(passwordSchema.safeParse('é'.repeat(37)).success).toBe(false);
+    expect(passwordSchema.safeParse(`1!${'a'.repeat(70)}`).success).toBe(true);
+    // "é" is 2 bytes in UTF-8, so these 39 characters are 76 bytes.
+    expect(passwordSchema.safeParse(`1!${'é'.repeat(37)}`).success).toBe(false);
   });
 });
 

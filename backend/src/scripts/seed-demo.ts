@@ -2,7 +2,7 @@
  * Fills a demo database with the made-up company in demo/demo-company.ts, for previews and
  * sales demos. Every account shares DEMO_PASSWORD.
  *
- *   MONGODB_URI=…/matz_demo   DEMO_PASSWORD=<at least 8 characters>   (plus the usual settings)
+ *   MONGODB_URI=…/matz_demo   DEMO_PASSWORD=<8+ characters, letter, number, symbol>   (plus the usual settings)
  *   npm run demo:seed -w @matz/api            (add -- --reset to start again with fresh dates)
  *
  * Safety: it only writes to a database whose name ends in "demo", so real data is never

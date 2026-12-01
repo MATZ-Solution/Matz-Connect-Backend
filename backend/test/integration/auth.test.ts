@@ -313,11 +313,11 @@ describe('forgotten passwords (EMP02, D06, D08)', () => {
     expect(email?.text).toContain(`${t.config.app.origin}/reset-password#token=`);
     const token = tokenFromEmail(email?.text);
 
-    expect((await setPassword(token, 'my-new-password')).status).toBe(204);
-    expect((await login(employee.email, 'my-new-password')).status).toBe(200);
+    expect((await setPassword(token, 'my-new-password-1')).status).toBe(204);
+    expect((await login(employee.email, 'my-new-password-1')).status).toBe(200);
     expect((await login(employee.email, DEFAULT_PASSWORD)).status).toBe(401);
 
-    const reused = await setPassword(token, 'another-password');
+    const reused = await setPassword(token, 'another-password-1');
     expect(reused.status).toBe(400);
     expect(reused.body.code).toBe('INVALID_OR_EXPIRED_LINK');
   });
@@ -381,7 +381,9 @@ describe('forgotten passwords (EMP02, D06, D08)', () => {
 
     t.clock.advance(60 * MINUTE + 1000);
 
-    expect((await setPassword(token, 'my-new-password')).body.code).toBe('INVALID_OR_EXPIRED_LINK');
+    expect((await setPassword(token, 'my-new-password-1')).body.code).toBe(
+      'INVALID_OR_EXPIRED_LINK',
+    );
   });
 
   it('ends every existing session once the password changes', async () => {
@@ -389,7 +391,7 @@ describe('forgotten passwords (EMP02, D06, D08)', () => {
     const session = await signIn(t, employee.email);
     await forgot(employee.email);
 
-    await setPassword(tokenFromEmail(t.mailer.lastTo(employee.email)?.text), 'my-new-password');
+    await setPassword(tokenFromEmail(t.mailer.lastTo(employee.email)?.text), 'my-new-password-1');
 
     expect((await me(session.accessToken)).status).toBe(401);
     expect((await refresh(session.refreshCookie)).status).toBe(401);

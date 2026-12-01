@@ -29,11 +29,11 @@ describe('setPasswordSchema (D06)', () => {
 
   it('applies the password policy (D08)', () => {
     expect(setPasswordSchema.safeParse({ token, password: 'short' }).success).toBe(false);
-    expect(setPasswordSchema.safeParse({ token, password: 'long-enough' }).success).toBe(true);
+    expect(setPasswordSchema.safeParse({ token, password: 'long-enough-1' }).success).toBe(true);
   });
 
   it('refuses a token that is too short to be one we issued', () => {
-    expect(setPasswordSchema.safeParse({ token: 'abc', password: 'long-enough' }).success).toBe(
+    expect(setPasswordSchema.safeParse({ token: 'abc', password: 'long-enough-1' }).success).toBe(
       false,
     );
   });

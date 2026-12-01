@@ -41,13 +41,38 @@ export const emailSchema = z
       .max(FIELD_LIMITS.emailMaxLength, 'Email address is too long'),
   );
 
-export const passwordSchema = z
-  .string()
-  .min(PASSWORD_POLICY.minLength, `Use at least ${PASSWORD_POLICY.minLength} characters`)
-  .refine(
-    (password) => utf8ByteLength(password) <= PASSWORD_POLICY.maxBytes,
-    'Password is too long',
-  );
+/** What a new password needs, in the order a person is told about it (DEC-076). */
+export const PASSWORD_RULES: readonly {
+  /** Shown in the checklist beside the box. */
+  label: string;
+  /** Shown as the box's error. */
+  message: string;
+  test: (password: string) => boolean;
+}[] = [
+  {
+    label: `At least ${PASSWORD_POLICY.minLength} characters`,
+    message: `Use at least ${PASSWORD_POLICY.minLength} characters`,
+    test: (password) => password.length >= PASSWORD_POLICY.minLength,
+  },
+  { label: 'A letter', message: 'Add a letter', test: (password) => /\p{L}/u.test(password) },
+  { label: 'A number', message: 'Add a number', test: (password) => /\d/.test(password) },
+  {
+    label: 'A symbol, such as ! @ # ?',
+    message: 'Add a symbol, such as ! @ # ?',
+    test: (password) => /[^\p{L}\p{M}\p{N}\s]/u.test(password),
+  },
+];
+
+/**
+ * For a new password only: signing in with an older one is not affected. One thing is asked for at
+ * a time.
+ */
+export const passwordSchema = z.string().superRefine((password, context) => {
+  const missing = PASSWORD_RULES.find((rule) => !rule.test(password))?.message;
+  const tooLong = utf8ByteLength(password) > PASSWORD_POLICY.maxBytes;
+  const message = missing ?? (tooLong ? 'Password is too long' : undefined);
+  if (message) context.addIssue({ code: 'custom', message });
+});
 
 export const calendarDateSchema = z
   .string()

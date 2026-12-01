@@ -41,6 +41,7 @@ const openPanel = async () => {
 
 beforeEach(() => stubDisplayMode(false));
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   resetInstallPrompt();
@@ -136,17 +137,65 @@ describe('Get the app (DEC-035)', () => {
     expect(prompt).toHaveBeenCalledTimes(1);
   });
 
-  it('stays on the page after installing, and then shows that it is installed', async () => {
-    render(<Harness />);
+  const button = () => screen.queryByRole('button', { name: 'Get the app' });
+  const installedElsewhere = () =>
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+
+  it('goes away once the app is installed from the popup, and stays away', async () => {
+    const first = render(<Harness />);
     offerInstall('accepted');
     await userEvent.click(screen.getByRole('button', { name: 'Get the app' }));
+    await vi.waitFor(() => expect(button()).toBeNull());
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Get the app' }));
-    const panel = await screen.findByRole('dialog', { name: /Get the app/ });
+    // A later visit: the browser remembers it.
+    first.unmount();
+    resetInstallPrompt();
+    render(<Harness />);
 
-    expect(within(panel).getByText('Installed on this device')).toBeVisible();
+    expect(button()).toBeNull();
+  });
+
+  it('goes away when the app is installed from the address bar', () => {
+    render(<Harness />);
+
+    installedElsewhere();
+
+    expect(button()).toBeNull();
+  });
+
+  it('goes away after the Android file is downloaded, leaving the panel open', async () => {
+    render(<Harness />);
+    const panel = await openPanel();
+    const link = within(panel).getByRole('link', { name: /Download Android app/ });
+    // jsdom cannot download; stop it trying to follow the link.
+    link.addEventListener('click', (event) => event.preventDefault());
+
+    await userEvent.click(link);
+
+    expect(screen.getByRole('dialog', { name: /Get the app/ })).toBeVisible();
     await userEvent.click(within(panel).getByRole('button', { name: 'Close' }));
-    expect(await screen.findByRole('button', { name: 'Get the app' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(button()).toBeNull();
+  });
+
+  it('comes back when the browser offers to install again, so the app was removed', () => {
+    render(<Harness />);
+    installedElsewhere();
+
+    offerInstall();
+
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('stays away on a phone that downloaded the file, whatever the browser offers', () => {
+    localStorage.setItem('matz.app', 'downloaded');
+    render(<Harness />);
+
+    offerInstall();
+
+    expect(button()).toBeNull();
   });
 
   it('keeps the button, and the other ways to get the app, after the popup is closed', async () => {
@@ -186,16 +235,6 @@ describe('Get the app (DEC-035)', () => {
       await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }
     expect(screen.getByRole('button', { name: 'Get the app' })).toBeInTheDocument();
-  });
-
-  it('shows the installed message once the app is installed', async () => {
-    render(<Harness />);
-    act(() => {
-      window.dispatchEvent(new Event('appinstalled'));
-    });
-    const panel = await openPanel();
-
-    expect(within(panel).getByText('Installed on this device')).toBeVisible();
   });
 
   it('has a plain white button for the top bar on a phone that opens the same panel', async () => {

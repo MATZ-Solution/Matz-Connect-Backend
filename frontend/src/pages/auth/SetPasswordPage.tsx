@@ -5,17 +5,17 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import {
   ERROR_CODES,
-  PASSWORD_POLICY,
   PRODUCT_NAME,
   friendlyErrorMap,
   passwordSchema,
   type AccountLinkPurpose,
 } from '@matz/shared';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { FormTextField } from '../../components/forms/fields';
+import { PasswordRules } from '../../components/forms/PasswordRules';
 import { applyServerErrors } from '../../components/forms/server-errors';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { ApiError } from '../../api/api-error';
@@ -70,6 +70,8 @@ export function SetPasswordPage({ purpose }: { purpose: AccountLinkPurpose }) {
     defaultValues: { password: '', confirmPassword: '' },
   });
 
+  const typed = useWatch({ control, name: 'password' });
+
   const onSubmit = handleSubmit(async ({ password }) => {
     if (!token) return;
     setFormError(null);
@@ -121,9 +123,9 @@ export function SetPasswordPage({ purpose }: { purpose: AccountLinkPurpose }) {
           label="New password"
           type="password"
           autoComplete="new-password"
-          helperText={`At least ${PASSWORD_POLICY.minLength} characters.`}
           autoFocus
         />
+        <PasswordRules password={typed} />
         <FormTextField
           control={control}
           name="confirmPassword"

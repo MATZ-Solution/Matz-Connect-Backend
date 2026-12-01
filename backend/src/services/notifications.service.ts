@@ -17,7 +17,7 @@ import { resolveTeamScope } from '../utils/team-scope.js';
 const LOOK_BACK_LIMIT_MS = 60 * 60_000;
 const MAX_ENTRIES = 20;
 /** The bell's list for the day; past this the oldest are left to the dashboards. */
-const MAX_TODAY = 100;
+const MAX_TODAY = 10;
 
 interface Named {
   _id: Types.ObjectId;

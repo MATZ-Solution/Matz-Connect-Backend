@@ -44,9 +44,12 @@ an iPhone app to be downloaded as a file; that needs the App Store.
 
 ## Notes
 
-- **Get the app** never goes away after it is used. The one-tap install is offered only when the
-  browser allows it (not in Incognito or private windows, and a browser gives each prompt once);
-  the download and the steps are always in the panel.
+- **Get the app** goes away once that browser has installed the app or downloaded the Android file
+  (DEC-075). Chrome and Edge bring it back if the installed app is removed. After a download it
+  stays away; clearing the site's data in the browser brings it back. An iPhone gives no signal
+  when the app is added to the home screen, so Safari keeps showing it.
+- The one-tap install is offered only when the browser allows it (not in Incognito or private
+  windows, and a browser gives each prompt once); the download and the steps are in the panel.
 - The app stores nothing on the device: every page comes from the server, so no one's data stays
   on a lost phone, and a new release shows at once.
 - Installing needs the secure (https) address. A phone cannot install from a laptop's `localhost`.

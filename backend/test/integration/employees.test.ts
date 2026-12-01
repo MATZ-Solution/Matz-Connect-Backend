@@ -72,8 +72,8 @@ describe('adding an employee (ADM05)', () => {
     const invitation = t.mailer.lastTo('zara.malik@matz.test');
     expect(invitation?.text).toContain(`${t.config.app.origin}/welcome#token=`);
     const token = tokenFromEmail(invitation?.text);
-    expect((await setPassword(token, 'zara-chose-this')).status).toBe(204);
-    const session = await signIn(t, 'zara.malik@matz.test', 'zara-chose-this');
+    expect((await setPassword(token, 'zara-chose-this-1')).status).toBe(204);
+    const session = await signIn(t, 'zara.malik@matz.test', 'zara-chose-this-1');
     expect(session.user.status).toBe('onboarding');
   });
 
@@ -103,7 +103,7 @@ describe('adding an employee (ADM05)', () => {
       role: 'employee',
       teamId: team.id,
       status: 'active',
-      password: 'admin-chosen-password',
+      password: 'admin-chosen-password-1',
     });
 
     expect(response.status).toBe(201);
@@ -125,7 +125,7 @@ describe('adding an employee (ADM05)', () => {
 
     t.clock.advance(72 * HOUR + 1000);
 
-    expect((await setPassword(token, 'too-late-now')).body.code).toBe('INVALID_OR_EXPIRED_LINK');
+    expect((await setPassword(token, 'too-late-now-1')).body.code).toBe('INVALID_OR_EXPIRED_LINK');
   });
 
   it('defaults the joined date to today in the company timezone (D05)', async () => {
@@ -475,9 +475,9 @@ describe('sending a password link (ADM08)', () => {
     const first = tokenFromEmail(t.mailer.lastTo(employee.email)?.text);
     await sendLink(employee.id);
 
-    expect((await setPassword(first, 'first-link-password')).status).toBe(400);
+    expect((await setPassword(first, 'first-link-password-1')).status).toBe(400);
     const latest = tokenFromEmail(t.mailer.lastTo(employee.email)?.text);
-    expect((await setPassword(latest, 'latest-link-password')).status).toBe(204);
+    expect((await setPassword(latest, 'latest-link-password-1')).status).toBe(204);
   });
 
   it('refuses to send a link to a deactivated employee', async () => {

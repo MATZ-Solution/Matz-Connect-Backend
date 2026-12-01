@@ -8,8 +8,10 @@ import Drawer from '@mui/material/Drawer';
 import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
+import SwipeableDrawer from '@mui/material/SwipeableDrawer';
 import Toolbar from '@mui/material/Toolbar';
 import type { Theme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 import { visibleNavigation } from '../../app/navigation';
@@ -23,6 +25,7 @@ import { BrandMark } from './BrandMark';
 import { GetAppButton } from './GetAppButton';
 import { SidebarNav } from './SidebarNav';
 import { useInstallApp } from './useInstallApp';
+import { useSwipeRight } from './useSwipeRight';
 
 const SIDEBAR_WIDTH = 264;
 /** A computer has the room for a slightly wider sidebar (DEC-056). */
@@ -63,13 +66,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Signed-in layout: sidebar on wide screens, a menu button on phones (UI01, UI02). */
+/** Signed-in layout: sidebar on wide screens; on phones a menu button or a swipe (UI01, UI02). */
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isNavigating = useNavigation().state !== 'idle';
   const user = useCurrentUser();
   const { pathname } = useLocation();
   const installApp = useInstallApp();
+  // Nothing left to offer in the installed app, or once this browser has it (DEC-075).
+  const appInHand = installApp.standalone || installApp.obtained;
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
+  useSwipeRight(() => setMobileOpen(true), isPhone && !mobileOpen);
   // DEC-069, DEC-072: pop-ups and the bell, for those who may see colleagues' entries.
   const notified = user.permissions.includes(PERMISSIONS.TEAM_ENTRIES_VIEW);
   // Logging time is what the app is used for most, so phones keep a button for it in reach.
@@ -138,10 +145,14 @@ export function AppShell() {
       {notified && <NewEntryNotifications />}
 
       <Box component="aside" sx={{ width: { md: DESKTOP_SIDEBAR_WIDTH }, flexShrink: { md: 0 } }}>
-        <Drawer
-          variant="temporary"
+        {/* Swiping it back closes it. Opening by swipe is useSwipeRight's, from anywhere. */}
+        <SwipeableDrawer
           open={mobileOpen}
+          onOpen={() => setMobileOpen(true)}
           onClose={() => setMobileOpen(false)}
+          disableSwipeToOpen
+          // Not built until it is opened: otherwise a second, hidden sidebar sits in the page.
+          ModalProps={{ keepMounted: false }}
           sx={(theme) => ({
             display: { xs: 'block', md: 'none' },
             // Solid in the light scheme: a phone darkens the page behind, and that showing through
@@ -154,7 +165,7 @@ export function AppShell() {
           })}
         >
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
-        </Drawer>
+        </SwipeableDrawer>
         <Drawer
           variant="permanent"
           open
@@ -183,7 +194,7 @@ export function AppShell() {
           pt: { xs: 10, md: notified ? 8 : 4 },
           // Room below the content for the button that floats over it: New entry on a phone,
           // Get the app on a computer.
-          pb: { xs: showNewEntryButton ? 12 : 6, md: installApp.standalone ? 6 : 14 },
+          pb: { xs: showNewEntryButton ? 12 : 6, md: appInHand ? 6 : 14 },
           outline: 'none',
         }}
       >
