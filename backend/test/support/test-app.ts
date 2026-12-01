@@ -10,7 +10,6 @@ import type { BackgroundRunner } from '../../src/utils/background.js';
 import { connectDatabase, ensureIndexes } from '../../src/database/connection.js';
 import type { Clock } from '../../src/utils/clock.js';
 import type { MailMessage, Mailer } from '../../src/services/mail/mailer.js';
-import type { PushGateway, PushMessage, PushTarget } from '../../src/services/push/push-gateway.js';
 
 export const TEST_ENV: Readonly<Record<string, string>> = {
   NODE_ENV: 'test',
@@ -55,22 +54,6 @@ export class RecordingMailer implements Mailer {
   }
 }
 
-/** Waits for work that would normally carry on after the reply, so a test sees its result. */
-export const awaitBackground: BackgroundRunner = (task) => task.then(() => undefined);
-
-/** Keeps what would have been pushed to phones, and can simulate a gone phone or an outage. */
-export class RecordingPushGateway implements PushGateway {
-  readonly publicKey = 'test-public-key';
-  readonly sent: { target: PushTarget; message: PushMessage }[] = [];
-  outcome: 'sent' | 'gone' | Error = 'sent';
-
-  send(target: PushTarget, message: PushMessage): Promise<'sent' | 'gone'> {
-    if (this.outcome instanceof Error) return Promise.reject(this.outcome);
-    if (this.outcome === 'sent') this.sent.push({ target, message });
-    return Promise.resolve(this.outcome);
-  }
-}
-
 export interface TestApp {
   app: Express;
   config: AppConfig;
@@ -83,7 +66,6 @@ export interface TestApp {
 export function buildTestApp(
   envOverrides: Record<string, string> = {},
   background?: BackgroundRunner,
-  pushGateway: PushGateway | null = null,
 ): TestApp {
   const config = loadConfig({ ...TEST_ENV, MONGODB_URI: inject('mongoUri'), ...envOverrides });
   const clock = new TestClock();
@@ -94,7 +76,6 @@ export function buildTestApp(
     clock,
     mailer,
     background,
-    pushGateway,
   });
   return { app: createApp(container), config, container, clock, mailer };
 }

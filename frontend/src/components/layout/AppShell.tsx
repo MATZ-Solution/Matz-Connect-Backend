@@ -18,7 +18,6 @@ import { visibleNavigation } from '../../app/navigation';
 import { paperTint, primaryTint, secondaryTint } from '../../app/theme';
 import { useCurrentUser } from '../../context/AuthProvider';
 import { NewEntryNotifications } from '../notifications/NewEntryNotifications';
-import { usePhoneAlertsUpkeep } from '../notifications/usePhoneAlerts';
 import { COMPANY_NAME } from '../../utils/branding';
 import { AccountFooter } from './AccountFooter';
 import { AmbientGlow } from './AmbientGlow';
@@ -74,7 +73,6 @@ export function AppShell() {
   const user = useCurrentUser();
   const { pathname } = useLocation();
   const installApp = useInstallApp();
-  usePhoneAlertsUpkeep();
   // Nothing left to offer in the installed app, or once this browser has it (DEC-075).
   const appInHand = installApp.standalone || installApp.obtained;
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));

@@ -35,8 +35,6 @@ Either:
 - Select **Get the app**, then **Download Android app**, and open the downloaded file. Android
   asks once to allow installing from that source. It needs Android 7.0 or newer. See
   [android/README.md](../android/README.md) for how the file is made and replaced.
-- The Admin can switch on alerts for unseen logs in the bell (see the Admin guide). This needs the
-  version of the app downloaded after 2 Dec 2026; an older one keeps working but cannot alert.
 
 ## iPhone and iPad
 

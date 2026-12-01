@@ -21,7 +21,6 @@ const CAPABILITY_MATRIX: ReadonlyArray<readonly [Permission, readonly Role[]]> =
   [PERMISSIONS.REPORTS_EXPORT, ['team_lead', 'admin']],
   [PERMISSIONS.ENTRIES_CORRECT_ANY, ['admin']],
   [PERMISSIONS.AUDIT_LOG_VIEW, ['admin']],
-  [PERMISSIONS.PHONE_ALERTS_MANAGE, ['admin']],
 ];
 
 describe('role permissions (SRS Section 2)', () => {

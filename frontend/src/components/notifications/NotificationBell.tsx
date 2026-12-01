@@ -1,13 +1,11 @@
 import NotificationsRounded from '@mui/icons-material/NotificationsRounded';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Popover from '@mui/material/Popover';
 import { keyframes } from '@mui/material/styles';
-import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import { ENTRY_TYPE_LABELS } from '@matz/shared';
 import { useState } from 'react';
@@ -18,7 +16,6 @@ import { useAppSettings } from '../../hooks/useAppSettings';
 import { formatDateTime } from '../../utils/format/format';
 import { UserAvatar } from '../data/UserAvatar';
 import { readSeenUpTo, saveSeenUpTo } from './bell-seen';
-import { usePhoneAlerts } from './usePhoneAlerts';
 
 /** A few swings from the top, then a rest, over and over while something waits. */
 const ring = keyframes`
@@ -55,7 +52,6 @@ export function NotificationBell() {
   // Both are the server's own UTC times, so they compare as text.
   const waiting = entries.filter((entry) => entry.createdAt > seenUpTo);
   const open = anchor !== null;
-  const phoneAlerts = usePhoneAlerts();
 
   const unseen = open ? 0 : waiting.length;
 
@@ -64,8 +60,6 @@ export function NotificationBell() {
     if (!newest || newest <= seenUpTo) return;
     setSeenUpTo(newest);
     saveSeenUpTo(userId, newest);
-    // DEC-081: the Admin's phone alerts count only what came after this.
-    phoneAlerts.reportSeen(newest);
   };
   const show = (button: HTMLElement) => {
     setFresh(new Set(waiting.map((entry) => entry.id)));
@@ -219,29 +213,6 @@ export function NotificationBell() {
           >
             Showing the newest {entries.length} of {total} today. The rest are in the dashboards.
           </Typography>
-        )}
-        {phoneAlerts.state !== 'unavailable' && (
-          <Box sx={{ px: 2, py: 1, borderTop: 1, borderColor: 'divider' }}>
-            <FormControlLabel
-              label="Alert me on this phone"
-              slotProps={{ typography: { variant: 'body2', sx: { fontWeight: 600 } } }}
-              control={
-                <Switch
-                  size="small"
-                  checked={phoneAlerts.state === 'on'}
-                  disabled={phoneAlerts.busy || phoneAlerts.state === 'blocked'}
-                  onChange={() =>
-                    void (phoneAlerts.state === 'on' ? phoneAlerts.turnOff() : phoneAlerts.turnOn())
-                  }
-                />
-              }
-            />
-            <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
-              {phoneAlerts.state === 'blocked'
-                ? "Notifications are blocked for this app. Allow them in your phone's settings."
-                : "Get a notification when there are new logs you haven't seen."}
-            </Typography>
-          </Box>
         )}
       </Popover>
     </>

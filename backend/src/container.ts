@@ -1,11 +1,6 @@
 import { NotificationsController } from './controllers/notifications.controller.js';
 import { notificationRoutes } from './routes/notifications.routes.js';
 import { NotificationsService } from './services/notifications.service.js';
-import { PhoneAlertsController } from './controllers/phone-alerts.controller.js';
-import { phoneAlertRoutes } from './routes/phone-alerts.routes.js';
-import { PhoneAlertsService } from './services/phone-alerts.service.js';
-import type { PushGateway } from './services/push/push-gateway.js';
-import { WebPushGateway } from './services/push/web-push-gateway.js';
 import type { Logger } from 'pino';
 import type { AppConfig } from './config/env.js';
 import { detachedBackground, type BackgroundRunner } from './utils/background.js';
@@ -61,8 +56,6 @@ export interface ContainerDependencies {
   mailer?: Mailer;
   /** Runs work after the reply; a serverless host supplies one that keeps it alive. */
   background?: BackgroundRunner;
-  /** Overridable for tests; by default made from the server's push keys, if it has any. */
-  pushGateway?: PushGateway | null;
 }
 
 export interface Container {
@@ -128,26 +121,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     clock,
     companyTimezone: config.app.companyTimezone,
   });
-  const background = deps.background ?? detachedBackground;
-  const pushGateway =
-    deps.pushGateway === undefined
-      ? config.push
-        ? new WebPushGateway(config.push)
-        : null
-      : deps.pushGateway;
-  const phoneAlerts = new PhoneAlertsService(
-    pushGateway,
-    clock,
-    config.app.companyTimezone,
-    logger,
-  );
-  const entries = new EntriesService(
-    clock,
-    config.app.companyTimezone,
-    audit,
-    phoneAlerts,
-    background,
-  );
+  const entries = new EntriesService(clock, config.app.companyTimezone, audit);
   const reports = new ReportsService(clock, config.app.companyTimezone);
   const profiles = new ProfileService(clock, config.app.companyTimezone);
   const notifications = new NotificationsService(clock, config.app.companyTimezone);
@@ -172,7 +146,6 @@ export function createContainer(deps: ContainerDependencies): Container {
     ...profileRoutes(new ProfileController(profiles)),
     ...auditRoutes(audit),
     ...notificationRoutes(new NotificationsController(notifications)),
-    ...phoneAlertRoutes(new PhoneAlertsController(phoneAlerts)),
   ];
 
   return {

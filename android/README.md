@@ -14,13 +14,6 @@ up to date with the site. It is made with Google's Bubblewrap from `twa-manifest
   version cannot replace an installed one, and every phone would have to uninstall first. The
   passwords are in `signing/passwords.txt`.
 
-## Notifications (DEC-081)
-
-`enableNotifications` is on, so the app can show the Admin's alerts under its own name and icon.
-Android 13 and newer ask once for permission when the Admin switches alerts on. Turning this on
-changed the app itself, so every phone has to install the new file once (same signing key, version
-code 2 or higher) to get alerts; older installs keep working without them.
-
 ## Rebuild after changing the settings
 
 You need Node.js. The first run offers to download the Android build tools (about 1 GB); answer Yes.

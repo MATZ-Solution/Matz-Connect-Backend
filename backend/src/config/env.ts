@@ -47,12 +47,6 @@ export interface AppConfig {
     };
     readonly rateLimit: { readonly max: number; readonly windowMs: number };
   };
-  /** The server's own key for phone alerts (DEC-081); null leaves the feature off. */
-  readonly push: {
-    readonly publicKey: string;
-    readonly privateKey: string;
-    readonly subject: string;
-  } | null;
   readonly mail: {
     readonly transport: 'smtp' | 'console';
     readonly from: string;
@@ -128,10 +122,6 @@ const envSchema = z
     SMTP_SECURE: booleanText.default(false),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
-    // Phone alerts (DEC-081): make a pair with `npx web-push generate-vapid-keys`. Both or neither.
-    VAPID_PUBLIC_KEY: z.string().optional(),
-    VAPID_PRIVATE_KEY: z.string().optional(),
-    VAPID_SUBJECT: z.string().optional(),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -140,12 +130,6 @@ const envSchema = z
     const problem = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
 
-    if (Boolean(env.VAPID_PUBLIC_KEY) !== Boolean(env.VAPID_PRIVATE_KEY)) {
-      problem(
-        'VAPID_PRIVATE_KEY',
-        'Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY together, or neither',
-      );
-    }
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_HOST) {
       problem('SMTP_HOST', 'Required when MAIL_TRANSPORT is smtp');
     }
@@ -222,15 +206,6 @@ export function loadConfig(source: Readonly<Record<string, string | undefined>>)
         windowMs: env.AUTH_RATE_LIMIT_WINDOW_MINUTES * MINUTE_MS,
       },
     },
-    push:
-      env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
-        ? {
-            publicKey: env.VAPID_PUBLIC_KEY,
-            privateKey: env.VAPID_PRIVATE_KEY,
-            // The push service may contact the sender here; the app's own address will do.
-            subject: env.VAPID_SUBJECT ?? new URL(env.APP_ORIGIN).origin,
-          }
-        : null,
     mail: {
       transport: env.MAIL_TRANSPORT,
       from: env.MAIL_FROM,

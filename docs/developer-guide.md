@@ -13,7 +13,6 @@ backups. For hosting on Vercel, see [deploy-vercel.md](deploy-vercel.md).
 - [Email through Gmail](#email-through-gmail-dec-017)
 - [Setting it up for another company](#setting-it-up-for-another-company-dec-018)
 - [Backups and restore](#backups-and-restore-nfr05)
-- [Phone alerts for the Admin](#phone-alerts-for-the-admin-dec-081)
 - [More commands](#more-commands)
 
 ## A local MongoDB
@@ -214,30 +213,6 @@ staging and record how long it took (VA07).
 
 For a manual copy, use `mongodump --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`, and
 restore it with `mongorestore --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`.
-
-## Phone alerts for the Admin (DEC-081)
-
-The Android app can notify the Admin about unseen logs while the app is closed. It uses standard
-web push, so it needs no Firebase account and no extra cost.
-
-- **Switch it on:** make a key pair with `npx web-push generate-vapid-keys` and set
-  `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (both, or neither). Without them the feature is off and
-  nothing else changes. The private key is a secret: on Vercel, mark it Sensitive.
-- **How it works:** the Admin switches it on in the bell, inside the installed Android app. The
-  phone's push address is saved against that Admin (`push_subscriptions`). When an employee or Team
-  Lead saves a log, the server counts the logs that phone has not seen and sends one message. It
-  sends at most one per phone every 15 minutes, and a newer message replaces the older.
-- **Who can receive it:**
-  - Only an Admin can register a phone (`phone-alerts:manage`), and the Admin role is checked again
-    each time a message is sent, so a phone of a Team Lead or an employee never receives one.
-  - The phone is removed when the Admin signs out on it or switches it off, and a phone that holds an
-    Admin's alerts is released if someone else signs in on it.
-  - The server only sends to the known push services (Google, Mozilla, Apple, Microsoft), whatever
-    address it is given.
-  - The message holds a count and nothing else: no names and no work.
-- **Limits:** a log that arrives within 15 minutes of the last alert is counted in the next one,
-  which comes with the next log after that. A phone that has not opened the app for a long time is
-  still alerted until it reports it is gone.
 
 ## More commands
 

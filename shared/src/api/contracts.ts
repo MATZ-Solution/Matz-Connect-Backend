@@ -395,11 +395,6 @@ export interface TodayEntriesDto {
   total: number;
 }
 
-/** DEC-081: the public half of the server's push key, which a browser needs to subscribe. */
-export interface PushKeyDto {
-  publicKey: string;
-}
-
 export interface NewEntriesDto {
   entries: NewEntryNoticeDto[];
   /** When the server looked: ask again from around here. */

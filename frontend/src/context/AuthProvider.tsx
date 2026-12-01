@@ -16,7 +16,6 @@ import {
   type ReactNode,
 } from 'react';
 import { apiRequest, refreshSession } from '../api/client';
-import { dropPhoneAlertsBeforeSignOut } from '../api/hooks/phone-alerts.api';
 import { sessionStore } from '../api/session-store';
 import { rememberAccount } from './remembered-account';
 
@@ -66,8 +65,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      // While still signed in: this phone stops taking the Admin's alerts (DEC-081).
-      await dropPhoneAlertsBeforeSignOut();
       await apiRequest<void>('POST', '/auth/logout', { auth: false });
     } finally {
       sessionStore.clear();

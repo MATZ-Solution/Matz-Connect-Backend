@@ -22,8 +22,6 @@ export const PERMISSIONS = {
   REPORTS_EXPORT: 'reports:export',
   ENTRIES_CORRECT_ANY: 'entries:correct-any',
   AUDIT_LOG_VIEW: 'audit-log:view',
-  /** DEC-081: alerts on the Admin's own phone when logs are waiting that they have not seen. */
-  PHONE_ALERTS_MANAGE: 'phone-alerts:manage',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

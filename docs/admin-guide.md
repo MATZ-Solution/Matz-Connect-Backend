@@ -243,22 +243,6 @@ newest first. On a day with more than 100 logs it shows the newest 100 and says 
 were; the rest are in the dashboards and reports. What you have seen is remembered by each browser
 separately.
 
-### Alerts on your phone (Android app)
-
-If you have not opened the app, the Android app can still tell you that logs are waiting: a short
-notification such as **"3 new logs to review"**. It never shows who logged or what, so nothing
-private appears on a locked screen. Only the Admin gets these, and only on a phone where the Admin
-turned them on.
-
-- **Turn on:** open the bell inside the Android app and switch on **Alert me on this phone**. Allow
-  notifications when the phone asks.
-- It counts only logs you have not seen (the number the bell would show), sends at most one every
-  15 minutes, and a new one replaces the old one.
-- Nothing is sent while the app is open on screen, because the bell and pop-ups already tell you.
-- **Turn off:** switch it off in the bell. Signing out also stops it on that phone, and a Team Lead
-  or employee who signs in on the same phone never receives it.
-- It needs the Android app downloaded after 2 Dec 2026 ([Install the app](install-the-app.md)).
-
 ## Reports and exports
 
 **Admin → Reports & export** shows the four summary reports for any date range, across every team.
