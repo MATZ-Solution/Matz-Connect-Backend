@@ -42,6 +42,26 @@ export function secondaryTint(opacity: number): string {
 }
 
 /**
+ * DEC-073: a thin, see-through green scrollbar for whatever `at` selects. `scrollbar-color` would
+ * switch the finer styling off in Chrome and Edge, so only others (Firefox) get it. Sizes carry
+ * their units, so they read the same in global styles and in `sx`.
+ */
+export function thinScrollbar(at: string) {
+  return {
+    [`${at}::-webkit-scrollbar`]: { width: '6px', height: '6px' },
+    [`${at}::-webkit-scrollbar-track`]: { background: 'transparent' },
+    [`${at}::-webkit-scrollbar-thumb`]: {
+      borderRadius: '999px',
+      background: `linear-gradient(180deg, ${primaryTint(0.35)}, ${primaryTint(0.6)})`,
+    },
+    [`${at}::-webkit-scrollbar-thumb:hover`]: { background: primaryTint(0.75) },
+    '@supports not selector(::-webkit-scrollbar)': {
+      [at]: { scrollbarWidth: 'thin', scrollbarColor: `${primaryTint(0.45)} transparent` },
+    },
+  };
+}
+
+/**
  * A see-through tint of the card surface itself, for glass panels (DEC-024). Light mode uses it on
  * the sidebar only (DEC-065); its cards stay solid, as translucency reads as murk on them.
  */
@@ -259,18 +279,7 @@ export const theme = createTheme({
           from: { transform: 'translateY(6px)', opacity: 0 },
           to: { transform: 'translateY(0)', opacity: 1 },
         },
-        // DEC-073: the page's own scrollbar is a thin, see-through green line. `scrollbar-color`
-        // would switch the finer styling off in Chrome and Edge, so only others (Firefox) get it.
-        'html::-webkit-scrollbar': { width: 6, height: 6 },
-        'html::-webkit-scrollbar-track': { background: 'transparent' },
-        'html::-webkit-scrollbar-thumb': {
-          borderRadius: 999,
-          background: `linear-gradient(180deg, ${primaryTint(0.35)}, ${primaryTint(0.6)})`,
-        },
-        'html::-webkit-scrollbar-thumb:hover': { background: primaryTint(0.75) },
-        '@supports not selector(::-webkit-scrollbar)': {
-          html: { scrollbarWidth: 'thin', scrollbarColor: `${primaryTint(0.45)} transparent` },
-        },
+        ...thinScrollbar('html'),
       },
     },
   },

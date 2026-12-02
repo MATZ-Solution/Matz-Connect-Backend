@@ -7,7 +7,7 @@ import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
 import { NavLink } from 'react-router';
 import type { NavSection } from '../../app/navigation';
-import { PRIMARY_COLOUR } from '../../app/theme';
+import { PRIMARY_COLOUR, thinScrollbar } from '../../app/theme';
 
 /**
  * Space above and below each link: a little roomier on a tall window, closing up on a short one
@@ -25,7 +25,12 @@ export function SidebarNav({
   onNavigate: (() => void) | undefined;
 }) {
   return (
-    <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: 'auto', px: 1.5 }}>
+    <Box
+      component="nav"
+      aria-label="Main"
+      // The same scrollbar as the page's own, for when the menu is taller than the window.
+      sx={{ flex: 1, overflowY: 'auto', px: 1.5, ...thinScrollbar('&') }}
+    >
       {sections.map((section) => (
         <List
           key={section.title ?? 'main'}
