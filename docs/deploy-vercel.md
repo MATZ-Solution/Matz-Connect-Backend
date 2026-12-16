@@ -1,6 +1,6 @@
 # Deploying to Vercel (free demo)
 
-How to put MATZ Daily Log online on Vercel's free plan, with a MongoDB Atlas free cluster and the
+How to put MATZ Connect online on Vercel's free plan, with a MongoDB Atlas free cluster and the
 demo company in it (DEC-026). It is for showing and testing the app. Read "Limits" before using it
 for anything else.
 
@@ -65,7 +65,7 @@ Run it again with `-- --reset` to start over with fresh dates.
 | `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `465`                                                  |
 | `SMTP_SECURE`             | `true`                                                                    |
 | `SMTP_USER` / `SMTP_PASS` | The mailbox and its Google app password (mark `SMTP_PASS` Sensitive)      |
-| `MAIL_FROM`               | `MATZ Daily Log <the same mailbox address>`                               |
+| `MAIL_FROM`               | `MATZ Connect <the same mailbox address>`                                 |
 
 `APP_ORIGIN` is not needed: the API uses Vercel's own production address. Set it only when a
 custom domain is added. Do not set `NODE_ENV`; Vercel sets it.
@@ -87,7 +87,7 @@ Vercel asks you to sign in to Vercel first, turn off **Settings → Deployment P
 Authentication** for production.
 
 If the health check answers 503, open the deployment's **Logs**: the first line says what is
-missing or wrong ("MATZ Daily Log could not start: …").
+missing or wrong ("MATZ Connect could not start: …").
 
 ## Updating and rolling back
 

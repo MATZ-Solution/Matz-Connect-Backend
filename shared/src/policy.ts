@@ -1,4 +1,4 @@
-export const PRODUCT_NAME = 'MATZ Daily Log';
+export const PRODUCT_NAME = 'MATZ Connect';
 
 /**
  * DEC-018: each company runs its own installation and names itself with COMPANY_NAME, which
@@ -28,6 +28,18 @@ export const PAGINATION = {
 export const ENTRY_POLICY = {
   /** D03: saving is allowed above this daily total, with a warning. */
   dailyHoursWarning: 12,
+} as const;
+
+/**
+ * DEC-083: Leave/Off is taken in whole days, chosen from a list, never as times. A day of leave
+ * counts as a working day's hours in the leave figures (it is never worked time, D17).
+ */
+export const LEAVE_POLICY = {
+  maxDays: 30,
+  dayHours: 8,
+  /** Stored on the entry so it still reads as a normal day; nobody types them. */
+  dayStart: '09:00',
+  dayEnd: '17:00',
 } as const;
 
 export const FIELD_LIMITS = {

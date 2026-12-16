@@ -6,6 +6,7 @@ export const AUDIT_ACTIONS = {
   EMPLOYEE_REACTIVATED: 'employee.reactivated',
   EMPLOYEE_PASSWORD_RESET_SENT: 'employee.password_reset_sent',
   EMPLOYEE_INVITATION_RESENT: 'employee.invitation_resent',
+  EMPLOYEE_PASSWORD_SET: 'employee.password_set',
   ENTRY_CORRECTED: 'entry.corrected',
   ENTRY_DELETED: 'entry.deleted',
 } as const;
@@ -21,6 +22,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   'employee.reactivated': 'Employee reactivated',
   'employee.password_reset_sent': 'Password reset sent',
   'employee.invitation_resent': 'Invitation re-sent',
+  'employee.password_set': 'Password set by Admin',
   'entry.corrected': 'Entry corrected',
   'entry.deleted': 'Entry deleted',
 };

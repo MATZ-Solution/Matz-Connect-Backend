@@ -1,6 +1,6 @@
 # Go-live checklist
 
-Everything the SRS asks for before MATZ Daily Log goes live, with where each requirement stands
+Everything the SRS asks for before MATZ Connect goes live, with where each requirement stands
 and how it is verified. All three build phases (Section 10) are complete. What remains needs the
 hosting (OI03, D24), people on staging (VA06) or checks that only make sense against the real
 servers (VA07).

@@ -34,6 +34,8 @@ export interface LogEntry {
    * add exactly instead of adding rounded hours.
    */
   minutes: number;
+  /** DEC-083: Leave/Off in whole days; null for every other entry. */
+  days: number | null;
   status: EntryStatus;
   notes: string | null;
   createdAt: Date;
@@ -69,6 +71,7 @@ const logEntrySchema = new Schema<LogEntry>(
     startTime: clockTime,
     endTime: clockTime,
     minutes: { type: Number, required: true, min: 1 },
+    days: { type: Number, default: null, min: 1, max: 30 },
     status: { type: String, enum: [...ENTRY_STATUSES], required: true },
     notes: { type: String, default: null, maxlength: FIELD_LIMITS.notesMaxLength },
   },

@@ -15,7 +15,12 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useThemeVars } from '../../../app/useThemeVars';
 import { LocalDataTable, type LocalColumn } from '../../../components/data/LocalDataTable';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { formatDateRange, formatHours, sumHours } from '../../../utils/format/format';
+import {
+  formatDateRange,
+  formatHours,
+  formatLeaveDays,
+  sumHours,
+} from '../../../utils/format/format';
 import { useEntryTypeColour } from '../../reports/chart-colours';
 import { axisTicks } from '../../reports/chart-scale';
 import {
@@ -227,7 +232,7 @@ const weekColumns = (types: readonly EntryType[]): LocalColumn<ProfileWeekDto>[]
     align: 'right',
     hideBelow: 'sm',
     sortValue: (week) => week.hoursByType.leave_off,
-    render: (week) => formatHours(week.hoursByType.leave_off),
+    render: (week) => formatLeaveDays(week.hoursByType.leave_off),
   },
 ];
 

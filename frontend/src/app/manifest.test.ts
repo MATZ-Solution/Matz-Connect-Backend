@@ -16,7 +16,7 @@ describe('installable app (DEC-033)', () => {
   const manifest = JSON.parse(read('manifest.webmanifest')) as Manifest;
 
   it('opens the app as a standalone window from its home page', () => {
-    expect(manifest.name).toBe('MATZ Daily Log');
+    expect(manifest.name).toBe('MATZ Connect');
     expect(manifest.start_url).toBe('/');
     expect(manifest.display).toBe('standalone');
   });

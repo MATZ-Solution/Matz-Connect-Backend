@@ -45,3 +45,13 @@ export function useSendPasswordLink() {
     onSuccess: invalidate,
   });
 }
+
+/** DEC-082: the Admin sets someone's password directly; they are signed out everywhere. */
+export function useSetEmployeePassword() {
+  const invalidate = employeeResource.useInvalidate();
+  return useMutation({
+    mutationFn: ({ employeeId, password }: { employeeId: string; password: string }) =>
+      apiRequest<void>('PUT', `/employees/${employeeId}/password`, { body: { password } }),
+    onSuccess: invalidate,
+  });
+}

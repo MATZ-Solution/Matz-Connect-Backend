@@ -1,4 +1,5 @@
 import type {
+  AdminSetPasswordData,
   CreateEmployeeData,
   CreateEmployeeResponse,
   EmployeeListQuery,
@@ -6,7 +7,7 @@ import type {
 } from '@matz/shared';
 import type { Response } from 'express';
 import type { AuthContext } from '../utils/auth-context.js';
-import { sendData, sendPage } from '../utils/respond.js';
+import { sendData, sendNoContent, sendPage } from '../utils/respond.js';
 import type { EmployeesService } from '../services/employees.service.js';
 
 export class EmployeesController {
@@ -36,5 +37,15 @@ export class EmployeesController {
 
   async sendPasswordLink(actor: AuthContext, id: string, res: Response): Promise<void> {
     sendData(res, await this.employees.sendPasswordLink(actor, id));
+  }
+
+  async setPassword(
+    actor: AuthContext,
+    id: string,
+    input: AdminSetPasswordData,
+    res: Response,
+  ): Promise<void> {
+    await this.employees.setPassword(actor, id, input);
+    sendNoContent(res);
   }
 }

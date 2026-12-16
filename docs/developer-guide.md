@@ -169,7 +169,7 @@ Invitations and password resets go through Google's SMTP server.
    Gmail address, rather than a person's own inbox.
 2. Turn on 2-Step Verification for that account, then create an app password at
    [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), named
-   "MATZ Daily Log". Google shows the 16 characters once. On Google Workspace, an administrator
+   "MATZ Connect". Google shows the 16 characters once. On Google Workspace, an administrator
    may need to allow app passwords first.
 3. Set:
 
@@ -180,7 +180,7 @@ Invitations and password resets go through Google's SMTP server.
    SMTP_SECURE=true
    SMTP_USER=<the mailbox address>
    SMTP_PASS=<the app password, without spaces>
-   MAIL_FROM=MATZ Daily Log <the mailbox address>
+   MAIL_FROM=MATZ Connect <the mailbox address>
    ```
 
 Gmail sends as the signed-in address, so `MAIL_FROM` must use it, or an alias added under
@@ -202,7 +202,7 @@ Deployment, with:
 - `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL`: its first Admin, who then adds its teams,
   projects and people in the app (employees add their own skills).
 
-The product name, MATZ Daily Log, and its look stay the same for every company.
+The product name, MATZ Connect, and its look stay the same for every company.
 
 ## Backups and restore (NFR05)
 

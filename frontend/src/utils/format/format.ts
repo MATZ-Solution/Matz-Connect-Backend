@@ -1,3 +1,4 @@
+import { LEAVE_POLICY } from '@matz/shared';
 import { formatDuration, type CalendarDate } from '@matz/shared';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -67,6 +68,12 @@ export function formatPercent(share: number): string {
  */
 export function formatHours(hours: number): string {
   return formatDuration(hours * 60);
+}
+
+/** DEC-083: Leave/Off is taken in days, so its figures read in days ("2 days", "0.5 days"). */
+export function formatLeaveDays(hours: number): string {
+  const days = Math.round((hours / LEAVE_POLICY.dayHours) * 10) / 10;
+  return days === 1 ? '1 day' : `${days} days`;
 }
 
 /** Adds hours up in whole minutes, so figures that were each rounded to two decimals don't drift. */

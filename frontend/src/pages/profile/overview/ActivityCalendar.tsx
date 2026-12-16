@@ -10,7 +10,7 @@ import {
 } from '@matz/shared';
 import { PRIMARY_COLOUR, primaryTint } from '../../../app/theme';
 import { LocalDataTable, type LocalColumn } from '../../../components/data/LocalDataTable';
-import { formatCalendarDate, formatHours } from '../../../utils/format/format';
+import { formatCalendarDate, formatHours, formatLeaveDays } from '../../../utils/format/format';
 import { ReportCard } from '../../reports/components/ReportCard';
 import { shortDate } from '../profile-format';
 
@@ -174,10 +174,10 @@ const dayColumns: LocalColumn<ProfileDayDto>[] = [
   },
   {
     id: 'leave',
-    header: 'Leave/Off hours (not worked)',
+    header: 'Leave/Off (not worked)',
     align: 'right',
     sortValue: (day) => day.leaveHours,
-    render: (day) => formatHours(day.leaveHours),
+    render: (day) => formatLeaveDays(day.leaveHours),
   },
 ];
 

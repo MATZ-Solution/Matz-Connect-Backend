@@ -79,6 +79,7 @@ export const entryFixture: LogEntryDto = {
   endTime: '10:30',
   minutes: 90,
   hours: 1.5,
+  days: null,
   status: 'in_progress',
   notes: null,
   editable: true,
@@ -94,6 +95,12 @@ export const employeeFixture: EmployeeDto = {
   team: MERN,
   joinedAt: '2026-01-05',
   invitationPending: false,
+  employeeCode: 'EMP07',
+  cnic: null,
+  phone: null,
+  currentAddress: null,
+  permanentAddress: null,
+  dateOfBirth: null,
   ...CREATED,
 };
 

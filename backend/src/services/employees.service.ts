@@ -8,6 +8,7 @@ import {
   todayIn,
   type AccountLinkPurpose,
   type AccountLinkResultDto,
+  type AdminSetPasswordData,
   type CreateEmployeeData,
   type EmployeeDto,
   type EmployeeListQuery,
@@ -17,13 +18,14 @@ import {
 } from '@matz/shared';
 import type { ClientSession, QueryFilter } from 'mongoose';
 import type { AuthContext } from '../utils/auth-context.js';
-import { mapDuplicateKey } from '../database/errors.js';
+import { isDuplicateKeyError } from '../database/errors.js';
 import { LOCK_KEYS, lockKey } from '../database/locks.js';
 import { LIST_COLLATION, mapPage, paginate, toSort, type Page } from '../database/pagination.js';
 import { containsText } from '../database/query.js';
 import { withTransaction } from '../database/transaction.js';
 import { Errors } from '../utils/errors.js';
 import type { Clock } from '../utils/clock.js';
+import type { PasswordHasher } from '../utils/password-hasher.js';
 import type { AuditService } from './audit.service.js';
 import type { AccountLinkService } from './account-link.service.js';
 import type { SessionService } from './session.service.js';
@@ -39,6 +41,27 @@ export interface EmployeesServiceDependencies {
   audit: AuditService;
   clock: Clock;
   companyTimezone: string;
+  passwordHasher: PasswordHasher;
+}
+
+/** The fields kept unique, and which box to show the clash next to (DEC-082 adds CNIC). */
+const UNIQUE_FIELDS = ['email', 'cnic'] as const;
+
+/** A clash on a unique field becomes a 409 beside that field; anything else passes through. */
+async function mapEmployeeDuplicate<T>(operation: Promise<T>): Promise<T> {
+  try {
+    return await operation;
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+    const keys = Object.keys((error as { keyPattern?: object }).keyPattern ?? {});
+    const field = UNIQUE_FIELDS.find((name) => keys.includes(name)) ?? 'email';
+    throw Errors.conflict([
+      {
+        field,
+        message: field === 'cnic' ? 'Another employee already has this CNIC' : 'Already in use',
+      },
+    ]);
+  }
 }
 
 export interface CreatedEmployee {
@@ -92,7 +115,7 @@ export class EmployeesService {
   async create(input: CreateEmployeeData): Promise<CreatedEmployee> {
     const { employee, token } = await withTransaction(async (session) => {
       if (input.teamId) await this.deps.teams.assertActive(input.teamId, { session, lock: true });
-      const [created] = await mapDuplicateKey(
+      const [created] = await mapEmployeeDuplicate(
         EmployeeModel.create(
           [
             {
@@ -103,7 +126,6 @@ export class EmployeesService {
           ],
           { session },
         ),
-        'email',
       );
       if (!created) throw new Error('Employee was not created');
       const token = await this.deps.accountLinks.issue(created._id, 'invite', session);
@@ -130,7 +152,7 @@ export class EmployeesService {
       await this.checkRules(actor, id, before, after, session);
 
       employee.set(changes);
-      await mapDuplicateKey(employee.save({ session }), 'email');
+      await mapEmployeeDuplicate(employee.save({ session }));
 
       if (after.status === 'deactivated' && before.status !== 'deactivated') {
         await this.deps.sessions.endAllFor(employee._id, session);
@@ -171,6 +193,36 @@ export class EmployeesService {
 
     const emailSent = await this.deps.accountLinks.deliver(employee, purpose, token);
     return { purpose, emailSent };
+  }
+
+  /**
+   * DEC-082: the Admin gives someone a new password directly, for when an emailed link will not
+   * do. They are signed out everywhere, and the change is audited; the password itself is not.
+   */
+  async setPassword(actor: AuthContext, id: string, input: AdminSetPasswordData): Promise<void> {
+    const passwordHash = await this.deps.passwordHasher.hash(input.password);
+    await withTransaction(async (session) => {
+      const employee = await EmployeeModel.findById(id).session(session);
+      if (!employee) throw Errors.notFound();
+      if (!isCurrentEmployee(employee.status)) {
+        throw Errors.rule(
+          ERROR_CODES.EMPLOYEE_DEACTIVATED,
+          'Reactivate this employee before setting a password.',
+        );
+      }
+      await EmployeeModel.updateOne({ _id: id }, { passwordHash }, { session });
+      await this.deps.sessions.endAllFor(employee._id, session);
+      await this.deps.audit.record(
+        {
+          actorId: actor.employeeId,
+          action: AUDIT_ACTIONS.EMPLOYEE_PASSWORD_SET,
+          target: { type: 'employee', id },
+          before: {},
+          after: { signedOutEverywhere: true },
+        },
+        session,
+      );
+    });
   }
 
   private async checkRules(

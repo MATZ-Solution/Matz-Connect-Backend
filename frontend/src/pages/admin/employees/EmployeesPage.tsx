@@ -2,6 +2,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
+import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
@@ -38,6 +39,7 @@ import { useTeamOptions } from '../../../api/hooks/teams.api';
 import { useStatusChange } from '../useStatusChange';
 import { employeeOverviewPath } from './employee-links';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
+import { SetPasswordDialog } from './SetPasswordDialog';
 import { employeeResource, useSendPasswordLink } from '../../../api/hooks/employees.api';
 
 const FILTERS = ['role', 'status', 'teamId'] as const;
@@ -45,6 +47,12 @@ const ROLE_OPTIONS = toOptions(ROLES, ROLE_LABELS);
 const STATUS_OPTIONS = toOptions(EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS);
 
 const COLUMNS: Column<EmployeeDto>[] = [
+  {
+    id: 'employeeCode',
+    header: 'Employee ID',
+    hideBelow: 'sm',
+    render: (employee) => employee.employeeCode ?? '—',
+  },
   {
     id: 'name',
     header: 'Name',
@@ -108,6 +116,7 @@ export function EmployeesPage() {
   const update = employeeResource.useUpdate();
   const sendLink = useSendPasswordLink();
   const [dialog, setDialog] = useState<{ employee: EmployeeDto | null } | null>(null);
+  const [settingPassword, setSettingPassword] = useState<EmployeeDto | null>(null);
   const statusChange = useStatusChange<EmployeeDto>({
     update: (id, status) =>
       update.mutateAsync({ id, changes: { status: status as EmployeeStatus } }),
@@ -220,6 +229,13 @@ export function EmployeesPage() {
                     onClick: () => sendPasswordLink(employee),
                   },
                   {
+                    // DEC-082: for when an emailed link will not do.
+                    label: 'Set new password',
+                    icon: <KeyOutlined fontSize="small" />,
+                    hidden: !current,
+                    onClick: () => setSettingPassword(employee),
+                  },
+                  {
                     label: 'Deactivate',
                     icon: <BlockOutlined fontSize="small" />,
                     tone: 'danger',
@@ -241,6 +257,9 @@ export function EmployeesPage() {
       </Paper>
 
       {dialog && <EmployeeFormDialog employee={dialog.employee} onClose={() => setDialog(null)} />}
+      {settingPassword && (
+        <SetPasswordDialog employee={settingPassword} onClose={() => setSettingPassword(null)} />
+      )}
       <ConfirmDialog
         open={statusChange.pending !== null}
         title={`Deactivate ${statusChange.pending?.item.name ?? 'employee'}?`}

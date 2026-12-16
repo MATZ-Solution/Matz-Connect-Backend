@@ -23,7 +23,7 @@ const handler = createServerlessHandler(
   (error) => {
     // The platform's log is where a deployer looks, so the reason is spelled out there.
     console.error(
-      'MATZ Daily Log could not start:',
+      'MATZ Connect could not start:',
       error instanceof ConfigError ? error.message : error,
     );
   },

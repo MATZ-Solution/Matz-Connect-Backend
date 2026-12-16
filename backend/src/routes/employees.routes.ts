@@ -1,5 +1,6 @@
 import {
   PERMISSIONS,
+  adminSetPasswordSchema,
   createEmployeeSchema,
   employeeListQuerySchema,
   idParamsSchema,
@@ -45,6 +46,14 @@ export function employeeRoutes(controller: EmployeesController): RouteDefinition
       access,
       schemas: { params: idParamsSchema },
       handle: ({ auth, params, res }) => controller.sendPasswordLink(auth, params.id, res),
+    }),
+    // DEC-082: the Admin sets a new password directly.
+    defineRoute({
+      method: 'put',
+      path: '/employees/:id/password',
+      access,
+      schemas: { params: idParamsSchema, body: adminSetPasswordSchema },
+      handle: ({ auth, params, body, res }) => controller.setPassword(auth, params.id, body, res),
     }),
   ];
 }

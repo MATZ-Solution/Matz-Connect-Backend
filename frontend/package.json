@@ -2,7 +2,7 @@
   "name": "@matz/web",
   "version": "0.1.0",
   "private": true,
-  "description": "MATZ Daily Log web app (React + MUI).",
+  "description": "MATZ Connect web app (React + MUI).",
   "type": "module",
   "scripts": {
     "dev": "vite",

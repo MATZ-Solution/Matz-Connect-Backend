@@ -1,7 +1,7 @@
 {
-  "name": "MATZ Daily Log",
-  "short_name": "Daily Log",
-  "description": "Daily time and learning log for teams.",
+  "name": "MATZ Connect",
+  "short_name": "MATZ Connect",
+  "description": "Daily work, learning and team reports for MATZ Solutions.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

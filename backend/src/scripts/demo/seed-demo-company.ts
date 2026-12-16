@@ -83,6 +83,7 @@ export async function seedDemoCompany(options: {
       startTime: entry.startTime,
       endTime: entry.endTime,
       minutes: entry.minutes,
+      days: entry.entryType === 'leave_off' ? 1 : null,
       status: entry.status,
       notes: entry.notes,
       createdAt: loggedAt,

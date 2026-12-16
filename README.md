@@ -1,17 +1,20 @@
-# MATZ Daily Log
+# MATZ Connect
 
 A web app where every employee at MATZ Solutions logs their daily work and learning. Team Leads and
-the Admin get dashboards, reports and exports built from those logs.
+the Admin get dashboards, reports and exports built from those logs. (Formerly MATZ Daily Log.)
+
+**Deploying it?** Read **[DEPLOYMENT.md](DEPLOYMENT.md)**: one step-by-step guide, from accounts to
+the first Admin.
 
 **Live:** https://matz-daily-log.vercel.app
 
 ## What it does
 
-| Role          | Can do                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| **Employee**  | Log work, learning, meetings and leave; see their own history and profile.                |
-| **Team Lead** | Everything an employee can, plus their team's members, dashboard and exports.             |
-| **Admin**     | Everything, across all teams: people, teams, projects, skills, reports and the audit log. |
+| Role          | Can do                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Employee**  | Log work, learning and meetings by time, and leave in whole days; see their own history and profile.                                                                                                                                       |
+| **Team Lead** | Everything an employee can, plus their team's members, dashboard and exports.                                                                                                                                                              |
+| **Admin**     | Everything, across all teams: people, teams, projects, skills, reports and the audit log. Adds people with their employee ID (EMP01…), CNIC, contact number, addresses and date of birth, and can send a reset link or set a new password. |
 
 It also installs on a phone or computer (with an Android file to download), shows new logs to
 Admins and Team Leads as pop-ups and in a bell, and keeps an audit log of every correction.
@@ -77,7 +80,8 @@ or `ayesha.khan@matzsolutions.com` (Employee).
 
 ## Deploying
 
-The app runs as **one address**: static web files plus the API, with MongoDB behind it.
+The app runs as **one address**: static web files plus the API, with MongoDB behind it. The full
+step-by-step guide is **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
 - **On Vercel** (what is live now): follow [docs/deploy-vercel.md](docs/deploy-vercel.md).
 - **For real company use**, with paid hosting and backups: follow the

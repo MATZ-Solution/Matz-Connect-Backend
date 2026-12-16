@@ -6,7 +6,7 @@ import {
   type EmployeeHoursRow,
   type EntryType,
 } from '@matz/shared';
-import { formatHours, formatPercent } from '../../../utils/format/format';
+import { formatHours, formatLeaveDays, formatPercent } from '../../../utils/format/format';
 import { typesWithHours } from '../entry-type-columns';
 import { useEntryTypeColour } from '../chart-colours';
 import { HorizontalBarChart } from '../components/HorizontalBarChart';
@@ -42,7 +42,10 @@ const columnsFor = (workedTypes: readonly EntryType[]): LocalColumn<EmployeeHour
     align: 'right',
     hideBelow: 'md',
     sortValue: (row) => row.hoursByType[type],
-    render: (row) => formatHours(row.hoursByType[type]),
+    render: (row) =>
+      type === 'leave_off'
+        ? formatLeaveDays(row.hoursByType[type])
+        : formatHours(row.hoursByType[type]),
   })),
   {
     id: 'learningShare',

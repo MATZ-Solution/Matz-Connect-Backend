@@ -43,6 +43,7 @@ export function toLogEntryDto(entry: EntryWithRefs, editable: boolean): LogEntry
     endTime: entry.endTime,
     minutes: entry.minutes,
     hours: minutesToHours(entry.minutes),
+    days: entry.days ?? null,
     status: entry.status,
     notes: entry.notes,
     editable,

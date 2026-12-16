@@ -486,35 +486,52 @@ describe('what each entry type asks for (DEC-030)', () => {
     ...overrides,
   });
 
-  it.each(['leave_off', 'bench'] as const)(
-    'records %s for the times given, with no status sent',
-    async (entryType) => {
-      const entry = await createOk(leave({ entryType, startTime: '14:00', endTime: '16:30' }));
-
-      expect(entry).toMatchObject({
-        startTime: '14:00',
-        endTime: '16:30',
-        hours: 2.5,
-        status: 'completed',
-      });
-    },
-  );
-
-  it('ignores a status sent for Leave/Off: the server decides', async () => {
+  it('records Bench for the times given, with no status sent', async () => {
     const entry = await createOk(
-      leave({ startTime: '13:00', endTime: '14:00', status: 'blocked' }),
+      leave({ entryType: 'bench', startTime: '14:00', endTime: '16:30' }),
     );
 
-    expect(entry).toMatchObject({ startTime: '13:00', endTime: '14:00', status: 'completed' });
+    expect(entry).toMatchObject({
+      startTime: '14:00',
+      endTime: '16:30',
+      hours: 2.5,
+      days: null,
+      status: 'completed',
+    });
   });
 
-  it('asks Leave/Off for its times, like any other entry', async () => {
+  it('records Leave/Off in days, a working day of leave hours each (DEC-083)', async () => {
+    const entry = await createOk(leave({ days: 3, status: 'blocked' }));
+
+    expect(entry).toMatchObject({ days: 3, hours: 24, status: 'completed' });
+  });
+
+  it('asks Leave/Off how many days, not for times', async () => {
     const response = await create(leave());
 
     expect(response.status).toBe(400);
     expect((response.body.errors as { field: string }[]).map((error) => error.field)).toEqual([
-      'startTime',
-      'endTime',
+      'days',
+    ]);
+  });
+
+  it('takes one Leave/Off a day, alongside timed entries, and keeps it out of the daily hours', async () => {
+    await createOk({
+      date: today,
+      entryType: 'meeting',
+      description: 'Stand-up before leaving',
+      startTime: '09:00',
+      endTime: '09:15',
+    });
+
+    const saved = await create(leave({ days: 2 }));
+    const again = await create(leave({ days: 1 }));
+
+    expect(saved.status).toBe(201);
+    expect(saved.body.warnings ?? []).toEqual([]);
+    expect(again.status).toBe(400);
+    expect(again.body.errors).toEqual([
+      { field: 'days', message: 'You have already logged leave for this day.' },
     ]);
   });
 
@@ -560,22 +577,11 @@ describe('what each entry type asks for (DEC-030)', () => {
     },
   );
 
-  it('lets leave share a day with other entries, as long as the times do not overlap', async () => {
-    await createOk(meeting({ startTime: '10:00', endTime: '11:00' }));
+  it('lets a timed entry sit on a day of leave, as leave has no real times (DEC-083)', async () => {
+    await createOk(leave({ days: 1 }));
 
-    const response = await create(leave({ startTime: '13:00', endTime: '17:00' }));
+    const response = await create(meeting({ startTime: '10:00', endTime: '11:00' }));
 
     expect(response.status).toBe(201);
-  });
-
-  it('refuses leave that overlaps another entry, with the usual message', async () => {
-    await createOk(meeting({ startTime: '10:00', endTime: '11:00' }));
-
-    const response = await create(leave({ startTime: '10:30', endTime: '12:00' }));
-
-    expect(response.status).toBe(400);
-    expect(response.body.errors).toEqual([
-      { field: 'startTime', message: 'Overlaps your 10:00–11:00 entry.' },
-    ]);
   });
 });

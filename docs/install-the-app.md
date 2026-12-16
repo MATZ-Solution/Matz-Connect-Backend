@@ -1,6 +1,6 @@
 # Install the app (DEC-033, DEC-034)
 
-MATZ Daily Log is a website that can also be installed as an app. The installed app is the same
+MATZ Connect is a website that can also be installed as an app. The installed app is the same
 website in its own window, so it is always up to date and needs no app store.
 
 ## The Get the app button (DEC-035)

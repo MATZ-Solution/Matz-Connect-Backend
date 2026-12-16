@@ -58,6 +58,7 @@ export const AUDIT_TONES = {
   'employee.reactivated': 'positive',
   'employee.password_reset_sent': 'neutral',
   'employee.invitation_resent': 'neutral',
+  'employee.password_set': 'attention',
   'entry.corrected': 'progress',
   'entry.deleted': 'attention',
 } as const satisfies Record<AuditAction, StatusTone>;

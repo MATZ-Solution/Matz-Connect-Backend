@@ -2,7 +2,7 @@
   "name": "@matz/shared",
   "version": "0.1.0",
   "private": true,
-  "description": "Domain vocabulary, permissions, validation schemas and API contracts shared by the MATZ Daily Log API and web app.",
+  "description": "Domain vocabulary, permissions, validation schemas and API contracts shared by the MATZ Connect API and web app.",
   "type": "module",
   "exports": {
     ".": {

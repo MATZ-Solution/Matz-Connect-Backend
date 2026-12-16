@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import {
   ADMIN_ENTRY_TYPES,
   ENTRY_POLICY,
+  LEAVE_POLICY,
   ENTRY_STATUSES,
   ENTRY_STATUS_LABELS,
   ENTRY_TYPE_LABELS,
@@ -74,9 +75,19 @@ const FIELDS = [
   'description',
   'startTime',
   'endTime',
+  'days',
   'status',
   'notes',
 ] as const;
+
+/** DEC-083: Leave/Off is chosen in whole days, never typed as hours. */
+const LEAVE_DAY_CHOICES: SelectOption[] = Array.from(
+  { length: LEAVE_POLICY.maxDays },
+  (_, index) => {
+    const days = index + 1;
+    return { value: String(days), label: days === 1 ? '1 day' : `${days} days` };
+  },
+);
 
 function blankEntry(date: string, startTime = ''): DefaultValues<EntryInput> {
   return {
@@ -89,6 +100,7 @@ function blankEntry(date: string, startTime = ''): DefaultValues<EntryInput> {
     description: '',
     startTime,
     endTime: '',
+    days: '',
     status: undefined,
     notes: '',
   };
@@ -105,6 +117,7 @@ function fromEntry(entry: LogEntryDto): EntryInput {
     description: entry.description,
     startTime: entry.startTime,
     endTime: entry.endTime,
+    days: entry.days ? String(entry.days) : '',
     status: entry.status,
     notes: entry.notes ?? '',
   };
@@ -260,8 +273,15 @@ export function EntryForm({
   const needs = entryType ? requiredReference(entryType) : null;
   // DEC-030: until a type is chosen the status is shown; then only for types that use it.
   const asksStatus = entryType ? usesStatus(entryType) : typeRole !== 'admin';
+  const isLeave = entryType === 'leave_off';
+  // Leave is not worked time, so it never counts towards the day's hours (D17, DEC-083).
   const minutes =
-    isValidClockTime(startTime) && isValidClockTime(endTime) && endTime > startTime
+    !isLeave &&
+    startTime &&
+    endTime &&
+    isValidClockTime(startTime) &&
+    isValidClockTime(endTime) &&
+    endTime > startTime
       ? durationMinutes(startTime, endTime)
       : null;
 
@@ -284,7 +304,7 @@ export function EntryForm({
       onSaved(result);
       // EMP10: clear the form for the next task; it usually starts when this one ended.
       if (!entry) {
-        reset(blankEntry(values.date, values.endTime));
+        reset(blankEntry(values.date, values.entryType === 'leave_off' ? '' : values.endTime));
         setNotesOpen(false);
       }
     } catch (error) {
@@ -388,12 +408,22 @@ export function EntryForm({
         maxRows={5}
       />
 
-      <TimeRangeFields
-        control={control}
-        startTime={startTime}
-        minutes={minutes}
-        onPickEnd={setEndTime}
-      />
+      {isLeave ? (
+        <FormSelectField
+          control={control}
+          name="days"
+          label="How many days"
+          options={LEAVE_DAY_CHOICES}
+          helperText="Leave is taken in whole days, starting today. No times are needed."
+        />
+      ) : (
+        <TimeRangeFields
+          control={control}
+          startTime={startTime ?? ''}
+          minutes={minutes}
+          onPickEnd={setEndTime}
+        />
+      )}
       {overDailyLimit && (
         <Alert severity="warning">
           This brings {owner ? 'their' : 'your'} total for the day to {formatHours(projectedHours)},

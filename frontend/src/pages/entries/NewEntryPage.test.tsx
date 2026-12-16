@@ -214,36 +214,43 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     expect(screen.getByLabelText('End time')).toBeInTheDocument();
   });
 
-  it.each(['Leave/Off', 'Bench'])(
-    'asks %s for its times but not for a status (DEC-030)',
-    async (type) => {
-      renderAppAt('/entries/new');
-      await screen.findByRole('group', { name: 'Entry details' });
+  it('asks Bench for its times but not for a status (DEC-030)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('group', { name: 'Entry details' });
 
-      await choose('Entry type', type);
+    await choose('Entry type', 'Bench');
 
-      expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
-      expect(screen.getByLabelText('Start time')).toBeInTheDocument();
-      expect(screen.getByLabelText('End time')).toBeInTheDocument();
-      expect(screen.getByText(/set automatically/)).toHaveTextContent('Status: Completed');
-    },
-  );
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Start time')).toBeInTheDocument();
+    expect(screen.getByLabelText('End time')).toBeInTheDocument();
+    expect(screen.getByText(/set automatically/)).toHaveTextContent('Status: Completed');
+  });
 
-  it('saves Leave/Off for the times chosen, marked Completed (DEC-030)', async () => {
+  it('asks Leave/Off how many days, with no times and no status (DEC-083)', async () => {
+    renderAppAt('/entries/new');
+    await screen.findByRole('group', { name: 'Entry details' });
+
+    await choose('Entry type', 'Leave/Off');
+
+    expect(screen.getByRole('combobox', dropdown('How many days'))).toBeInTheDocument();
+    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
+  });
+
+  it('saves Leave/Off for the days chosen, marked Completed (DEC-083)', async () => {
     renderAppAt('/entries/new');
     await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Leave/Off');
     await userEvent.type(screen.getByLabelText('Description'), 'Family event');
-    setTime('Start time', '13:00');
-    setTime('End time', '15:00');
+    await chooseOption('How many days', '3 days');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
     await waitFor(() => expect(savedEntries).toHaveLength(1));
     expect(savedEntries[0]).toMatchObject({
       entryType: 'leave_off',
-      startTime: '13:00',
-      endTime: '15:00',
+      days: 3,
       status: 'completed',
     });
   });

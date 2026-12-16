@@ -2,7 +2,7 @@
   "name": "@matz/api",
   "version": "0.1.0",
   "private": true,
-  "description": "MATZ Daily Log REST API (Node.js + Express + MongoDB).",
+  "description": "MATZ Connect REST API (Node.js + Express + MongoDB).",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

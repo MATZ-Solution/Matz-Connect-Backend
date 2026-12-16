@@ -9,7 +9,12 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuditLogModel } from '../../src/models/audit-log.model.js';
 import { EmployeeModel } from '../../src/models/employee.model.js';
-import { DEFAULT_PASSWORD, createEmployee, createTeam } from '../support/factories.js';
+import {
+  DEFAULT_PASSWORD,
+  createEmployee,
+  createTeam,
+  identityDetails,
+} from '../support/factories.js';
 import {
   api,
   bearer,
@@ -32,7 +37,10 @@ beforeEach(async () => {
 });
 
 const addEmployee = (body: object) =>
-  request(t.app).post(api('/employees')).set(admin.headers).send(body);
+  request(t.app)
+    .post(api('/employees'))
+    .set(admin.headers)
+    .send({ ...identityDetails(), ...body });
 
 const patchEmployee = (id: string, body: object, headers = admin.headers) =>
   request(t.app)

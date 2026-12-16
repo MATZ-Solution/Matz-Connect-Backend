@@ -1,6 +1,6 @@
 # Production deployment plan
 
-How to move MATZ Daily Log from the free demo to a real, company-owned cloud set-up: what to buy,
+How to move MATZ Connect from the free demo to a real, company-owned cloud set-up: what to buy,
 where, and the steps in order. It follows [go-live-checklist.md](go-live-checklist.md), which says what
 must be true before real people use the app, and replaces the demo advice in
 [deploy-vercel.md](deploy-vercel.md).
@@ -106,7 +106,7 @@ Project **Settings, Environment Variables**, for Production, mark the secrets **
 | `MAIL_TRANSPORT`                          | `smtp`                                                                                                                                        |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | From the email provider in step 1                                                                                                             |
 | `SMTP_USER` / `SMTP_PASS`                 | The mailbox and its app password (`SMTP_PASS` Sensitive)                                                                                      |
-| `MAIL_FROM`                               | `MATZ Daily Log <dailylog@<company domain>>` (the sending address)                                                                            |
+| `MAIL_FROM`                               | `MATZ Connect <dailylog@<company domain>>` (the sending address)                                                                              |
 
 Do **not** set any `DEMO_*` variable. Then **Deployments, Redeploy**.
 

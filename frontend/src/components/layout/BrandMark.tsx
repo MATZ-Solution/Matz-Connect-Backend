@@ -29,7 +29,7 @@ const visuallyHidden = {
   whiteSpace: 'nowrap',
 } as const;
 
-/** "Daily Log" on screen; screen readers, which skip the logo image, hear "MATZ Daily Log". */
+/** "Connect" on screen; screen readers, which skip the logo image, hear "MATZ Connect". */
 function ProductName() {
   return (
     <>

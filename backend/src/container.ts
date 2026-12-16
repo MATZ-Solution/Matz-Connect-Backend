@@ -96,8 +96,9 @@ export function createContainer(deps: ContainerDependencies): Container {
   );
   const sessions = new SessionService(config.auth, clock, logger);
 
+  const passwordHasher = new PasswordHasher(config.auth.bcryptCost);
   const auth = new AuthService({
-    passwordHasher: new PasswordHasher(config.auth.bcryptCost),
+    passwordHasher,
     accessTokens: new AccessTokenService(
       { secret: config.auth.accessTokenSecret, ttlMs: config.auth.accessTokenTtlMs },
       clock,
@@ -120,6 +121,7 @@ export function createContainer(deps: ContainerDependencies): Container {
     audit,
     clock,
     companyTimezone: config.app.companyTimezone,
+    passwordHasher,
   });
   const entries = new EntriesService(clock, config.app.companyTimezone, audit);
   const reports = new ReportsService(clock, config.app.companyTimezone);

@@ -1,6 +1,7 @@
 import {
   AUDIT_ACTIONS,
   ENTRY_POLICY,
+  LEAVE_POLICY,
   ERROR_CODES,
   OPEN_PROJECT_STATUSES,
   durationMinutes,
@@ -405,12 +406,30 @@ export class EntriesService {
   ): Promise<void> {
     // Serialises simultaneous saves for the same day, so both cannot pass the check.
     await lockKey(LOCK_KEYS.entryDay(employeeId, input.date), session);
-    const clash = await LogEntryModel.findOne({
+    const others = {
       employeeId,
       date: input.date,
+      ...(excludeId && { _id: { $ne: excludeId } }),
+    };
+    // DEC-083: leave covers whole days and has no real times, so it is one per day and does not
+    // clash with timed entries.
+    if (input.entryType === 'leave_off') {
+      const leave = await LogEntryModel.exists({ ...others, entryType: 'leave_off' }).session(
+        session,
+      );
+      if (leave) {
+        throw Errors.invalidField(
+          'days',
+          `${owner === 'own' ? 'You have' : 'They have'} already logged leave for this day.`,
+        );
+      }
+      return;
+    }
+    const clash = await LogEntryModel.findOne({
+      ...others,
+      entryType: { $ne: 'leave_off' },
       startTime: { $lt: input.endTime },
       endTime: { $gt: input.startTime },
-      ...(excludeId && { _id: { $ne: excludeId } }),
     })
       .select('startTime endTime')
       .session(session)
@@ -435,7 +454,12 @@ function storedFields(input: EntryData) {
     description: input.description,
     startTime: input.startTime,
     endTime: input.endTime,
-    minutes: durationMinutes(input.startTime, input.endTime),
+    // DEC-083: a day of leave counts as a working day's hours in the leave figures.
+    minutes:
+      input.entryType === 'leave_off'
+        ? (input.days ?? 1) * LEAVE_POLICY.dayHours * 60
+        : durationMinutes(input.startTime, input.endTime),
+    days: input.days,
     status: input.status,
     notes: input.notes,
   };
@@ -515,7 +539,10 @@ async function dayMinutesOf(
   session: ClientSession,
 ): Promise<number> {
   const [total] = await LogEntryModel.aggregate<{ minutes: number }>([
-    { $match: { employeeId: new Types.ObjectId(employeeId), date } },
+    // Leave is not worked time, so it never counts towards the daily-hours warning (D17).
+    {
+      $match: { employeeId: new Types.ObjectId(employeeId), date, entryType: { $ne: 'leave_off' } },
+    },
     { $group: { _id: null, minutes: { $sum: '$minutes' } } },
   ]).session(session);
   return total?.minutes ?? 0;

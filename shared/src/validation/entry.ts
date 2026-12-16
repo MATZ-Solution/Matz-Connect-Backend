@@ -7,7 +7,7 @@ import {
   usesStatus,
 } from '../domain/entry.js';
 import { isValidClockTime } from '../lib/clock-time.js';
-import { FIELD_LIMITS } from '../policy.js';
+import { FIELD_LIMITS, LEAVE_POLICY } from '../policy.js';
 import {
   calendarDateSchema,
   createListQuerySchema,
@@ -16,6 +16,28 @@ import {
 } from './common.js';
 
 export const clockTimeSchema = z.string().refine(isValidClockTime, 'Enter a time as HH:mm');
+
+/** A time, or an empty box: DEC-083's Leave/Off has none. */
+const optionalClockTime = z
+  .string()
+  .refine((time) => time === '' || isValidClockTime(time), 'Enter a time as HH:mm')
+  .optional();
+
+/** DEC-083: whole days of leave, from a list (which gives text) or the API (a number). */
+const leaveDays = z
+  .union([z.number(), z.string()])
+  .nullish()
+  .transform((days) =>
+    days === '' || days === null || days === undefined ? undefined : Number(days),
+  )
+  .pipe(
+    z
+      .number({ error: 'Choose how many days' })
+      .int('Choose a whole number of days')
+      .min(1, 'Choose at least 1 day')
+      .max(LEAVE_POLICY.maxDays, `Choose at most ${LEAVE_POLICY.maxDays} days`)
+      .optional(),
+  );
 
 /**
  * A log entry as submitted from New Log Entry or an edit (EMP06, D15). The date rule (DEC-030),
@@ -43,8 +65,10 @@ export const entrySchema = z
         FIELD_LIMITS.descriptionMaxLength,
         `Use at most ${FIELD_LIMITS.descriptionMaxLength} characters`,
       ),
-    startTime: clockTimeSchema,
-    endTime: clockTimeSchema,
+    // DEC-083: Leave/Off has no times; an empty box means none was given.
+    startTime: optionalClockTime,
+    endTime: optionalClockTime,
+    days: leaveDays,
     status: z.enum(ENTRY_STATUSES).nullish(),
     notes: z
       .string()
@@ -56,10 +80,16 @@ export const entrySchema = z
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
 
-    // D03: also rules out entries that cross midnight.
-    if (isValidClockTime(entry.startTime) && isValidClockTime(entry.endTime)) {
-      if (entry.endTime <= entry.startTime)
-        issue('endTime', 'End time must be later than start time');
+    if (entry.entryType === 'leave_off') {
+      if (entry.days === undefined) issue('days', 'Choose how many days');
+    } else {
+      if (!entry.startTime) issue('startTime', 'Required');
+      if (!entry.endTime) issue('endTime', 'Required');
+      // D03: also rules out entries that cross midnight.
+      if (isValidClockTime(entry.startTime ?? '') && isValidClockTime(entry.endTime ?? '')) {
+        if ((entry.endTime ?? '') <= (entry.startTime ?? ''))
+          issue('endTime', 'End time must be later than start time');
+      }
     }
     if (usesStatus(entry.entryType) && !entry.status) issue('status', 'Required');
     const needs = requiredReference(entry.entryType);
@@ -69,8 +99,12 @@ export const entrySchema = z
   })
   .transform((entry) => {
     const needs = requiredReference(entry.entryType);
+    const leave = entry.entryType === 'leave_off';
     return {
       ...entry,
+      startTime: leave ? LEAVE_POLICY.dayStart : (entry.startTime ?? ''),
+      endTime: leave ? LEAVE_POLICY.dayEnd : (entry.endTime ?? ''),
+      days: leave ? (entry.days ?? 1) : null,
       status: usesStatus(entry.entryType) ? (entry.status ?? NO_STATUS_VALUE) : NO_STATUS_VALUE,
       // Section 6: a project or skill the entry type does not use is not stored.
       projectId: needs === 'project' ? (entry.projectId ?? null) : null,

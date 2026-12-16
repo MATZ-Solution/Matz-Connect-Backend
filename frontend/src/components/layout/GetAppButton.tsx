@@ -126,7 +126,7 @@ function ComputerOption({ app }: { app: InstallApp }) {
   if (app.installed) {
     return (
       <Option icon={<CheckCircleRounded />} title="Installed on this device">
-        Open MATZ Daily Log from your Start menu, desktop, Dock or home screen.
+        Open MATZ Connect from your Start menu, desktop, Dock or home screen.
       </Option>
     );
   }
@@ -166,7 +166,7 @@ function IphoneOption({ app }: { app: InstallApp }) {
     // Safari on an iPhone opens its Share sheet from a tap, and Add to Home Screen is in it.
     if (app.platform === 'ios' && typeof navigator.share === 'function') {
       void navigator
-        .share({ title: 'MATZ Daily Log', url: window.location.origin })
+        .share({ title: 'MATZ Connect', url: window.location.origin })
         .catch(() => undefined);
     }
   };
@@ -305,7 +305,7 @@ export function GetAppButton({
         <DialogTitle id="get-app-title" sx={{ pr: 7 }}>
           Get the app
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontWeight: 400 }}>
-            The same MATZ Daily Log as the website, on your phone or computer. It updates by itself.
+            The same MATZ Connect as the website, on your phone or computer. It updates by itself.
           </Typography>
           <IconButton
             aria-label="Close"

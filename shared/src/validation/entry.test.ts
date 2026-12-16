@@ -133,26 +133,56 @@ describe('changePasswordSchema (EMP04)', () => {
 describe('what each entry type asks for (DEC-030)', () => {
   const base = { date: '2026-09-25', description: 'Day', startTime: '', endTime: '' };
 
-  it.each(['leave_off', 'bench'])('keeps the times of %s but needs no status', (entryType) => {
-    const entry = entrySchema.parse({ ...base, entryType, startTime: '14:00', endTime: '16:30' });
+  it('keeps the times of Bench but needs no status', () => {
+    const entry = entrySchema.parse({
+      ...base,
+      entryType: 'bench',
+      startTime: '14:00',
+      endTime: '16:30',
+    });
 
     expect(entry).toMatchObject({ startTime: '14:00', endTime: '16:30', status: 'completed' });
-    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType }))).toEqual([
+    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType: 'bench' }))).toEqual([
       'startTime',
       'endTime',
     ]);
   });
 
-  it('replaces any status sent for Leave/Off', () => {
+  it('takes Leave/Off in whole days, with no times and no status (DEC-083)', () => {
     const entry = entrySchema.parse({
       ...base,
       entryType: 'leave_off',
-      startTime: '13:00',
-      endTime: '14:00',
+      days: 3,
       status: 'blocked',
     });
 
-    expect(entry).toMatchObject({ startTime: '13:00', endTime: '14:00', status: 'completed' });
+    expect(entry).toMatchObject({ days: 3, status: 'completed' });
+    expect(entry.startTime).toBe('09:00');
+    expect(entry.endTime).toBe('17:00');
+  });
+
+  it('asks Leave/Off how many days, and nothing about times', () => {
+    expect(fieldsWithErrors(entrySchema.safeParse({ ...base, entryType: 'leave_off' }))).toEqual([
+      'days',
+    ]);
+  });
+
+  it.each([0, 31, 1.5, -2])('refuses %s days of leave', (days) => {
+    expect(
+      fieldsWithErrors(entrySchema.safeParse({ ...base, entryType: 'leave_off', days })),
+    ).toEqual(['days']);
+  });
+
+  it('keeps no days on any other entry', () => {
+    const entry = entrySchema.parse({
+      ...base,
+      entryType: 'meeting',
+      startTime: '10:00',
+      endTime: '11:00',
+      days: 4,
+    });
+
+    expect(entry.days).toBeNull();
   });
 
   it("keeps a meeting's times but needs no status, and stores completed", () => {

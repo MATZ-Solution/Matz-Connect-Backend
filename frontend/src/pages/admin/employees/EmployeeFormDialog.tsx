@@ -5,6 +5,8 @@ import {
   PERSON_NAME_MESSAGE,
   ROLES,
   ROLE_LABELS,
+  formatCnicInput,
+  formatPhoneInput,
   friendlyErrorMap,
   isCurrentEmployee,
   onlyNameCharacters,
@@ -14,6 +16,7 @@ import {
   updateEmployeeSchema,
   type EmployeeDto,
   type UpdateEmployeeData,
+  type UpdateEmployeeInput,
 } from '@matz/shared';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -29,9 +32,38 @@ import { employeeResource } from '../../../api/hooks/employees.api';
 
 const ROLE_OPTIONS = toOptions(ROLES, ROLE_LABELS);
 const STATUS_OPTIONS = toOptions(INITIAL_EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS);
-const FIELDS = ['name', 'email', 'role', 'teamId', 'status', 'joinedAt'] as const;
+const FIELDS = [
+  'name',
+  'email',
+  'role',
+  'teamId',
+  'status',
+  'joinedAt',
+  'cnic',
+  'phone',
+  'currentAddress',
+  'permanentAddress',
+  'dateOfBirth',
+] as const;
 /** DEC-071: the Full name box drops numbers and symbols, and says so. */
 const NAME_REFUSAL = { clean: onlyNameCharacters, message: PERSON_NAME_MESSAGE };
+/** DEC-082: the CNIC box takes digits only and puts the dashes in as they are typed. */
+const CNIC_REFUSAL = {
+  clean: formatCnicInput,
+  message: 'Only numbers: the dashes go in by themselves',
+};
+const PHONE_REFUSAL = {
+  clean: formatPhoneInput,
+  message: 'Only numbers, spaces, dashes and a leading +',
+};
+const IDENTITY_FIELDS = ['cnic', 'phone', 'currentAddress', 'permanentAddress'] as const;
+
+/** DEC-082: someone new must have all four; someone added before may have them filled in later. */
+const newEmployeeSchema = updateEmployeeSchema.superRefine((values, ctx) => {
+  for (const field of IDENTITY_FIELDS) {
+    if (!values[field]) ctx.addIssue({ code: 'custom', path: [field], message: 'Required' });
+  }
+});
 
 /**
  * Add an employee (ADM05) or edit their details, role and team (ADM06). Deactivation and
@@ -58,6 +90,11 @@ export function EmployeeFormDialog({
     teamId: employee.team?.id ?? null,
     status: employee.status,
     joinedAt: employee.joinedAt,
+    cnic: employee.cnic ?? '',
+    phone: employee.phone ?? '',
+    currentAddress: employee.currentAddress ?? '',
+    permanentAddress: employee.permanentAddress ?? '',
+    dateOfBirth: employee.dateOfBirth ?? '',
   };
 
   const {
@@ -65,9 +102,11 @@ export function EmployeeFormDialog({
     handleSubmit,
     setError,
     formState: { isSubmitting },
-  } = useForm({
+  } = useForm<UpdateEmployeeInput, unknown, UpdateEmployeeData>({
     // The update schema validates every field and the D20 team rule; all fields are filled in.
-    resolver: zodResolver(updateEmployeeSchema, { error: friendlyErrorMap }),
+    resolver: zodResolver(employee ? updateEmployeeSchema : newEmployeeSchema, {
+      error: friendlyErrorMap,
+    }),
     defaultValues: original ?? {
       name: '',
       email: '',
@@ -75,6 +114,11 @@ export function EmployeeFormDialog({
       teamId: null,
       status: 'onboarding',
       joinedAt: todayIn(settings.data?.companyTimezone ?? browserTimeZone()),
+      cnic: '',
+      phone: '',
+      currentAddress: '',
+      permanentAddress: '',
+      dateOfBirth: '',
     },
   });
   const role = useWatch({ control, name: 'role' });
@@ -95,6 +139,11 @@ export function EmployeeFormDialog({
           teamId: values.teamId ?? null,
           status: values.status === 'active' ? 'active' : 'onboarding',
           joinedAt: values.joinedAt,
+          cnic: values.cnic ?? '',
+          phone: values.phone ?? '',
+          currentAddress: values.currentAddress ?? '',
+          permanentAddress: values.permanentAddress ?? '',
+          dateOfBirth: values.dateOfBirth,
         });
         if (meta.invitation.emailSent) {
           notify(`${values.name} was added and invited by email.`);
@@ -165,6 +214,50 @@ export function EmployeeFormDialog({
         label="Joined"
         type="date"
         slotProps={{ inputLabel: { shrink: true } }}
+      />
+      <FormTextField
+        control={control}
+        name="dateOfBirth"
+        label="Date of birth (optional)"
+        type="date"
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+      <FormTextField
+        control={control}
+        name="cnic"
+        label="CNIC number"
+        autoComplete="off"
+        placeholder="12345-1234567-1"
+        refuse={CNIC_REFUSAL}
+        helperText="13 digits. The dashes go in by themselves."
+        slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 15 } }}
+      />
+      <FormTextField
+        control={control}
+        name="phone"
+        label="Contact number"
+        type="tel"
+        autoComplete="off"
+        placeholder="0300-1234567"
+        refuse={PHONE_REFUSAL}
+        helperText="A Pakistani mobile number."
+        slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 18 } }}
+      />
+      <FormTextField
+        control={control}
+        name="currentAddress"
+        label="Current address"
+        autoComplete="off"
+        multiline
+        minRows={2}
+      />
+      <FormTextField
+        control={control}
+        name="permanentAddress"
+        label="Permanent address"
+        autoComplete="off"
+        multiline
+        minRows={2}
       />
     </FormDialog>
   );

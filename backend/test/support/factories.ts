@@ -19,6 +19,18 @@ import { TeamModel, type TeamDocument } from '../../src/models/team.model.js';
 
 export const DEFAULT_PASSWORD = 'correct-horse-battery';
 
+let nextCnic = 1;
+/** DEC-082: valid identity details for someone added through the API, a different CNIC each time. */
+export function identityDetails() {
+  const serial = String(nextCnic++).padStart(7, '0');
+  return {
+    cnic: `35202-${serial}-1`,
+    phone: '0300-1234567',
+    currentAddress: 'House 12, Street 4, G-9/2, Islamabad',
+    permanentAddress: 'House 7, Mall Road, Lahore',
+  };
+}
+
 const hasher = new PasswordHasher(4);
 
 function uniqueSuffix(): string {

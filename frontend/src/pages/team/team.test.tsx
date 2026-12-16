@@ -32,6 +32,7 @@ const entry: LogEntryDto = {
   endTime: '10:00',
   minutes: 60,
   hours: 1,
+  days: null,
   status: 'completed',
   notes: null,
   editable: false,

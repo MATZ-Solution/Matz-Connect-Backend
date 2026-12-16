@@ -30,6 +30,12 @@ export function toEmployeeDto(employee: EmployeeWithTeam): EmployeeDto {
     team: toEntityRef(employee.teamId),
     joinedAt: employee.joinedAt,
     invitationPending: !employee.passwordHash,
+    employeeCode: employee.employeeCode ?? null,
+    cnic: employee.cnic ?? null,
+    phone: employee.phone ?? null,
+    currentAddress: employee.currentAddress ?? null,
+    permanentAddress: employee.permanentAddress ?? null,
+    dateOfBirth: employee.dateOfBirth ?? null,
     createdAt: employee.createdAt.toISOString(),
     updatedAt: employee.updatedAt.toISOString(),
   };

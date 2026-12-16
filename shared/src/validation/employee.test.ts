@@ -10,6 +10,10 @@ const validEmployee = {
   teamId: TEAM_ID,
   status: 'onboarding',
   joinedAt: '2026-09-01',
+  cnic: '35202-1234567-1',
+  phone: '0300-1234567',
+  currentAddress: 'House 12, Street 4, G-9/2, Islamabad',
+  permanentAddress: 'House 7, Mall Road, Lahore',
 };
 
 function issuePaths(result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) {

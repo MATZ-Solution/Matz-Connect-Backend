@@ -37,6 +37,14 @@ export interface EmployeeDto extends Timestamps {
   joinedAt: CalendarDate;
   /** True until the employee sets a password from their invitation link. */
   invitationPending: boolean;
+  /** DEC-082: the readable ID, such as EMP01, given in the order people were added. */
+  employeeCode: string | null;
+  cnic: string | null;
+  phone: string | null;
+  currentAddress: string | null;
+  permanentAddress: string | null;
+  /** DEC-082: optional, YYYY-MM-DD. */
+  dateOfBirth: CalendarDate | null;
 }
 
 export interface TeamDto extends Timestamps {
@@ -80,6 +88,8 @@ export interface LogEntryDto extends Timestamps {
   minutes: number;
   /** minutes / 60, rounded to two decimals (UI09). */
   hours: number;
+  /** DEC-083: whole days of Leave/Off; null for every other entry. */
+  days: number | null;
   status: EntryStatus;
   notes: string | null;
   /** True while the owner may still edit or delete it: the day it was logged (EMP15). */

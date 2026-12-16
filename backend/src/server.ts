@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   await connectDatabase(config.database.uri, { maxPoolSize: config.database.maxPoolSize });
   const app = createApp(createContainer({ config, logger }));
   const server = app.listen(config.server.port, () => {
-    logger.info({ port: config.server.port, env: config.env }, 'MATZ Daily Log API listening');
+    logger.info({ port: config.server.port, env: config.env }, 'MATZ Connect API listening');
   });
 
   const shutdown = (signal: string) => {

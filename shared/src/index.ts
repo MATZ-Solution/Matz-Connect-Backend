@@ -18,6 +18,7 @@ export * from './lib/clock-time.js';
 export * from './validation/auth.js';
 export * from './validation/common.js';
 export * from './validation/employee.js';
+export * from './validation/identity.js';
 export * from './validation/entry.js';
 export * from './validation/entry-category.js';
 export * from './validation/error-map.js';

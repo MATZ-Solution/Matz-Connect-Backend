@@ -17,13 +17,13 @@ describe('account emails name the company (DEC-018)', () => {
 
   it('says who created the account in an invitation', () => {
     expect(email('invite').text).toContain(
-      'Acme Traders has created an account for you on MATZ Daily Log.',
+      'Acme Traders has created an account for you on MATZ Connect.',
     );
   });
 
   it('says which company the account belongs to in a password reset', () => {
     expect(email('reset').text).toContain(
-      'reset the password for your MATZ Daily Log account at Acme Traders.',
+      'reset the password for your MATZ Connect account at Acme Traders.',
     );
   });
 
@@ -59,7 +59,7 @@ describe('SMTP mailer', () => {
     const address = server.address();
     if (address === null || typeof address === 'string') throw new Error('No port');
     const mailer = new SmtpMailer(
-      'MATZ Daily Log <no-reply@example.com>',
+      'MATZ Connect <no-reply@example.com>',
       { host: '127.0.0.1', port: address.port, secure: false, user: undefined, pass: undefined },
       { connectionMs: 200, greetingMs: 200, socketMs: 200 },
     );
