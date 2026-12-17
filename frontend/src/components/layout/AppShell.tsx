@@ -61,7 +61,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </Box>
       <SidebarNav sections={sections} onNavigate={onNavigate} />
       <Divider />
-      <AccountFooter />
+      <AccountFooter onNavigate={onNavigate} />
     </Box>
   );
 }
