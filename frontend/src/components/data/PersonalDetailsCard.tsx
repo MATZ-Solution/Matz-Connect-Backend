@@ -1,9 +1,3 @@
-import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
-import CakeOutlined from '@mui/icons-material/CakeOutlined';
-import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
-import HomeOutlined from '@mui/icons-material/HomeOutlined';
-import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined';
-import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import Box from '@mui/material/Box';
@@ -14,7 +8,6 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { PersonalDetailsDto } from '@matz/shared';
 import { useId, useState, type ReactNode } from 'react';
-import { primaryTint } from '../../app/theme';
 import { formatCalendarDate } from '../../utils/format/format';
 
 const MISSING = 'Not added yet';
@@ -36,80 +29,63 @@ const localToday = () => {
 };
 
 /**
- * DEC-089: one fact about a person, as a labelled tile with an icon (Material Design 3's list
- * item). The label and value are a description list's term and definition, for screen readers.
+ * DEC-089: one fact about a person: a bold label with its value underneath, packed closely like a
+ * record sheet. The label and value are a description list's term and definition, for screen readers.
  */
 export function InfoTile({
-  icon,
   label,
   wide,
   children,
 }: {
-  icon: ReactNode;
   label: string;
-  /** Spans both columns, for long values such as an address. */
+  /** Spans the whole row, for long values such as an address. */
   wide?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <Box
-      sx={{
-        gridColumn: wide ? '1 / -1' : undefined,
-        display: 'flex',
-        gap: 1.5,
-        alignItems: 'flex-start',
-        p: 1.5,
-        borderRadius: 2,
-        bgcolor: primaryTint(0.04),
-        minWidth: 0,
-      }}
-    >
-      <Box
-        aria-hidden
-        sx={{
-          flex: 'none',
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'primary.main',
-          bgcolor: primaryTint(0.1),
-          '& svg': { fontSize: 20 },
-        }}
+    <Box sx={{ gridColumn: wide ? '1 / -1' : undefined, minWidth: 0 }}>
+      <Typography
+        id={id}
+        component="dt"
+        role="term"
+        aria-label={label}
+        variant="body2"
+        sx={{ display: 'block', fontWeight: 600 }}
       >
-        {icon}
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography
-          id={id}
-          component="dt"
-          role="term"
-          aria-label={label}
-          variant="caption"
-          sx={{ display: 'block', color: 'text.secondary', fontWeight: 500 }}
-        >
-          {label}
-        </Typography>
-        <Typography
-          component="dd"
-          role="definition"
-          aria-labelledby={id}
-          sx={{ m: 0, fontWeight: 500, overflowWrap: 'anywhere' }}
-        >
-          {children}
-        </Typography>
-      </Box>
+        {label}
+      </Typography>
+      <Typography
+        component="dd"
+        role="definition"
+        aria-labelledby={id}
+        variant="body2"
+        sx={{ m: 0, mt: 0.25, color: 'text.secondary', overflowWrap: 'anywhere' }}
+      >
+        {children}
+      </Typography>
     </Box>
   );
 }
 
-/** A titled grid of tiles: one column on phones, two from tablet width up. */
+/** The grid the facts sit in: one column on phones, two on tablets, three on wider screens. */
+export const INFO_GRID_SX = {
+  m: 0,
+  display: 'grid',
+  gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' },
+  columnGap: 4,
+  rowGap: 2,
+} as const;
+
+/** A titled group of facts, with a thin rule between groups. */
 export function InfoSection({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <Box component="section" aria-labelledby={id} sx={{ '& + &': { mt: 3 } }}>
+    <Box
+      component="section"
+      aria-labelledby={id}
+      sx={{ '& + &': { mt: 2.5, pt: 2.5, borderTop: 1, borderColor: 'divider' } }}
+    >
       <Typography
         id={id}
         component="h3"
@@ -118,15 +94,7 @@ export function InfoSection({ title, children }: { title: string; children: Reac
       >
         {title}
       </Typography>
-      <Box
-        component="dl"
-        sx={{
-          m: 0,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-          gap: 1.5,
-        }}
-      >
+      <Box component="dl" sx={INFO_GRID_SX}>
         {children}
       </Box>
     </Box>
@@ -135,7 +103,7 @@ export function InfoSection({ title, children }: { title: string; children: Reac
 
 export const orMissing = (value: string | null | undefined) =>
   value || (
-    <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, fontStyle: 'italic' }}>
+    <Box component="span" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
       {MISSING}
     </Box>
   );
@@ -177,15 +145,9 @@ export function PersonalDetailsTiles({
   const { cnic, phone, dateOfBirth } = details;
   return (
     <>
-      {showEmployeeId && (
-        <InfoTile icon={<BadgeOutlined />} label="Employee ID">
-          {orMissing(details.employeeCode)}
-        </InfoTile>
-      )}
-      <InfoTile icon={<CreditCardOutlined />} label="CNIC">
-        {cnic ? <CnicValue cnic={cnic} /> : orMissing(null)}
-      </InfoTile>
-      <InfoTile icon={<PhoneOutlined />} label="Contact number">
+      {showEmployeeId && <InfoTile label="Employee ID">{orMissing(details.employeeCode)}</InfoTile>}
+      <InfoTile label="CNIC">{cnic ? <CnicValue cnic={cnic} /> : orMissing(null)}</InfoTile>
+      <InfoTile label="Contact number">
         {phone ? (
           <Link href={`tel:${phone.replace(/-/g, '')}`} underline="hover">
             {phone}
@@ -194,11 +156,11 @@ export function PersonalDetailsTiles({
           orMissing(null)
         )}
       </InfoTile>
-      <InfoTile icon={<CakeOutlined />} label="Date of birth">
+      <InfoTile label="Date of birth">
         {dateOfBirth ? (
           <>
             {formatCalendarDate(dateOfBirth)}
-            <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
+            <Box component="span" sx={{ color: 'text.disabled' }}>
               {` · ${ageOn(dateOfBirth, localToday())} years`}
             </Box>
           </>
@@ -206,10 +168,10 @@ export function PersonalDetailsTiles({
           orMissing(null)
         )}
       </InfoTile>
-      <InfoTile icon={<LocationOnOutlined />} label="Current address" wide>
+      <InfoTile label="Current address" wide>
         {orMissing(details.currentAddress)}
       </InfoTile>
-      <InfoTile icon={<HomeOutlined />} label="Permanent address" wide>
+      <InfoTile label="Permanent address" wide>
         {orMissing(details.permanentAddress)}
       </InfoTile>
     </>
@@ -252,10 +214,7 @@ export function PersonalDetailsCard({
         </Box>
         {action}
       </Box>
-      <Box
-        component="dl"
-        sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}
-      >
+      <Box component="dl" sx={INFO_GRID_SX}>
         <PersonalDetailsTiles details={details} />
       </Box>
     </Paper>

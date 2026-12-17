@@ -1,10 +1,5 @@
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
-import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import EventOutlined from '@mui/icons-material/EventOutlined';
-import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
-import WorkOutlineRounded from '@mui/icons-material/WorkOutlineRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -32,7 +27,7 @@ import { EmployeeFormDialog } from './EmployeeFormDialog';
 
 /**
  * DEC-086, DEC-089: everything about an employee for the Admin, to read without opening Edit: a
- * profile header, then their work and personal details as tiles.
+ * profile header, then their work and personal details as a compact record sheet.
  */
 export function EmployeeDetailsPage() {
   const { employeeId = '' } = useParams();
@@ -69,13 +64,13 @@ export function EmployeeDetailsPage() {
             alignItems: 'center',
             gap: 2,
             flexWrap: 'wrap',
-            pb: 3,
-            mb: 3,
+            pb: 2,
+            mb: 2,
             borderBottom: 1,
             borderColor: 'divider',
           }}
         >
-          <UserAvatar name={person.name} size={64} />
+          <UserAvatar name={person.name} size={56} />
           <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
             <Typography variant="h2" component="p" sx={{ overflowWrap: 'anywhere' }}>
               {person.name}
@@ -102,23 +97,15 @@ export function EmployeeDetailsPage() {
         </Box>
 
         <InfoSection title="Work">
-          <InfoTile icon={<BadgeOutlined />} label="Employee ID">
-            {orMissing(person.employeeCode)}
-          </InfoTile>
-          <InfoTile icon={<MailOutlineRounded />} label="Work email">
+          <InfoTile label="Employee ID">{orMissing(person.employeeCode)}</InfoTile>
+          <InfoTile label="Work email">
             <Link href={`mailto:${person.email}`} underline="hover">
               {person.email}
             </Link>
           </InfoTile>
-          <InfoTile icon={<WorkOutlineRounded />} label="Role">
-            {ROLE_LABELS[person.role]}
-          </InfoTile>
-          <InfoTile icon={<GroupsOutlined />} label="Team">
-            {orMissing(person.team?.name)}
-          </InfoTile>
-          <InfoTile icon={<EventOutlined />} label="Joined">
-            {formatCalendarDate(person.joinedAt)}
-          </InfoTile>
+          <InfoTile label="Role">{ROLE_LABELS[person.role]}</InfoTile>
+          <InfoTile label="Team">{orMissing(person.team?.name)}</InfoTile>
+          <InfoTile label="Joined">{formatCalendarDate(person.joinedAt)}</InfoTile>
         </InfoSection>
         <InfoSection title="Personal">
           <PersonalDetailsTiles details={person} showEmployeeId={false} />
