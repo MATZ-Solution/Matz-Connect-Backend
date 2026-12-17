@@ -39,7 +39,12 @@ function stubRoster() {
 
 describe('the roster tables show what Section 5 lists', () => {
   it.each([
-    ['/admin/employees', 'Employees', ['Name', 'Email', 'Team', 'Role', 'Status'], ALI.name],
+    [
+      '/admin/employees',
+      'Employees',
+      ['ID', 'Name and email', 'Team and role', 'Status'],
+      ALI.name,
+    ],
     ['/admin/teams', 'Teams', ['Team', 'Members', 'Status'], MERN.name],
     ['/admin/projects', 'Projects', ['Project', 'Team', 'Status'], projectFixture.name],
     ['/admin/skills', 'Skills', ['Skill', 'Owner', 'Category', 'Status'], skillFixture.name],

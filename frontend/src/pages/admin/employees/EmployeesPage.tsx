@@ -6,10 +6,12 @@ import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import {
   EMPLOYEE_STATUSES,
   EMPLOYEE_STATUS_LABELS,
@@ -49,20 +51,30 @@ const STATUS_OPTIONS = toOptions(EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS);
 const COLUMNS: Column<EmployeeDto>[] = [
   {
     id: 'employeeCode',
-    header: 'Employee ID',
+    header: 'ID',
     hideBelow: 'sm',
     render: (employee) => employee.employeeCode ?? '—',
   },
   {
     id: 'name',
-    header: 'Name',
+    header: 'Name and email',
     sortField: 'name',
     render: (employee) => (
       <PersonCell name={employee.name}>
         {/* ADM04: selecting an employee opens their full entry history. */}
-        <Link component={RouterLink} to={employeeEntriesPath(employee.id)} sx={{ fontWeight: 600 }}>
-          {employee.name}
-        </Link>
+        {/* The email sits under the name, so the table fits the page without scrolling sideways. */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <Link
+            component={RouterLink}
+            to={employeeEntriesPath(employee.id)}
+            sx={{ fontWeight: 600 }}
+          >
+            {employee.name}
+          </Link>
+          <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+            {employee.email}
+          </Typography>
+        </Box>
         {employee.invitationPending && isCurrentEmployee(employee.status) && (
           <Chip size="small" label="Invitation pending" color="secondary" variant="outlined" />
         )}
@@ -70,20 +82,19 @@ const COLUMNS: Column<EmployeeDto>[] = [
     ),
   },
   {
-    id: 'email',
-    header: 'Email',
-    sortField: 'email',
-    hideBelow: 'md',
-    render: (employee) => employee.email,
-  },
-  {
     id: 'team',
-    header: 'Team',
-    hideBelow: 'sm',
+    header: 'Team and role',
     onPhone: 'main',
-    render: (employee) => employee.team?.name ?? '—',
+    // The role sits under the team, so the table fits the page without scrolling sideways.
+    render: (employee) => (
+      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+        <span>{employee.team?.name ?? '—'}</span>
+        <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+          {ROLE_LABELS[employee.role]}
+        </Typography>
+      </Box>
+    ),
   },
-  { id: 'role', header: 'Role', render: (employee) => ROLE_LABELS[employee.role] },
   {
     id: 'status',
     header: 'Status',

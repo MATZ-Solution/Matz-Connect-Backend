@@ -16,6 +16,14 @@ import { EmptyState } from '../feedback/EmptyState';
 import { ErrorState } from '../feedback/ErrorState';
 import { CardList } from './CardList';
 
+/**
+ * Figures are short, so their columns stay narrow: tighter sides, and a long heading wraps onto a
+ * second line instead of widening the column. Wide reports (one column per entry type) then fit
+ * the page instead of scrolling sideways, which also cut a row's highlight in half.
+ */
+const NUMBER_CELL = { px: 0.75 } as const;
+const NUMBER_HEADING = { px: 0.75, whiteSpace: 'normal', minWidth: 56, maxWidth: 104 } as const;
+
 export interface Column<T> {
   id: string;
   header: string;
@@ -24,7 +32,7 @@ export interface Column<T> {
   sortField?: string;
   align?: 'left' | 'right';
   /** Hides the column on narrow screens to avoid horizontal scrolling. */
-  hideBelow?: 'sm' | 'md';
+  hideBelow?: 'sm' | 'md' | 'xl';
   /**
    * Where the value goes on a phone's card (DEC-042): beside its name, on its own full-width
    * line, or folded under "More details". By default, a column a narrow table hides is folded.
@@ -140,7 +148,14 @@ export function DataTable<T>({
   const dataRow = (row: T) => (
     <TableRow key={getRowId(row)} hover>
       {shown.map((column) => (
-        <TableCell key={column.id} align={column.align} sx={responsiveDisplay(column.hideBelow)}>
+        <TableCell
+          key={column.id}
+          align={column.align}
+          sx={{
+            ...(column.align === 'right' && NUMBER_CELL),
+            ...responsiveDisplay(column.hideBelow),
+          }}
+        >
           {column.render(row)}
         </TableCell>
       ))}
@@ -184,6 +199,7 @@ export function DataTable<T>({
                       sortDirection={active ? sortDirection : false}
                       sx={{
                         width: column.width,
+                        ...(column.align === 'right' && NUMBER_HEADING),
                         ...(groups && STICKY_HEADING),
                         ...responsiveDisplay(column.hideBelow),
                       }}

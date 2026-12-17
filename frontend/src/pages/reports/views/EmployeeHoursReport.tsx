@@ -51,7 +51,8 @@ const columnsFor = (workedTypes: readonly EntryType[]): LocalColumn<EmployeeHour
     id: 'learningShare',
     header: 'Learning share',
     align: 'right',
-    hideBelow: 'sm',
+    // Shown on wide screens only, so the table fits beside the menu; the Learning tab has it too.
+    hideBelow: 'xl',
     sortValue: (row) => row.learningShare,
     render: (row) => formatPercent(row.learningShare),
   },

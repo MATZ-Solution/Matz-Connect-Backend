@@ -86,16 +86,16 @@ export function NotificationBell() {
           right: { xs: 16, md: 24 },
           // Over the phone's top bar, under the menu drawer and any dialog.
           zIndex: theme.zIndex.appBar + 1,
-          // On a phone it is the twin of Get the app beside it: size, white, outline and green.
+          // On a phone it is the twin of Get the app beside it: size, surface colour, outline and green.
           width: { xs: 36, md: 40 },
           height: { xs: 36, md: 40 },
-          bgcolor: { xs: 'common.white', md: 'background.paper' },
+          bgcolor: 'background.paper',
           border: '1px solid',
           borderColor: { xs: primaryTint(0.4), md: 'divider' },
           boxShadow: { xs: 'none', md: 2 },
           color: { xs: 'primary.main', md: unseen > 0 ? 'primary.main' : 'text.secondary' },
           '&:hover': {
-            bgcolor: { xs: 'common.white', md: 'background.paper' },
+            bgcolor: 'background.paper',
             borderColor: { xs: primaryTint(0.4), md: 'primary.main' },
           },
         })}

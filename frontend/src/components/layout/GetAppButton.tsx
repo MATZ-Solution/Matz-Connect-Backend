@@ -228,7 +228,7 @@ export function GetAppButton({
           startIcon={<GetAppRounded />}
           onClick={press}
           sx={{
-            bgcolor: 'common.white',
+            bgcolor: 'background.paper',
             color: 'primary.main',
             borderColor: primaryTint(0.4),
             borderRadius: 999,
@@ -239,7 +239,7 @@ export function GetAppButton({
             boxShadow: 'none',
             transition: 'none',
             '&:hover, &:active': {
-              bgcolor: 'common.white',
+              bgcolor: 'background.paper',
               borderColor: primaryTint(0.4),
               boxShadow: 'none',
             },
