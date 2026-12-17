@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography';
 import {
   ADMIN_ENTRY_TYPES,
   ENTRY_POLICY,
-  LEAVE_POLICY,
   ENTRY_STATUSES,
   ENTRY_STATUS_LABELS,
   ENTRY_TYPE_LABELS,
@@ -53,6 +52,7 @@ import { AddSkillField } from './AddSkillField';
 import { AdminEntryTypeField } from './AdminEntryTypeField';
 import { EntryFormActions } from './EntryFormActions';
 import { ENTRY_TYPE_ICONS } from './entry-type-icons';
+import { LeaveDaysField } from './LeaveDaysField';
 import { TimeRangeFields } from './TimeRangeFields';
 import { useDayProjection } from './useDayProjection';
 import { useStartTimePrefill } from './useStartTimePrefill';
@@ -79,15 +79,6 @@ const FIELDS = [
   'status',
   'notes',
 ] as const;
-
-/** DEC-083: Leave/Off is chosen in whole days, never typed as hours. */
-const LEAVE_DAY_CHOICES: SelectOption[] = Array.from(
-  { length: LEAVE_POLICY.maxDays },
-  (_, index) => {
-    const days = index + 1;
-    return { value: String(days), label: days === 1 ? '1 day' : `${days} days` };
-  },
-);
 
 function blankEntry(date: string, startTime = ''): DefaultValues<EntryInput> {
   return {
@@ -409,13 +400,7 @@ export function EntryForm({
       />
 
       {isLeave ? (
-        <FormSelectField
-          control={control}
-          name="days"
-          label="How many days"
-          options={LEAVE_DAY_CHOICES}
-          helperText="Leave is taken in whole days, starting today. No times are needed."
-        />
+        <LeaveDaysField control={control} name="days" />
       ) : (
         <TimeRangeFields
           control={control}

@@ -232,7 +232,7 @@ describe('New Log Entry (EMP06–EMP11)', () => {
 
     await choose('Entry type', 'Leave/Off');
 
-    expect(screen.getByRole('combobox', dropdown('How many days'))).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'How many days' })).toHaveTextContent('1 day');
     expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Status' })).not.toBeInTheDocument();
@@ -243,7 +243,8 @@ describe('New Log Entry (EMP06–EMP11)', () => {
     await screen.findByRole('group', { name: 'Entry details' });
     await choose('Entry type', 'Leave/Off');
     await userEvent.type(screen.getByLabelText('Description'), 'Family event');
-    await chooseOption('How many days', '3 days');
+    await userEvent.click(screen.getByRole('button', { name: 'One day more' }));
+    await userEvent.click(screen.getByRole('button', { name: 'One day more' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }));
 
