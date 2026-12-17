@@ -1,4 +1,5 @@
 import {
+  type PersonalDetailsDto,
   ENTRY_TYPES,
   isWorkedTime,
   minutesToHours,
@@ -71,6 +72,22 @@ export class ProfileService {
     private readonly clock: Clock,
     private readonly companyTimezone: string,
   ) {}
+
+  /** DEC-086: a person's own ID and personal details. */
+  async detailsOf(employeeId: string): Promise<PersonalDetailsDto> {
+    const employee = await EmployeeModel.findById(employeeId)
+      .select('employeeCode cnic phone currentAddress permanentAddress dateOfBirth')
+      .lean();
+    if (!employee) throw Errors.notFound();
+    return {
+      employeeCode: employee.employeeCode ?? null,
+      cnic: employee.cnic ?? null,
+      phone: employee.phone ?? null,
+      currentAddress: employee.currentAddress ?? null,
+      permanentAddress: employee.permanentAddress ?? null,
+      dateOfBirth: employee.dateOfBirth ?? null,
+    };
+  }
 
   /** EMP18: the caller's own profile. */
   forSelf(auth: AuthContext, query: ReportQuery): Promise<ProfileDto> {

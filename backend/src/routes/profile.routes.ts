@@ -16,6 +16,13 @@ export function profileRoutes(controller: ProfileController): RouteDefinition[] 
       schemas: { query: reportQuerySchema },
       handle: ({ auth, query, res }) => controller.mine(auth, query, res),
     }),
+    // DEC-086: the caller's own ID and personal details, read-only; only an Admin changes them.
+    defineRoute({
+      method: 'get',
+      path: '/me/details',
+      access: 'authenticated',
+      handle: ({ auth, res }) => controller.myDetails(auth, res),
+    }),
     defineRoute({
       method: 'get',
       path: '/team/members/:id/profile',

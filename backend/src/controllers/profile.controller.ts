@@ -12,6 +12,11 @@ export class ProfileController {
     sendData(res, await this.profiles.forSelf(auth, query));
   }
 
+  /** DEC-086: the caller's own personal details, to read. */
+  async myDetails(auth: AuthContext, res: Response): Promise<void> {
+    sendData(res, await this.profiles.detailsOf(auth.employeeId));
+  }
+
   /** TL06: a member of the viewer's team. */
   async ofTeamMember(
     auth: AuthContext,

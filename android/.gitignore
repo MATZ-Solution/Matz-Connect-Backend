@@ -4,3 +4,15 @@ build/
 *.aab
 *.keystore
 node_modules/
+# The Android project Bubblewrap generates from twa-manifest.json on each build
+app/
+gradle/
+.gradle/
+build.gradle
+settings.gradle
+gradle.properties
+gradlew
+gradlew.bat
+manifest-checksum.txt
+store_icon.png
+*.idsig

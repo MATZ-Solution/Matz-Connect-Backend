@@ -47,6 +47,16 @@ export interface EmployeeDto extends Timestamps {
   dateOfBirth: CalendarDate | null;
 }
 
+/** DEC-086: a person's own record, which they may read but only an Admin may change. */
+export interface PersonalDetailsDto {
+  employeeCode: string | null;
+  cnic: string | null;
+  phone: string | null;
+  currentAddress: string | null;
+  permanentAddress: string | null;
+  dateOfBirth: CalendarDate | null;
+}
+
 export interface TeamDto extends Timestamps {
   id: string;
   name: string;

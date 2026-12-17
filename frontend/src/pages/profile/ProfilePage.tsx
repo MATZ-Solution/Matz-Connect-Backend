@@ -5,6 +5,8 @@ import { RouteTabs } from '../../components/layout/RouteTabs';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { AccountCard } from './AccountCard';
 import { ChangePasswordCard } from './ChangePasswordCard';
+import { PersonalDetailsCard } from '../../components/data/PersonalDetailsCard';
+import { useMyDetails } from '../../api/hooks/profile.api';
 import { ProfileOverview } from './overview/ProfileOverview';
 
 const PERIOD_KEYS = ['from', 'to'] as const;
@@ -43,10 +45,25 @@ export function ProfilePage() {
         >
           <AccountCard />
           <ChangePasswordCard />
+          <MyDetails />
         </Box>
       ) : (
         <ProfileOverview subject={{ kind: 'me' }} filters={filters} onFiltersChange={setFilters} />
       )}
     </>
+  );
+}
+
+/** DEC-086: the person's own record, to read; the Admin is the one who changes it. */
+function MyDetails() {
+  const details = useMyDetails();
+  if (!details.data) return null;
+  return (
+    <Box sx={{ gridColumn: '1 / -1' }}>
+      <PersonalDetailsCard
+        details={details.data}
+        note="Only your Admin can change these. To correct anything, ask them."
+      />
+    </Box>
   );
 }

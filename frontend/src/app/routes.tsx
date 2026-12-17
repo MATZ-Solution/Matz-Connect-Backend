@@ -109,6 +109,13 @@ export const appRoutes: RouteObject[] = [
               ),
               guarded(
                 PERMISSIONS.EMPLOYEES_MANAGE,
+                onDemand('/admin/employees/:employeeId/details', async () => ({
+                  Component: (await import('../pages/admin/employees/EmployeeDetailsPage'))
+                    .EmployeeDetailsPage,
+                })),
+              ),
+              guarded(
+                PERMISSIONS.EMPLOYEES_MANAGE,
                 onDemand('/admin/employees/:employeeId/overview', async () => ({
                   Component: (await import('../pages/admin/employees/EmployeeOverviewPage'))
                     .EmployeeOverviewPage,

@@ -1,4 +1,4 @@
-import type { ItemResponse, ProfileDto } from '@matz/shared';
+import type { ItemResponse, PersonalDetailsDto, ProfileDto } from '@matz/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../client';
 import type { ReportFilters } from './reports.api';
@@ -30,5 +30,14 @@ export function useProfile(subject: ProfileSubject, filters: ReportFilters) {
       ).data,
     // Changing the period keeps the current figures on screen instead of flashing a skeleton.
     placeholderData: keepPreviousData,
+  });
+}
+
+/** DEC-086: the signed-in person's own ID and personal details, to read. */
+export function useMyDetails() {
+  return useQuery({
+    queryKey: ['me', 'details'],
+    queryFn: async () =>
+      (await apiRequest<ItemResponse<PersonalDetailsDto>>('GET', '/me/details')).data,
   });
 }

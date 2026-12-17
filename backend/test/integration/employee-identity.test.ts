@@ -187,3 +187,43 @@ describe('the Admin sets a new password (DEC-082)', () => {
     await setPassword(person.id, 'Fresh-start-42').expect(422);
   });
 });
+
+describe('seeing my own personal details (DEC-086)', () => {
+  const details = (headers: Record<string, string>) =>
+    request(t.app).get(api('/me/details')).set(headers);
+
+  it('gives the person their own ID and details, to read', async () => {
+    const person = await signInAs(t, 'employee', { team: await createTeam({ name: 'Own' }) });
+    await request(t.app)
+      .patch(api(`/employees/${person.employee.id}`))
+      .set(admin.headers)
+      .send({ cnic: '61101-3333333-4', phone: '03111234567', dateOfBirth: '1992-06-30' })
+      .expect(200);
+
+    const response = await details(person.headers).expect(200);
+
+    expect(response.body.data).toEqual({
+      employeeCode: expect.stringMatching(/^EMP\d{2,}$/),
+      cnic: '61101-3333333-4',
+      phone: '0311-1234567',
+      currentAddress: null,
+      permanentAddress: null,
+      dateOfBirth: '1992-06-30',
+    });
+  });
+
+  it('needs sign-in', async () => {
+    await request(t.app).get(api('/me/details')).expect(401);
+  });
+
+  it('cannot be changed by the person: there is no way to write it', async () => {
+    const person = await signInAs(t, 'employee', { team: await createTeam({ name: 'RO' }) });
+
+    const response = await request(t.app)
+      .patch(api('/me/details'))
+      .set(person.headers)
+      .send({ cnic: '61101-3333333-4' });
+
+    expect(response.status).toBe(404);
+  });
+});
