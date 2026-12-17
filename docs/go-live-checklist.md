@@ -40,7 +40,7 @@ the project owner. The sections below hold the detailed checks behind it.
 | NFR02 | New Log Entry ready within 2.5 s on a phone over 4G       | Done    | E2E check on every PR: Pixel 7, slow 4G, 4x slower CPU, empty cache. Measured 2.2 s (was 5.1 s before compression, DEC-015). Confirm with Lighthouse (mobile) on staging.      |
 | NFR03 | 100 users and five years of entries                       | Staging | Streaming exports (DEC-016) and a date index for company-wide reports. The load-test seed creates the five-year volume; run it on staging.                                     |
 | NFR04 | 99.5% availability                                        | Staging | Needs a paid instance that does not sleep (D24) and the uptime monitor below.                                                                                                  |
-| NFR05 | Daily backups for 7 days; RPO 24 h, RTO 4 h               | Owner   | Needs an Atlas tier with backups (the free tier has none, D24). Restore drill below before go-live.                                                                            |
+| NFR05 | Daily backups for 7 days; RPO 24 h, RTO 4 h               | Owner   | Own server: the nightly backup script in `deploy/`, copied off the server. Atlas: a tier with backups. Restore drill below.                                                    |
 | NFR06 | bcrypt cost 12+, sessions and lockout (D07, D08)          | Done    | API tests for lockout, token rotation and reuse detection. Production start-up refuses a bcrypt cost below 12.                                                                 |
 | NFR07 | Every route enforces role and data scope                  | Done    | Access matrix test calls every route as a signed-out user and as each role; data-scope tests for teams and exports.                                                            |
 | NFR08 | HTTPS with HSTS; secrets only in the environment          | Staging | HTTPS redirect and HSTS in production; `.env` files are git-ignored. Check the certificate and headers on staging.                                                             |
@@ -71,22 +71,13 @@ the project owner. The sections below hold the detailed checks behind it.
 
 ## Go-live steps
 
-1. **Approve the hosting cost (OI03, D24).** A MongoDB Atlas tier with automated backups (Flex or
-   higher) and a Render or Railway instance that does not sleep.
-2. **Create the Atlas cluster.** Add a database user and allow the host's addresses, then copy the
-   connection string.
-3. **Create the web service** (Render or Railway), using the build and start commands, health check
-   and environment variables in the developer guide's "Deployment" section, with `COMPANY_NAME` set to
-   the company's name (DEC-018). Generate the token secret with:
-
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-   ```
-
-4. **Set up email through Gmail (DEC-017).** Create an app password for the app's mailbox and
-   fill in the `SMTP_*` variables and `MAIL_FROM`, as in the developer guide's "Email through Gmail".
-   Render's free plan blocks email, so this needs the paid instance from step 1.
-5. **Deploy to staging first.** Run `npm run setup:admin` once in the service shell, then set a
+1. **Choose the hosting and approve its cost (OI03, D24).** An own cloud server with MongoDB
+   (DEPLOYMENT.md, option A) or Vercel + Atlas with backups (option B).
+2. **Set it up by following [DEPLOYMENT.md](../DEPLOYMENT.md)**, with every setting from
+   `deploy/production.env.example` and `COMPANY_NAME` set (DEC-018).
+3. **Email through Gmail (DEC-017):** the app password and `SMTP_*` settings, as DEPLOYMENT.md says.
+4. **Backups:** option A, the nightly script and an off-server copy; option B, Atlas backups on.
+5. **Deploy to staging first** and create the first Admin (`npm run setup:admin`), then set a
    password from the invitation email.
 6. **Run the VA07 checks on staging.**
    - **Security scan (NFR09).** Replace the address with staging's, then run:
@@ -99,8 +90,9 @@ the project owner. The sections below hold the detailed checks behind it.
 
    - **Load test (NFR01, NFR03).** Follow the developer guide's "Load testing" section, against a separate
      `matz_load_test` database, never the real one.
-   - **Restore drill (NFR05).** In Atlas, restore last night's snapshot to a new cluster, point
-     staging at it, sign in and check yesterday's entries are there. Record how long it took
+   - **Restore drill (NFR05).** Restore last night's backup into a separate database (option A:
+     `mongorestore`, as `deploy/backup-mongodb.sh.example` shows; option B: an Atlas snapshot to a new
+     cluster), point staging at it, sign in and check yesterday's entries are there. Record how long it took
      (target: 4 hours or less), then point staging back.
    - **Lighthouse (NFR02, NFR14).** In Chrome DevTools, sign in, open New Log Entry, and run
      Lighthouse for mobile (performance and accessibility).

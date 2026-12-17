@@ -3,11 +3,11 @@
 A web app where every employee at MATZ Solutions logs their daily work and learning. Team Leads and
 the Admin get dashboards, reports and exports built from those logs. (Formerly MATZ Daily Log.)
 
-**Deploying it?** Read **[DEPLOYMENT.md](DEPLOYMENT.md)**: one step-by-step guide, from accounts to
-the first Admin.
+**Deploying it?** Read **[DEPLOYMENT.md](DEPLOYMENT.md)**, then fill in
+[`deploy/production.env.example`](deploy/production.env.example). Everything else the deployment
+team needs is in the [`deploy/`](deploy) folder.
 
-**Live:** https://matz-daily-log.vercel.app (to move to `https://connect.matzsolutions.com`, see
-[DEPLOYMENT.md](DEPLOYMENT.md#5-your-own-address-optional))
+**Live:** https://matz-daily-log.vercel.app (demo; the company address will be `https://connect.matzsolutions.com`)
 
 ## What it does
 
@@ -90,17 +90,6 @@ Every production setting is explained in
 - **Own cloud server with its own MongoDB** (recommended for company use): DEPLOYMENT.md, option A.
 - **Vercel + MongoDB Atlas** (how the demo runs now): DEPLOYMENT.md, option B.
 - Then tick through the [go-live checklist](docs/go-live-checklist.md).
-
-Whichever host you use:
-
-| Setting                     | What it is                                                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`               | The database connection string                                                                                   |
-| `APP_ORIGIN`                | The app's public address, `https://...` (Vercel fills this in itself)                                            |
-| `JWT_ACCESS_SECRET`         | A long random secret, at least 32 characters                                                                     |
-| `COMPANY_NAME`              | Shown on the sign-in screen, in the menu and in emails                                                           |
-| `MAIL_TRANSPORT` + `SMTP_*` | Email for invitations and resets, see [Email through Gmail](docs/developer-guide.md#email-through-gmail-dec-017) |
-| `FIRST_ADMIN_NAME/EMAIL`    | Who `npm run setup:admin` creates as the first Admin                                                             |
 
 Health check address: `/api/v1/health`. After the first deploy, run `npm run setup:admin` once.
 

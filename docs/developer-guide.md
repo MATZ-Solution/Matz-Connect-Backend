@@ -2,7 +2,7 @@
 
 The details behind the [README](../README.md): running a local database, testing, load testing,
 security design, hosting on an always-on server, email, one installation per company, and
-backups. For hosting on Vercel, see [deploy-vercel.md](deploy-vercel.md).
+backups. To put it online, see [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 - [A local MongoDB](#a-local-mongodb)
 - [Older CPUs](#older-cpus-before-2013)
