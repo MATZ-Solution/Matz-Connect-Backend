@@ -29,6 +29,7 @@ import { browserTimeZone, useAppSettings } from '../../../hooks/useAppSettings';
 import { teamChoices } from '../teams/team-options';
 import { useTeamOptions } from '../../../api/hooks/teams.api';
 import { employeeResource } from '../../../api/hooks/employees.api';
+import { DateOfBirthField } from './DateOfBirthField';
 
 const ROLE_OPTIONS = toOptions(ROLES, ROLE_LABELS);
 const STATUS_OPTIONS = toOptions(INITIAL_EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS);
@@ -215,13 +216,7 @@ export function EmployeeFormDialog({
         type="date"
         slotProps={{ inputLabel: { shrink: true } }}
       />
-      <FormTextField
-        control={control}
-        name="dateOfBirth"
-        label="Date of birth (optional)"
-        type="date"
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
+      <DateOfBirthField control={control} name="dateOfBirth" />
       <FormTextField
         control={control}
         name="cnic"

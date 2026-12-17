@@ -77,7 +77,8 @@ describe('identity details when adding someone (DEC-082)', () => {
         expect(within(dialog).getByLabelText(label)).toHaveAttribute('aria-invalid', 'true'),
       );
     }
-    expect(within(dialog).getByLabelText('Date of birth (optional)')).not.toHaveAttribute(
+    const dateOfBirth = within(dialog).getByRole('group', { name: 'Date of birth (optional)' });
+    expect(within(dateOfBirth).getByRole('combobox', { name: 'Year' })).not.toHaveAttribute(
       'aria-invalid',
       'true',
     );
