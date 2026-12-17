@@ -75,17 +75,18 @@ export const addressSchema = z
       .max(ADDRESS_MAX, `Use at most ${ADDRESS_MAX} characters`),
   );
 
-const MIN_AGE_YEARS = 16;
-const EARLIEST_BIRTH = '1900-01-01';
+/** DEC-088: both limits move with today's date, so the rule never needs a new year typed in. */
+export const MIN_AGE_YEARS = 16;
+export const MAX_AGE_YEARS = 100;
 
 /** The date `years` before `today` (both YYYY-MM-DD), for an age check without time zones. */
-function yearsBefore(today: string, years: number): string {
+export function yearsBefore(today: string, years: number): string {
   return `${String(Number(today.slice(0, 4)) - years).padStart(4, '0')}${today.slice(4)}`;
 }
 
 /**
- * DEC-082: a date of birth, optional. A real calendar date, not before 1900, and at least 16 years
- * ago, so a mistyped year (2025 for 1995) is caught.
+ * DEC-082, DEC-088: a date of birth. A real calendar date, at least 16 and under 100 years ago,
+ * counted from today, so a mistyped year (2025 or 1895 for 1995) is caught in any year.
  */
 export function dateOfBirthSchema(
   today: () => string = () => new Date().toISOString().slice(0, 10),
@@ -93,7 +94,10 @@ export function dateOfBirthSchema(
   return z
     .string()
     .refine(isValidCalendarDate, 'Enter a valid date')
-    .refine((date) => date >= EARLIEST_BIRTH, 'Enter a date of birth after 1900')
+    .refine(
+      (date) => date > yearsBefore(today(), MAX_AGE_YEARS),
+      `Check the year: that would make them over ${MAX_AGE_YEARS}`,
+    )
     .refine(
       (date) => date <= yearsBefore(today(), MIN_AGE_YEARS),
       `They must be at least ${MIN_AGE_YEARS} years old`,

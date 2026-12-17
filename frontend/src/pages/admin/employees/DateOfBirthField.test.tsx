@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm, useWatch } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
-import { DateOfBirthField, yearChoices } from './DateOfBirthField';
+import { DateOfBirthField, dateOfBirthValue, formatDateOfBirthInput } from './DateOfBirthField';
 
 function Harness({ start = '' }: { start?: string }) {
   const { control } = useForm<{ dateOfBirth: string }>({ defaultValues: { dateOfBirth: start } });
@@ -16,38 +16,42 @@ function Harness({ start = '' }: { start?: string }) {
 }
 
 const held = () => screen.getByTestId('held').textContent;
-const box = (name: string) => screen.getByRole('combobox', { name });
+const box = () => screen.getByRole('textbox', { name: /Date of birth/ });
 
-async function pick(name: string, option: string) {
-  await userEvent.click(box(name));
-  await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: option }));
-}
-
-describe('date of birth as Day, Month and Year (DEC-082)', () => {
-  it('offers only years from 16 years ago back to 1940, newest first', () => {
-    const years = yearChoices(2026);
-
-    expect(years[0]).toBe(2010);
-    expect(years.at(-1)).toBe(1940);
-    expect(years).not.toContain(2011);
+describe('date of birth in one box (DEC-088)', () => {
+  it.each([
+    ['23041995', '23/04/1995'],
+    ['2304', '23/04'],
+    ['23/041', '23/04/1'],
+    ['23/04/1995', '23/04/1995'],
+    ['1/4/1995', '01/04/1995'],
+    ['1995-04-23', '23/04/1995'],
+    ['23 04 1995 9', '23/04/1995'],
+    ['ab23cd', '23'],
+  ])('writes %s as %s', (typed, shown) => {
+    expect(formatDateOfBirthInput(typed)).toBe(shown);
   });
 
-  it('puts the three choices together as one date', async () => {
+  it('holds YYYY-MM-DD only once the date is whole', () => {
+    expect(dateOfBirthValue('23/04/1995')).toBe('1995-04-23');
+    expect(dateOfBirthValue('23/04')).toBe('23/04');
+  });
+
+  it('puts the slashes in as the digits are typed', async () => {
     render(<Harness />);
 
-    await pick('Day', '23');
-    await pick('Month', 'April');
-    await pick('Year', '1995');
+    await userEvent.type(box(), '23041995');
 
+    expect(box()).toHaveValue('23/04/1995');
     expect(held()).toBe('1995-04-23');
   });
 
-  it('shows a date it already has', () => {
+  it('shows a date it already has, and opens the number keyboard on phones', () => {
     render(<Harness start="1988-11-05" />);
 
-    expect(box('Day')).toHaveTextContent('5');
-    expect(box('Month')).toHaveTextContent('November');
-    expect(box('Year')).toHaveTextContent('1988');
+    expect(box()).toHaveValue('05/11/1988');
+    expect(box()).toHaveAttribute('inputmode', 'numeric');
+    expect(box()).not.toBeRequired();
   });
 
   it('holds nothing while it is left empty, as it is optional', () => {
@@ -56,12 +60,11 @@ describe('date of birth as Day, Month and Year (DEC-082)', () => {
     expect(held()).toBe('');
   });
 
-  it('keeps a half-chosen date as not valid, so it is never saved by mistake', async () => {
+  it('keeps a half-typed date as not valid, so it is never saved by mistake', async () => {
     render(<Harness />);
 
-    await pick('Day', '23');
+    await userEvent.type(box(), '2304');
 
-    expect(held()).not.toBe('');
     expect(held()).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

@@ -19,6 +19,8 @@ export interface FormDialogProps {
   /** May be async, e.g. react-hook-form's handleSubmit(...); it handles its own errors. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
   onClose: () => void;
+  /** Wider for long forms laid out in two columns. */
+  maxWidth?: 'sm' | 'md';
   children: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function FormDialog({
   error,
   onSubmit,
   onClose,
+  maxWidth = 'sm',
   children,
 }: FormDialogProps) {
   const titleId = useId();
@@ -43,7 +46,7 @@ export function FormDialog({
       aria-labelledby={titleId}
       fullScreen={isPhone}
       fullWidth
-      maxWidth="sm"
+      maxWidth={maxWidth}
     >
       <form onSubmit={(event) => void onSubmit(event)} noValidate>
         <DialogTitle id={titleId}>{title}</DialogTitle>

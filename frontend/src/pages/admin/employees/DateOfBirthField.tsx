@@ -1,140 +1,99 @@
-import Box from '@mui/material/Box';
-import FormHelperText from '@mui/material/FormHelperText';
-import MenuItem from '@mui/material/MenuItem';
+import CakeOutlined from '@mui/icons-material/CakeOutlined';
+import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
+import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
 
-/** The youngest someone can be when added, matching the server's rule (DEC-082). */
-const MIN_AGE_YEARS = 16;
-const OLDEST_YEAR = 1940;
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-
-/** Only years a working adult can have been born in, newest first. */
-export function yearChoices(currentYear: number): number[] {
-  const newest = currentYear - MIN_AGE_YEARS;
-  return Array.from({ length: newest - OLDEST_YEAR + 1 }, (_, index) => newest - index);
-}
-
-interface Parts {
-  day: string;
-  month: string;
-  year: string;
-}
-
-const pad = (value: string) => value.padStart(2, '0');
-
-function partsOf(value: unknown): Parts {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof value === 'string' ? value : '');
-  return match
-    ? { year: match[1] ?? '', month: String(Number(match[2])), day: String(Number(match[3])) }
-    : { day: '', month: '', year: '' };
-}
+const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 
 /**
- * Nothing chosen is "not given" (it is optional). A complete choice is the date. Anything in
- * between is kept as text the form refuses ("Enter a valid date"), so a half-chosen date is never
- * saved by mistake.
+ * DEC-088: what is typed or pasted, as DD/MM/YYYY. Digits only; the slashes go in by themselves.
+ * "1/4/1995" and a pasted "1995-04-01" both become "01/04/1995".
  */
-function valueOf({ day, month, year }: Parts): string {
-  if (!day && !month && !year) return '';
-  return `${year || '----'}-${month ? pad(month) : '--'}-${day ? pad(day) : '--'}`;
+export function formatDateOfBirthInput(text: string): string {
+  const iso = ISO_DATE.exec(text.trim());
+  if (iso) {
+    const [, year = '', month = '', day = ''] = iso;
+    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+  }
+  const parts = text.split(/\D+/);
+  // A day or month typed as one digit and closed with a separator is padded: "1/" is the 1st.
+  const digits = parts
+    .map((part, index) => {
+      if (index > 1 || parts.length === 1) return part;
+      const closed = index < parts.length - 1;
+      return closed && part.length === 1 ? `0${part}` : part;
+    })
+    .join('')
+    .slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
 }
 
 /**
- * DEC-082: a date of birth as three short lists, Day, Month and Year: the usual pattern for a
- * date someone knows by heart, quicker than paging back decades in a calendar. The years start 16
- * years ago, so a date in the future or a child's can never be picked.
+ * The form's value: YYYY-MM-DD once the date is whole, empty when cleared (it is optional), otherwise
+ * what was typed, so a half-typed date is refused rather than lost.
+ */
+export function dateOfBirthValue(display: string): string {
+  const whole = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display);
+  return whole ? `${whole[3]}-${whole[2]}-${whole[1]}` : display;
+}
+
+/** A stored YYYY-MM-DD shown as DD/MM/YYYY. */
+export function dateOfBirthDisplay(value: string | null | undefined): string {
+  return value ? formatDateOfBirthInput(value) : '';
+}
+
+/**
+ * DEC-088: a date of birth in one box. Typing eight digits is quicker than three lists or paging a
+ * calendar back decades, and the number keyboard opens on phones. The age limits are the shared
+ * rule's, counted from today, so the box never needs a year range updated.
  */
 export function DateOfBirthField<T extends FieldValues>({
   control,
   name,
 }: {
   control: Control<T>;
-  name: FieldPath<T>;
+  name: Path<T>;
 }) {
   const { field, fieldState } = useController({ control, name });
-  const [parts, setParts] = useState<Parts>(() => partsOf(field.value));
-  const years = yearChoices(new Date().getFullYear());
-
-  // A form reset (or a different employee) brings a new value in: follow it while rendering,
-  // React's way of keeping state in step with a changed input.
-  const [seen, setSeen] = useState<unknown>(field.value);
-  if (field.value !== seen) {
-    setSeen(field.value);
-    if (field.value !== valueOf(parts)) setParts(partsOf(field.value));
+  const value = (field.value as string | null | undefined) ?? '';
+  const [text, setText] = useState(() => dateOfBirthDisplay(value));
+  // A value set from outside (a reset, or the record loading) replaces what is shown.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== dateOfBirthValue(text)) setText(dateOfBirthDisplay(value));
   }
 
-  const change = (part: keyof Parts, value: string) => {
-    const next = { ...parts, [part]: value };
-    setParts(next);
-    field.onChange(valueOf(next));
-  };
-
-  const list = (label: string, part: keyof Parts, width: number, items: [string, string][]) => (
+  return (
     <TextField
-      select
-      label={label}
-      value={parts[part]}
-      onChange={(event) => change(part, event.target.value)}
+      label="Date of birth (optional)"
+      name={field.name}
+      inputRef={field.ref}
+      value={text}
+      placeholder="DD/MM/YYYY"
+      autoComplete="off"
+      onChange={(event) => {
+        const display = formatDateOfBirthInput(event.target.value);
+        setText(display);
+        const next = dateOfBirthValue(display);
+        setSeen(next);
+        field.onChange(next);
+      }}
       onBlur={field.onBlur}
       error={fieldState.invalid}
-      sx={{ width }}
-    >
-      <MenuItem value="">
-        <em>—</em>
-      </MenuItem>
-      {items.map(([value, text]) => (
-        <MenuItem key={value} value={value}>
-          {text}
-        </MenuItem>
-      ))}
-    </TextField>
-  );
-
-  return (
-    <Box role="group" aria-labelledby="date-of-birth-label">
-      <Typography id="date-of-birth-label" variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-        Date of birth (optional)
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-        {list(
-          'Day',
-          'day',
-          96,
-          DAYS.map((day) => [String(day), String(day)]),
-        )}
-        {list(
-          'Month',
-          'month',
-          160,
-          MONTHS.map((month, index) => [String(index + 1), month]),
-        )}
-        {list(
-          'Year',
-          'year',
-          120,
-          years.map((year) => [String(year), String(year)]),
-        )}
-      </Box>
-      <FormHelperText error={fieldState.invalid}>
-        {fieldState.error?.message ?? 'For example 23 April 1995. Leave all three empty to skip.'}
-      </FormHelperText>
-    </Box>
+      helperText={fieldState.error?.message ?? 'Day, month and year, for example 23/04/1995.'}
+      fullWidth
+      slotProps={{
+        htmlInput: { inputMode: 'numeric', maxLength: 10 },
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              <CakeOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
   );
 }

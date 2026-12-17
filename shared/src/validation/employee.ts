@@ -36,7 +36,7 @@ const employeeFields = {
   joinedAt: calendarDateSchema,
 };
 
-/** Optional everywhere: an empty box means not given. */
+/** DEC-088: optional everywhere; an empty box means not given. */
 const dateOfBirth = z
   .string()
   .nullish()

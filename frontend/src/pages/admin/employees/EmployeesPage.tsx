@@ -1,4 +1,5 @@
 import AddRounded from '@mui/icons-material/AddRounded';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
@@ -39,7 +40,8 @@ import { useListParams } from '../../../hooks/useListParams';
 import { teamChoices } from '../teams/team-options';
 import { useTeamOptions } from '../../../api/hooks/teams.api';
 import { useStatusChange } from '../useStatusChange';
-import { employeeOverviewPath } from './employee-links';
+import { employeeDetailsPath, employeeOverviewPath } from './employee-links';
+import { primaryTint } from '../../../app/theme';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
 import { SetPasswordDialog } from './SetPasswordDialog';
 import { employeeResource, useSendPasswordLink } from '../../../api/hooks/employees.api';
@@ -53,12 +55,36 @@ const COLUMNS: Column<EmployeeDto>[] = [
     id: 'employeeCode',
     header: 'ID',
     hideBelow: 'sm',
-    render: (employee) => employee.employeeCode ?? '—',
+    // DEC-089: a quiet tag, so the ID is easy to find without competing with the name.
+    render: (employee) =>
+      employee.employeeCode ? (
+        <Box
+          component="span"
+          sx={{
+            px: 1,
+            py: 0.25,
+            borderRadius: 1.5,
+            bgcolor: primaryTint(0.08),
+            color: 'primary.main',
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: 0.3,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {employee.employeeCode}
+        </Box>
+      ) : (
+        '—'
+      ),
   },
   {
     id: 'name',
     header: 'Name and email',
     sortField: 'name',
+    // On a phone the person gets the card's full width, so a long email is not broken mid-word.
+    onPhone: 'block',
     render: (employee) => (
       <PersonCell name={employee.name}>
         {/* ADM04: selecting an employee opens their full entry history. */}
@@ -67,11 +93,16 @@ const COLUMNS: Column<EmployeeDto>[] = [
           <Link
             component={RouterLink}
             to={employeeEntriesPath(employee.id)}
-            sx={{ fontWeight: 600 }}
+            underline="hover"
+            sx={{ fontWeight: 600, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
           >
             {employee.name}
           </Link>
-          <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+          <Typography
+            variant="body2"
+            component="span"
+            sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}
+          >
             {employee.email}
           </Typography>
         </Box>
@@ -88,7 +119,9 @@ const COLUMNS: Column<EmployeeDto>[] = [
     // The role sits under the team, so the table fits the page without scrolling sideways.
     render: (employee) => (
       <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-        <span>{employee.team?.name ?? '—'}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>
+          {employee.team?.name ?? 'No team'}
+        </Box>
         <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
           {ROLE_LABELS[employee.role]}
         </Typography>
@@ -216,6 +249,11 @@ export function EmployeesPage() {
               <RowActionsMenu
                 label={`Actions for ${employee.name}`}
                 actions={[
+                  {
+                    label: 'View details',
+                    icon: <BadgeOutlined fontSize="small" />,
+                    onClick: () => void navigate(employeeDetailsPath(employee.id)),
+                  },
                   {
                     label: 'View overview',
                     icon: <InsightsOutlined fontSize="small" />,

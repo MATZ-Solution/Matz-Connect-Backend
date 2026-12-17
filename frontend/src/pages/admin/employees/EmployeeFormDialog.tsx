@@ -18,12 +18,15 @@ import {
   type UpdateEmployeeData,
   type UpdateEmployeeInput,
 } from '@matz/shared';
-import { useState } from 'react';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNotify } from '../../../components/feedback/Notifier';
 import { FormDialog } from '../../../components/forms/FormDialog';
 import { changedFields } from '../../../components/forms/changed-fields';
 import { FormSelectField, FormTextField } from '../../../components/forms/fields';
+import { FormSection, FullWidth } from '../../../components/forms/FormSection';
 import { applyServerErrors } from '../../../components/forms/server-errors';
 import { browserTimeZone, useAppSettings } from '../../../hooks/useAppSettings';
 import { teamChoices } from '../teams/team-options';
@@ -102,8 +105,11 @@ export function EmployeeFormDialog({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { isSubmitting },
   } = useForm<UpdateEmployeeInput, unknown, UpdateEmployeeData>({
+    // A field is checked once it is left, then on every change: mistakes show early, not mid-word.
+    mode: 'onTouched',
     // The update schema validates every field and the D20 team rule; all fields are filled in.
     resolver: zodResolver(employee ? updateEmployeeSchema : newEmployeeSchema, {
       error: friendlyErrorMap,
@@ -123,7 +129,20 @@ export function EmployeeFormDialog({
     },
   });
   const role = useWatch({ control, name: 'role' });
+  const currentAddress = useWatch({ control, name: 'currentAddress' });
   const showStatus = !employee || isCurrentEmployee(employee.status);
+  // DEC-089: most people live where they come from, so one tick fills the second address.
+  const [sameAddress, setSameAddress] = useState(
+    Boolean(original?.currentAddress && original.currentAddress === original.permanentAddress),
+  );
+  useEffect(() => {
+    if (sameAddress) {
+      setValue('permanentAddress', currentAddress ?? '', {
+        shouldDirty: true,
+        shouldValidate: Boolean(currentAddress),
+      });
+    }
+  }, [sameAddress, currentAddress, setValue]);
 
   const onSubmit = handleSubmit(async (values: UpdateEmployeeData) => {
     setFormError(null);
@@ -170,90 +189,120 @@ export function EmployeeFormDialog({
       error={formError}
       onSubmit={onSubmit}
       onClose={onClose}
+      maxWidth="md"
     >
-      <FormTextField
-        control={control}
-        name="name"
-        label="Full name"
-        autoComplete="off"
-        autoFocus
-        refuse={NAME_REFUSAL}
-      />
-      <FormTextField
-        control={control}
-        name="email"
-        label="Work email"
-        type="email"
-        autoComplete="off"
-        helperText={
-          employee
-            ? 'This is their sign-in username.'
-            : 'They will receive an invitation to set their own password.'
-        }
-      />
-      <FormSelectField control={control} name="role" label="Role" options={ROLE_OPTIONS} />
-      <FormSelectField
-        control={control}
-        name="teamId"
-        label="Team"
-        options={teamChoices(teams.data, employee?.team ?? null)}
-        emptyOption={role && !roleRequiresTeam(role) ? 'No team' : undefined}
-        helperText={role && !roleRequiresTeam(role) ? 'Optional for Admins.' : undefined}
-      />
-      {showStatus && (
+      <FormSection title="Work">
+        <FullWidth>
+          <FormTextField
+            control={control}
+            name="name"
+            label="Full name"
+            autoComplete="off"
+            autoFocus
+            refuse={NAME_REFUSAL}
+            slotProps={{ htmlInput: { autoCapitalize: 'words', spellCheck: false } }}
+          />
+        </FullWidth>
+        <FullWidth>
+          <FormTextField
+            control={control}
+            name="email"
+            label="Work email"
+            type="email"
+            autoComplete="off"
+            helperText={
+              employee
+                ? 'This is their sign-in username.'
+                : 'They will receive an invitation to set their own password.'
+            }
+            slotProps={{
+              htmlInput: { inputMode: 'email', autoCapitalize: 'none', spellCheck: false },
+            }}
+          />
+        </FullWidth>
+        <FormSelectField control={control} name="role" label="Role" options={ROLE_OPTIONS} />
         <FormSelectField
           control={control}
-          name="status"
-          label="Status"
-          options={STATUS_OPTIONS}
-          helperText="Onboarding employees use the app exactly like Active ones."
+          name="teamId"
+          label={role && !roleRequiresTeam(role) ? 'Team (optional)' : 'Team'}
+          options={teamChoices(teams.data, employee?.team ?? null)}
+          emptyOption={role && !roleRequiresTeam(role) ? 'No team' : undefined}
         />
-      )}
-      <FormTextField
-        control={control}
-        name="joinedAt"
-        label="Joined"
-        type="date"
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
-      <DateOfBirthField control={control} name="dateOfBirth" />
-      <FormTextField
-        control={control}
-        name="cnic"
-        label="CNIC number"
-        autoComplete="off"
-        placeholder="12345-1234567-1"
-        refuse={CNIC_REFUSAL}
-        helperText="13 digits. The dashes go in by themselves."
-        slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 15 } }}
-      />
-      <FormTextField
-        control={control}
-        name="phone"
-        label="Contact number"
-        type="tel"
-        autoComplete="off"
-        placeholder="0300-1234567"
-        refuse={PHONE_REFUSAL}
-        helperText="A Pakistani mobile number."
-        slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 18 } }}
-      />
-      <FormTextField
-        control={control}
-        name="currentAddress"
-        label="Current address"
-        autoComplete="off"
-        multiline
-        minRows={2}
-      />
-      <FormTextField
-        control={control}
-        name="permanentAddress"
-        label="Permanent address"
-        autoComplete="off"
-        multiline
-        minRows={2}
-      />
+        {showStatus && (
+          <FormSelectField
+            control={control}
+            name="status"
+            label="Status"
+            options={STATUS_OPTIONS}
+            helperText="Onboarding works exactly like Active."
+          />
+        )}
+        <FormTextField
+          control={control}
+          name="joinedAt"
+          label="Joined"
+          type="date"
+          slotProps={{ inputLabel: { shrink: true } }}
+        />
+      </FormSection>
+      <FormSection title="Personal details">
+        <FormTextField
+          control={control}
+          name="cnic"
+          label="CNIC number"
+          autoComplete="off"
+          placeholder="12345-1234567-1"
+          refuse={CNIC_REFUSAL}
+          helperText="13 digits. The dashes go in by themselves."
+          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 15 } }}
+        />
+        <FormTextField
+          control={control}
+          name="phone"
+          label="Contact number"
+          type="tel"
+          autoComplete="off"
+          placeholder="0300-1234567"
+          refuse={PHONE_REFUSAL}
+          helperText="A Pakistani mobile number."
+          slotProps={{ htmlInput: { inputMode: 'tel', maxLength: 18 } }}
+        />
+        <DateOfBirthField control={control} name="dateOfBirth" />
+        <FullWidth>
+          <FormTextField
+            control={control}
+            name="currentAddress"
+            label="Current address"
+            autoComplete="off"
+            placeholder="House, street, area and city"
+            multiline
+            minRows={2}
+          />
+        </FullWidth>
+        <FullWidth>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={sameAddress}
+                onChange={(event) => setSameAddress(event.target.checked)}
+              />
+            }
+            label="Permanent address is the same"
+            sx={{ mt: -1 }}
+          />
+          {!sameAddress && (
+            <FormTextField
+              control={control}
+              name="permanentAddress"
+              label="Permanent address"
+              autoComplete="off"
+              placeholder="House, street, area and city"
+              multiline
+              minRows={2}
+            />
+          )}
+        </FullWidth>
+      </FormSection>
     </FormDialog>
   );
 }

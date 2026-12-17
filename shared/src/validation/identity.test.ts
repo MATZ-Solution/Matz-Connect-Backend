@@ -101,14 +101,23 @@ describe('address (DEC-082)', () => {
 describe('date of birth (DEC-082)', () => {
   const schema = dateOfBirthSchema(() => '2026-12-16');
 
-  it.each(['1995-04-23', '1960-01-01', '2010-12-16'])('takes %s', (date) => {
+  it.each(['1995-04-23', '1926-12-17', '2010-12-16'])('takes %s', (date) => {
     expect(schema.parse(date)).toBe(date);
+  });
+
+  it('moves its limits with today, so it still works decades from now (DEC-088)', () => {
+    const in2056 = dateOfBirthSchema(() => '2056-06-01');
+    expect(in2056.parse('2040-06-01')).toBe('2040-06-01');
+    expect(problem(in2056.safeParse('2040-06-02'))).toBe('They must be at least 16 years old');
+    expect(problem(in2056.safeParse('1956-06-01'))).toBe(
+      'Check the year: that would make them over 100',
+    );
   });
 
   it.each([
     ['not a date', '1995-02-30', 'Enter a valid date'],
     ['written another way', '23/04/1995', 'Enter a valid date'],
-    ['before 1900', '1899-12-31', 'Enter a date of birth after 1900'],
+    ['someone 100 or older', '1926-12-16', 'Check the year: that would make them over 100'],
     ['someone under 16', '2010-12-17', 'They must be at least 16 years old'],
     ['a date in the future', '2027-01-01', 'They must be at least 16 years old'],
   ])('refuses %s', (_name, date, message) => {
