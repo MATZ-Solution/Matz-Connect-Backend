@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import { useMatch } from 'react-router';
+import { useCurrentUser } from '../../context/AuthProvider';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { RouteTabs } from '../../components/layout/RouteTabs';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
@@ -10,10 +11,12 @@ import { useMyDetails } from '../../api/hooks/profile.api';
 import { ProfileOverview } from './overview/ProfileOverview';
 
 const PERIOD_KEYS = ['from', 'to'] as const;
+const DETAILS_PATH = '/profile/details';
 const ACCOUNT_PATH = '/profile/account';
 
 const TABS = [
   { value: 'overview', label: 'Overview', to: '/profile' },
+  { value: 'details', label: 'Personal details', to: DETAILS_PATH },
   { value: 'account', label: 'Account and password', to: ACCOUNT_PATH },
 ] as const;
 
@@ -25,6 +28,8 @@ const TABS = [
  */
 export function ProfilePage() {
   const onAccount = useMatch(ACCOUNT_PATH) !== null;
+  const onDetails = useMatch(DETAILS_PATH) !== null;
+  const active = onAccount ? 'account' : onDetails ? 'details' : 'overview';
   const { filters, setFilters } = useUrlFilters(PERIOD_KEYS);
 
   return (
@@ -33,7 +38,7 @@ export function ProfilePage() {
         title="My profile"
         description="Your work and learning, from the entries you have logged."
       />
-      <RouteTabs label="My profile" tabs={TABS} active={onAccount ? 'account' : 'overview'} />
+      <RouteTabs label="My profile" tabs={TABS} active={active} />
       {onAccount ? (
         <Box
           sx={{
@@ -45,8 +50,9 @@ export function ProfilePage() {
         >
           <AccountCard />
           <ChangePasswordCard />
-          <MyDetails />
         </Box>
+      ) : onDetails ? (
+        <MyDetails />
       ) : (
         <ProfileOverview subject={{ kind: 'me' }} filters={filters} onFiltersChange={setFilters} />
       )}
@@ -54,16 +60,22 @@ export function ProfilePage() {
   );
 }
 
-/** DEC-086: the person's own record, to read; the Admin is the one who changes it. */
+/**
+ * DEC-086: the person's own record, on its own tab, to read. Employees and Team Leads are told
+ * the Admin changes it; an Admin is not, as they change it themselves in Employees.
+ */
 function MyDetails() {
+  const { role } = useCurrentUser();
   const details = useMyDetails();
   if (!details.data) return null;
   return (
-    <Box sx={{ gridColumn: '1 / -1' }}>
-      <PersonalDetailsCard
-        details={details.data}
-        note="Only your Admin can change these. To correct anything, ask them."
-      />
-    </Box>
+    <PersonalDetailsCard
+      details={details.data}
+      note={
+        role === 'admin'
+          ? undefined
+          : 'Only your Admin can change these. To correct anything, ask them.'
+      }
+    />
   );
 }

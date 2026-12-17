@@ -60,6 +60,9 @@ export const appRoutes: RouteObject[] = [
               onDemand('/profile', async () => ({
                 Component: (await import('../pages/profile/ProfilePage')).ProfilePage,
               })),
+              onDemand('/profile/details', async () => ({
+                Component: (await import('../pages/profile/ProfilePage')).ProfilePage,
+              })),
               onDemand('/profile/account', async () => ({
                 Component: (await import('../pages/profile/ProfilePage')).ProfilePage,
               })),

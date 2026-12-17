@@ -23,13 +23,16 @@ const DETAILS = {
 };
 
 describe('personal details on the pages (DEC-086)', () => {
-  it('shows employees their own details on the Account tab, to read only', async () => {
+  it('shows employees their own details on the Personal details tab, to read only', async () => {
     stubApi({ role: 'employee', team: MERN }, (request) =>
       request.path === '/me/details' ? respond(200, { data: DETAILS }) : undefined,
     );
 
-    renderAppAt('/profile/account');
+    renderAppAt('/profile/details');
 
+    expect(
+      await screen.findByRole('tab', { name: 'Personal details', selected: true }),
+    ).toBeInTheDocument();
     const card = (await screen.findByRole('heading', { name: 'Personal details' })).closest(
       '.MuiPaper-root',
     ) as HTMLElement;
@@ -38,6 +41,20 @@ describe('personal details on the pages (DEC-086)', () => {
     expect(card).toHaveTextContent('Only your Admin can change these');
     expect(within(card).queryByRole('textbox')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Edit/ })).not.toBeInTheDocument();
+  });
+
+  it('shows an Admin their own details without the ask-your-Admin note', async () => {
+    stubApi({ role: 'admin' }, (request) =>
+      request.path === '/me/details' ? respond(200, { data: DETAILS }) : undefined,
+    );
+
+    renderAppAt('/profile/details');
+
+    const card = (await screen.findByRole('heading', { name: 'Personal details' })).closest(
+      '.MuiPaper-root',
+    ) as HTMLElement;
+    expect(card).toHaveTextContent('EMP07');
+    expect(card).not.toHaveTextContent('Only your Admin can change these');
   });
 
   it('gives the Admin a Details tab for each employee, with Edit beside it', async () => {
