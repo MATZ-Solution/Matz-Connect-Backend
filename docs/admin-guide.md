@@ -1,4 +1,4 @@
-# MATZ Daily Log — Admin guide
+# MATZ Connect — Admin guide
 
 This guide is for Admins. It covers the Admin area: people, teams, projects and skills, account
 access, correcting entries, reports and exports, and the audit log. Employees and Team Leads need

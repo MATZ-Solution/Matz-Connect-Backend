@@ -1,8 +1,8 @@
 {
   "packageId": "com.matzsolutions.dailylog",
   "host": "matz-daily-log.vercel.app",
-  "name": "MATZ Daily Log",
-  "launcherName": "Daily Log",
+  "name": "MATZ Connect",
+  "launcherName": "MATZ Connect",
   "display": "standalone",
   "themeColor": "#1f5d55",
   "themeColorDark": "#0d0f0b",

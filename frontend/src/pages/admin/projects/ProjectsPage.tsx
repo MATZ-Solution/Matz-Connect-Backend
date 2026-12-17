@@ -51,7 +51,7 @@ export function ProjectsPage() {
     <>
       <PageHeader
         title="Projects"
-        description="New projects can be selected on the daily log straight away."
+        description="New projects can be chosen in new log entries straight away."
         action={
           <Button
             variant="contained"

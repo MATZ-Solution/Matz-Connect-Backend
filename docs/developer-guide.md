@@ -165,7 +165,7 @@ Production start-up refuses a missing `COMPANY_NAME`, a bcrypt cost below 12, a 
 
 Invitations and password resets go through Google's SMTP server.
 
-1. Use a mailbox for the app, such as `dailylog@<company domain>` on Google Workspace or a new
+1. Use a mailbox for the app, such as `connect@matzsolutions.com` on Google Workspace or a new
    Gmail address, rather than a person's own inbox.
 2. Turn on 2-Step Verification for that account, then create an app password at
    [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), named
@@ -197,7 +197,7 @@ Deployment, with:
 
 - `COMPANY_NAME`: the company's name, shown on the sign-in screen, in the menu and in emails.
 - `COMPANY_TIMEZONE`: its timezone (default `Asia/Karachi`).
-- `APP_ORIGIN`: its own address, for example `https://dailylog.<company domain>`.
+- `APP_ORIGIN`: its own address, for example `https://connect.matzsolutions.com`.
 - `MAIL_FROM` and the SMTP settings: its own mailbox (see Email through Gmail).
 - `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL`: its first Admin, who then adds its teams,
   projects and people in the app (employees add their own skills).

@@ -60,7 +60,7 @@ describe('Get the app (DEC-035)', () => {
 
     const link = within(panel).getByRole('link', { name: /Download Android app/ });
     expect(link).toHaveAttribute('href', ANDROID_APP_PATH);
-    expect(link).toHaveAttribute('download', 'matz-daily-log.apk');
+    expect(link).toHaveAttribute('download', 'matz-connect.apk');
   });
 
   it('has a button for iPhone and iPad that shows how to Add to Home Screen', async () => {

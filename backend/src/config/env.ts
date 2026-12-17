@@ -96,7 +96,9 @@ const envSchema = z
     MONGODB_URI: z
       .string({ error: 'Required' })
       .regex(/^mongodb(\+srv)?:\/\//, 'Must be a mongodb:// or mongodb+srv:// connection string'),
-    APP_ORIGIN: z.url({ error: 'Must be a full address such as https://dailylog.example.com' }),
+    APP_ORIGIN: z.url({
+      error: 'Must be a full address such as https://connect.matzsolutions.com',
+    }),
     COMPANY_NAME: z.string().trim().min(1).max(FIELD_LIMITS.nameMaxLength).optional(),
     COMPANY_TIMEZONE: z
       .string()

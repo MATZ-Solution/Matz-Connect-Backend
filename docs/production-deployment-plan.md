@@ -14,7 +14,7 @@ Prices are approximate (late 2026) and change. Check each one at checkout before
 | **Hosting**                | Serves the web app and the API from one address                                                                                      | Vercel Hobby                  |
 | **Database**               | MongoDB as a replica set (the app uses transactions). 100 users for five years is about 625,000 entries, roughly 0.5 GB with indexes | Atlas M0 (512 MB, no backups) |
 | **Email sender**           | Invitations and password-reset links (the app never works without it)                                                                | A personal Gmail              |
-| **A web address**          | `https://dailylog.<company domain>`; email links and the sign-in cookie depend on it                                                 | `matz-daily-log.vercel.app`   |
+| **A web address**          | `https://connect.matzsolutions.com`; email links and the sign-in cookie depend on it                                                 | `matz-daily-log.vercel.app`   |
 | **Company-owned accounts** | So the project does not depend on one person's logins                                                                                | Personal accounts             |
 
 Nothing else is needed: no separate cache, queue or file storage.
@@ -67,11 +67,11 @@ sign-in on **every** account below.
    holds the build settings. Set **Functions region** to **Mumbai (bom1)**.
 3. **MongoDB Atlas**: a new organization and project, then **Create cluster**, choose **M10**, AWS,
    **Mumbai**, and keep **Cloud Backup** on. Under Backup, set a daily snapshot with 7-day retention.
-4. **Domain / DNS**: in Vercel, project **Settings, Domains**, add `dailylog.<company domain>`.
+4. **Domain / DNS**: in Vercel, project **Settings, Domains**, add `connect.matzsolutions.com`.
    Vercel shows one DNS record (a CNAME). Add it where the domain is managed. The HTTPS certificate
    is automatic.
 5. **Email**: choose one.
-   - _Google Workspace_: create a mailbox such as `dailylog@<company domain>`, turn on 2-Step
+   - _Google Workspace_: create a mailbox such as `connect@matzsolutions.com`, turn on 2-Step
      Verification, create an **App password** (`myaccount.google.com/apppasswords`). Host
      `smtp.gmail.com`, port `465`, secure `true`.
    - _Resend or Amazon SES_: add the company domain, then add the SPF and DKIM DNS records they show,
@@ -98,7 +98,7 @@ Project **Settings, Environment Variables**, for Production, mark the secrets **
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MONGODB_URI`                             | The new connection string (Sensitive)                                                                                                         |
 | `JWT_ACCESS_SECRET`                       | A new random 48+ character secret (Sensitive); make one with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `APP_ORIGIN`                              | `https://dailylog.<company domain>` (**required with a custom domain**: email links, CORS and cookies use it)                                 |
+| `APP_ORIGIN`                              | `https://connect.matzsolutions.com` (**required with a custom domain**: email links, CORS and cookies use it)                                 |
 | `COMPANY_NAME`                            | The company's name                                                                                                                            |
 | `COMPANY_TIMEZONE`                        | `Asia/Karachi` (or the company's zone)                                                                                                        |
 | `TRUST_PROXY`                             | `1`                                                                                                                                           |
@@ -106,7 +106,7 @@ Project **Settings, Environment Variables**, for Production, mark the secrets **
 | `MAIL_TRANSPORT`                          | `smtp`                                                                                                                                        |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | From the email provider in step 1                                                                                                             |
 | `SMTP_USER` / `SMTP_PASS`                 | The mailbox and its app password (`SMTP_PASS` Sensitive)                                                                                      |
-| `MAIL_FROM`                               | `MATZ Connect <dailylog@<company domain>>` (the sending address)                                                                              |
+| `MAIL_FROM`                               | `MATZ Connect <connect@matzsolutions.com>` (the sending address)                                                                              |
 
 Do **not** set any `DEMO_*` variable. Then **Deployments, Redeploy**.
 
@@ -132,7 +132,7 @@ arrives, run the last command again to resend it. Then delete `.env.production`.
 
 ### Step 5: Prove it works on the real address (about 30 minutes)
 
-1. `https://dailylog.<company domain>/api/v1/health` shows `{"status":"ok","database":"up"}`.
+1. `https://connect.matzsolutions.com/api/v1/health` shows `{"status":"ok","database":"up"}`.
 2. The CTO signs in, then creates the teams, projects and skills, then adds one test employee **using a
    real mailbox**. Check the invitation arrives (also the spam folder) and the link opens.
 3. As that test employee, log one entry of each type. As the Admin, open the Company dashboard and

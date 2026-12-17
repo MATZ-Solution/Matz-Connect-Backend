@@ -6,7 +6,8 @@ the Admin get dashboards, reports and exports built from those logs. (Formerly M
 **Deploying it?** Read **[DEPLOYMENT.md](DEPLOYMENT.md)**: one step-by-step guide, from accounts to
 the first Admin.
 
-**Live:** https://matz-daily-log.vercel.app
+**Live:** https://matz-daily-log.vercel.app (to move to `https://connect.matzsolutions.com`, see
+[DEPLOYMENT.md](DEPLOYMENT.md#5-your-own-address-optional))
 
 ## What it does
 

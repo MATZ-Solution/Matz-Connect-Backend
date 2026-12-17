@@ -60,7 +60,7 @@ const iconOnlyWhenNarrow = {
 } as const;
 
 /** The Android app file, served from the site itself (DEC-035). */
-export const ANDROID_APP_PATH = '/downloads/matz-daily-log.apk';
+export const ANDROID_APP_PATH = '/downloads/matz-connect.apk';
 
 function Option({
   icon,
@@ -326,7 +326,7 @@ export function GetAppButton({
                   <Button
                     component="a"
                     href={ANDROID_APP_PATH}
-                    download="matz-daily-log.apk"
+                    download="matz-connect.apk"
                     onClick={app.downloaded}
                     variant="outlined"
                     startIcon={<FileDownloadOutlined />}

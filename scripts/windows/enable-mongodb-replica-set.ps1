@@ -3,7 +3,7 @@
   Turns the local MongoDB Windows service into a single-node replica set.
 
 .DESCRIPTION
-  MATZ Daily Log uses MongoDB transactions (for the audit log and the D21 safety rules), and
+  MATZ Connect uses MongoDB transactions (for the audit log and the D21 safety rules), and
   transactions need a replica set. MongoDB Atlas already provides one; this script does the
   same for a local MongoDB Community Server installed as a Windows service.
 

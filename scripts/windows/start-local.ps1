@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Starts MATZ Daily Log on this computer and opens it in the browser.
+  Starts MATZ Connect on this computer and opens it in the browser.
 
 .DESCRIPTION
   Starts the local database and the demo server (each in its own window, so their output stays
@@ -98,7 +98,7 @@ function Start-Window([string]$Title, [string]$Command) {
 
 try {
   Set-Location $root
-  Write-Host 'MATZ Daily Log' -ForegroundColor Cyan
+  Write-Host 'MATZ Connect' -ForegroundColor Cyan
 
   # The build, the server and the seed all read these; set here they win over the .env files, so
   # the screen, the company name and the links in emails are the deployed app's.
@@ -120,7 +120,7 @@ try {
     Write-Host 'Database: already running.'
   } else {
     Write-Host 'Database: starting...'
-    Start-Window 'MATZ Daily Log - database' 'npm run db:dev -w @matz/api'
+    Start-Window 'MATZ Connect - database' 'npm run db:dev -w @matz/api'
     Wait-Until { Test-PortOpen $databasePort } 'The database' 30
   }
 
@@ -143,7 +143,7 @@ try {
     }
   } else {
     Write-Host 'Server: starting...'
-    Start-Window 'MATZ Daily Log - server (emails appear here)' 'npm run demo:start -w @matz/api'
+    Start-Window 'MATZ Connect - server (emails appear here)' 'npm run demo:start -w @matz/api'
   }
 
   for ($left = $startDelaySeconds; $left -gt 0; $left--) {
