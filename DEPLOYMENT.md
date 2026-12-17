@@ -1,139 +1,280 @@
 # Deploying MATZ Connect
 
-For the person putting MATZ Connect online. Follow it top to bottom; each step says what to do and
-how to check it worked. It takes about an hour the first time.
+For the team putting MATZ Connect online. Follow it top to bottom; each step says what to do and how
+to check it worked. Plan about two hours the first time.
 
-**What you are deploying:** one web address that serves the app and its API, on **Vercel**, with
-the data in **MongoDB Atlas** and email sent through a **Gmail or Google Workspace** mailbox.
+**What you are deploying:** one Node.js app that serves both the website and its API from one
+address (for example `https://connect.matzsolutions.com`), a MongoDB database, and email sent
+through a Gmail or Google Workspace mailbox.
 
-> Work from the GitHub repository (`git clone`), never from a copied project folder. A copied
-> folder can contain private files (database passwords, the Android signing key) that must not be
-> uploaded anywhere.
+**Two ways to host it. Choose one:**
 
-## 1. What you need first
+|                    | **A. Own cloud server (recommended)**             | **B. Vercel + MongoDB Atlas**                         |
+| ------------------ | ------------------------------------------------- | ----------------------------------------------------- |
+| What runs where    | App, MongoDB and web server on one Linux server   | App on Vercel, database on Atlas                      |
+| Monthly cost       | Only the server (about $6–12)                     | Vercel Pro + an Atlas tier with backups               |
+| Who looks after it | Your team: updates and backups (scripts included) | Mostly the providers                                  |
+| Today              | Not set up yet                                    | The demo at `matz-daily-log.vercel.app` runs this way |
 
-| Account                                                           | Why                                                                    | Who owns it |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------- |
-| GitHub access to this repository                                  | Vercel builds from it                                                  | The company |
-| [Vercel](https://vercel.com), **Pro plan**                        | Hosting. The free Hobby plan forbids commercial use                    | The company |
-| [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)              | The database. Use a paid tier with backups (Flex or M10) for real data | The company |
-| A Google mailbox for the app, such as `connect@matzsolutions.com` | Sends invitations and password resets                                  | The company |
+The app is the same code either way; only `MONGODB_URI` and a few settings differ.
 
-Install **Node.js 22** on your computer to run the one-time Admin set-up (step 6).
+> Work from the GitHub repository (`git clone`), never from a copied project folder. A copied folder
+> can contain private files (database passwords, the Android signing key) that must not go anywhere.
 
-## 2. Create the database (Atlas)
+## Files for the deployment team
 
-1. Create a cluster in the region nearest the office (for Pakistan: AWS Mumbai, `ap-south-1`).
-2. **Database Access → Add user:** a generated password, role "Read and write to any database".
-3. **Network Access:** add `0.0.0.0/0`. Vercel has no fixed addresses, so the long generated
-   password is what protects the database.
-4. **Connect → Drivers:** copy the connection string, put the password in, and add a database
-   name before the `?`:
+| File                                  | What it is                                                                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `DEPLOYMENT.md` (this file)           | The steps, in order                                                                                         |
+| `deploy/production.env.example`       | Every app setting, each marked REQUIRED or OPTIONAL and explained. Fill it in; never commit the filled copy |
+| `deploy/mongod.conf.example`          | MongoDB settings for option A: reachable only from the server, passwords on, replica set                    |
+| `deploy/backup-mongodb.sh.example`    | Nightly database backup for option A, keeping 14 days                                                       |
+| `deploy/matz-connect.service.example` | Keeps the app running and restarts it after a crash or reboot (option A)                                    |
+| `deploy/nginx.conf.example`           | Web server with free HTTPS in front of the app (option A)                                                   |
+| `docs/go-live-checklist.md`           | What must be true before real people use it                                                                 |
+| `docs/developer-guide.md`             | Background: security design, email, load testing                                                            |
 
+## Before either option
+
+1. **A Google mailbox for the app**, such as `connect@matzsolutions.com`. Turn on **2-Step
+   Verification**, then make an **app password** named "MATZ Connect" at
+   [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) and keep its 16
+   letters (shown once). On Google Workspace an administrator may have to allow app passwords.
+2. **A secret for sign-ins.** On any computer with Node.js:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
    ```
-   mongodb+srv://<user>:<password>@<cluster>/matz_connect?retryWrites=true&w=majority
+
+3. **The address**, for example `connect.matzsolutions.com`, and someone who can change the DNS of
+   `matzsolutions.com`.
+
+Keep the app password, the secret and (later) the database passwords in a password manager only.
+
+---
+
+## Option A: own cloud server
+
+A Linux server with **Ubuntu 22.04 or 24.04**, at least **1 CPU, 2 GB memory and 25 GB disk**, from
+any provider (DigitalOcean, AWS Lightsail, Hetzner, a local data centre…). Run the commands on the
+server over SSH as a user with `sudo`.
+
+### A1. Prepare the server
+
+```bash
+sudo apt-get update && sudo apt-get -y upgrade
+sudo apt-get install -y git nginx certbot python3-certbot-nginx curl gnupg openssl
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs
+sudo useradd --system --create-home --home-dir /opt/matz-connect matz
+
+# Firewall: only SSH and the website. The database port is never opened.
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw --force enable
+```
+
+**Check:** `node --version` shows `v22…`.
+
+### A2. Get the code
+
+```bash
+sudo -u matz git clone https://github.com/hasanwebpro/matz-connect.git /opt/matz-connect/app
+cd /opt/matz-connect/app
+```
+
+All later commands run from this folder.
+
+### A3. Install MongoDB 8.0
+
+For Ubuntu 22.04 keep `jammy` below; for 24.04 write `noble` instead.
+
+```bash
+curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
+  | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
+echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/8.0 multiverse" \
+  | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+sudo apt-get update && sudo apt-get install -y mongodb-org
+```
+
+### A4. Set MongoDB up for the app
+
+The app saves related changes together (transactions), which MongoDB allows only on a **replica
+set**. A single server on its own is a valid replica set. MongoDB will also require a password.
+
+1. **The key file** that a password-protected replica set needs, and the settings:
+
+   ```bash
+   sudo sh -c 'openssl rand -base64 756 > /etc/mongod.key'
+   sudo chown mongodb:mongodb /etc/mongod.key && sudo chmod 400 /etc/mongod.key
+   sudo cp deploy/mongod.conf.example /etc/mongod.conf
+   sudo systemctl enable --now mongod
    ```
 
-   Keep it private. It goes into Vercel as `MONGODB_URI`.
+2. **Start the replica set and create two users.** Open the MongoDB shell with `mongosh` and run
+   these one line at a time. Each `passwordPrompt()` asks you to type a password: use long ones
+   made of **letters and digits only**, and keep them in the password manager.
 
-## 3. Create the email password (Google)
+   ```js
+   rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] })
+   use admin
+   db.createUser({ user: 'admin', pwd: passwordPrompt(), roles: ['root'] })
+   db.auth('admin', passwordPrompt())
+   db.createUser({ user: 'matz', pwd: passwordPrompt(), roles: [{ role: 'readWrite', db: 'matz_connect' }] })
+   exit
+   ```
 
-1. Sign in to the app's mailbox and turn on **2-Step Verification**.
-2. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), create an
-   app password named "MATZ Connect", and copy the 16 characters (shown once). On Google
-   Workspace an administrator may have to allow app passwords first.
+   Wait about 5 seconds after `rs.initiate` before the next line. `admin` is for your team only;
+   the app uses `matz`, which can reach nothing but its own database.
 
-## 4. Create the Vercel project
-
-1. In Vercel: **Add New → Project**, import this GitHub repository. Leave the framework,
-   root directory and commands as they are: `vercel.json` sets them.
-2. **Settings → Functions → Function Region:** the same region as the database (Mumbai, `bom1`).
-3. **Settings → Environment Variables**, for all environments:
-
-| Variable                                  | Value                                                                                        |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`                             | The connection string from step 2. Mark it **Sensitive**                                     |
-| `JWT_ACCESS_SECRET`                       | A new random secret, see below. Mark it **Sensitive**                                        |
-| `COMPANY_NAME`                            | `MATZ Solutions`                                                                             |
-| `COMPANY_TIMEZONE`                        | `Asia/Karachi`                                                                               |
-| `MONGODB_MAX_POOL_SIZE`                   | `5`                                                                                          |
-| `TRUST_PROXY`                             | `1`                                                                                          |
-| `MAIL_TRANSPORT`                          | `smtp`                                                                                       |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | `smtp.gmail.com` / `465` / `true`                                                            |
-| `SMTP_USER`                               | The mailbox address                                                                          |
-| `SMTP_PASS`                               | The app password from step 3, without spaces. Mark it **Sensitive**                          |
-| `MAIL_FROM`                               | `MATZ Connect <the same mailbox address>`                                                    |
-| `APP_ORIGIN`                              | Only if you add your own domain: `https://connect.matzsolutions.com`. Otherwise leave it out |
-
-Make the secret with:
+**Check** (prints `1`):
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+mongosh "mongodb://matz:<matz password>@127.0.0.1:27017/matz_connect?replicaSet=rs0&authSource=admin" --quiet --eval "db.runCommand({ ping: 1 }).ok"
 ```
 
-Do not set `NODE_ENV`; Vercel sets it. Every setting is explained in `backend/.env.example`.
-
-4. **Deploy.** From then on, every push to `main` deploys by itself.
-
-**Check:** open `https://<your-project>.vercel.app/api/v1/health`. It must answer
-`{"status":"ok","database":"up"}`. If it answers 503, open the deployment's **Logs**: the first line
-says which setting is missing or wrong ("MATZ Connect could not start: …"). If Vercel asks you to
-sign in to Vercel, turn off **Settings → Deployment Protection → Vercel Authentication** for
-production.
-
-## 5. Your own address (optional)
-
-**Settings → Domains → Add**, for example `connect.matzsolutions.com`, and add the DNS record Vercel
-shows at your domain registrar. Then set `APP_ORIGIN` to that address and redeploy, so emailed links
-use it. If the Android app is used, its settings must point to the new address too (see
-`android/README.md`) and it must be rebuilt.
-
-## 6. Create the first Admin
-
-On your computer, in the cloned repository:
+### A5. Settings and build
 
 ```bash
-npm ci
-npm run build
+sudo -u matz cp deploy/production.env.example backend/.env
+sudo -u matz nano backend/.env
 ```
 
-Create `backend/.env` with the same `MONGODB_URI`, `JWT_ACCESS_SECRET` and email settings as
-Vercel, plus `APP_ORIGIN` (the live address), `NODE_ENV=production`, `COMPANY_NAME`,
-`FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL`. Then:
+Fill in every **REQUIRED** setting; the file explains each one. For this option:
+
+- `MONGODB_URI`: the line marked **A**, with the `matz` password from step A4.
+- `APP_ORIGIN`: `https://connect.matzsolutions.com` (your chosen address).
+- `JWT_ACCESS_SECRET`: the secret you made before starting.
+- `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`: the mailbox and its app password.
+- `FIRST_ADMIN_NAME`, `FIRST_ADMIN_EMAIL`: the first Admin (step A8).
+
+Then:
 
 ```bash
-npm run setup:admin
+sudo chmod 600 backend/.env
+sudo -u matz npm ci --include=dev
+sudo -u matz npm run build
 ```
 
-The Admin gets an email with a link to choose their password. Running it again never creates a
-second Admin. Delete `backend/.env` from your computer afterwards.
+`COMPANY_NAME` must be set before `npm run build`: the website reads it while it is built.
 
-**Check:** the Admin signs in, adds a team, then adds an employee (name, email, CNIC, contact
-number, both addresses). The employee receives an invitation email.
+### A6. Keep the app running
 
-## 7. Before real people use it
+```bash
+sudo cp deploy/matz-connect.service.example /etc/systemd/system/matz-connect.service
+sudo systemctl daemon-reload && sudo systemctl enable --now matz-connect
+```
 
-- Atlas: backups on, kept at least 7 days. Do one test restore to a new cluster and note how long
-  it took.
-- Atlas and Vercel: two people in the company have owner access, with two-step sign-in.
-- Keep the secrets (`MONGODB_URI`, `JWT_ACCESS_SECRET`, `SMTP_PASS`) only in Vercel and a
-  password manager.
+**Check:** `curl http://127.0.0.1:4000/api/v1/health` answers `{"status":"ok","database":"up"}`.
+If not, run `journalctl -u matz-connect -n 50`: the first lines name the setting that is missing or
+wrong.
+
+### A7. The address and HTTPS
+
+1. Where `matzsolutions.com`'s DNS is managed, add an **A record**: name `connect`, value the
+   server's public IP. It can take up to an hour to work.
+2. On the server (put a real email address for certificate notices):
+
+   ```bash
+   sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/matz-connect
+   sudo ln -s /etc/nginx/sites-available/matz-connect /etc/nginx/sites-enabled/
+   sudo rm -f /etc/nginx/sites-enabled/default
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d connect.matzsolutions.com --redirect -m it@matzsolutions.com --agree-tos -n
+   ```
+
+**Check:** `https://connect.matzsolutions.com/api/v1/health` in a browser shows
+`{"status":"ok","database":"up"}`, with the padlock. The certificate renews by itself.
+
+### A8. The first Admin
+
+```bash
+sudo -u matz npm run setup:admin
+```
+
+The Admin gets an email with a link to choose their password. Running it again never makes a second
+Admin.
+
+**Check:** the Admin signs in, adds a team, then an employee (name, email, CNIC, contact number and
+both addresses). The employee receives an invitation email.
+
+### A9. Backups (do not skip)
+
+Follow the notes at the top of `deploy/backup-mongodb.sh.example`: a nightly backup at 02:00 that
+keeps 14 days. Also copy `/var/backups/matz` somewhere else (another server or cloud storage) every
+day; a backup kept only on the same disk is lost with it. Restore one backup to a test database once
+to prove it works.
+
+### Updating the app later (option A)
+
+```bash
+cd /opt/matz-connect/app
+sudo -u matz git pull
+sudo -u matz npm ci --include=dev
+sudo -u matz npm run build
+sudo systemctl restart matz-connect
+```
+
+**Roll back:** `sudo -u matz git checkout <previous commit>`, then the same build and restart.
+
+### Moving the current demo data across (optional)
+
+The demo on Atlas holds the 5 starting accounts. To bring them over instead of starting empty, run
+this on the server once, with the Atlas address that the project owner gives you privately:
+
+```bash
+mongodump --uri "<Atlas address>" --db matz_dailylog --archive=demo.gz --gzip
+mongorestore --uri "mongodb://matz:<matz password>@127.0.0.1:27017/?replicaSet=rs0&authSource=admin" \
+  --archive=demo.gz --gzip --nsFrom='matz_dailylog.*' --nsTo='matz_connect.*'
+rm demo.gz
+```
+
+Then skip step A8: the Admin account already exists, with the same password as on the demo.
+
+---
+
+## Option B: Vercel + MongoDB Atlas
+
+How the current demo runs. Less to look after, but two monthly subscriptions.
+
+1. **Atlas:** create a cluster near the office (AWS Mumbai, `ap-south-1`), a database user with a
+   generated password, **Network Access** `0.0.0.0/0` (Vercel has no fixed addresses), then
+   **Connect → Drivers** and copy the address with `matz_connect` as the database name before the
+   `?`. Use a paid tier with backups (Flex or M10) for real data.
+2. **Vercel (Pro plan; the free plan forbids commercial use):** **Add New → Project**, import the
+   GitHub repository and leave the commands as they are (`vercel.json` sets them). **Settings →
+   Functions → Region:** Mumbai (`bom1`).
+3. **Settings → Environment Variables:** every REQUIRED setting in `deploy/production.env.example`
+   except `NODE_ENV`, `PORT` and `WEB_DIST_DIR`, which Vercel handles. Use the `MONGODB_URI` line
+   marked **B**, add `MONGODB_MAX_POOL_SIZE=5`, and mark the secrets **Sensitive**. Leave out
+   `APP_ORIGIN` until a custom domain is added.
+4. **Deploy.** Every push to `main` then deploys by itself.
+5. **Own address:** **Settings → Domains → Add** `connect.matzsolutions.com`, add the record Vercel
+   shows at the DNS provider, set `APP_ORIGIN` to it and redeploy.
+6. **First Admin:** on any computer with Node.js 22, clone the repository, put the same settings
+   plus `NODE_ENV=production`, `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` in `backend/.env`, run
+   `npm ci && npm run setup:admin`, then delete `backend/.env`.
+
+**Check:** `https://<project>.vercel.app/api/v1/health` answers `{"status":"ok","database":"up"}`.
+If it answers 503, the deployment's **Logs** name the problem. If Vercel asks visitors to sign in,
+turn off **Settings → Deployment Protection → Vercel Authentication** for production.
+**Roll back:** **Deployments** → the last good one → **⋯ → Instant Rollback**.
+
+---
+
+## After it is live
+
+- **Android app:** it opens the address it was built with (`matz-daily-log.vercel.app` today).
+  Rebuild it for the new address (`android/README.md`) and put the new file on the site.
+- At least two people in the company have access to the server (option A) or to Vercel and Atlas
+  (option B), each with two-step sign-in.
 - Go through [docs/go-live-checklist.md](docs/go-live-checklist.md).
-
-## Updating and rolling back
-
-- **Update:** push or merge to `main`. Vercel builds and deploys it in about two minutes.
-- **Roll back:** Vercel → **Deployments** → the last good one → **⋯ → Instant Rollback**. Nothing is
-  rebuilt and the database is untouched.
 
 ## If something goes wrong
 
-| What you see                   | What to do                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| Health check answers 503       | Read the first line of the deployment's Logs; fix that setting and redeploy         |
-| `"database":"down"`            | Check `MONGODB_URI` and Atlas Network Access (`0.0.0.0/0`)                          |
-| Invitation emails never arrive | Check `SMTP_USER`, `SMTP_PASS` and that `MAIL_FROM` uses the same address           |
-| A person cannot sign in        | The Admin uses **Employees → ⋯ → Send password reset link** or **Set new password** |
-
-More detail: [docs/developer-guide.md](docs/developer-guide.md) (security, backups, load testing)
-and [docs/production-deployment-plan.md](docs/production-deployment-plan.md) (costs and options).
+| What you see                                                       | What to do                                                                                                             |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Health check fails or answers 503                                  | Read the first log lines (`journalctl -u matz-connect -n 50`, or Vercel's Logs); fix that setting; restart or redeploy |
+| `"database":"down"`                                                | Check `MONGODB_URI`: the `matz` password, `replicaSet=rs0` and `authSource=admin` (A), or Atlas Network Access (B)     |
+| "Transaction numbers are only allowed on a replica set" in the log | MongoDB is not running as a replica set: redo step A4                                                                  |
+| Invitation emails never arrive                                     | Check `SMTP_USER`, `SMTP_PASS` (the app password, no spaces) and that `MAIL_FROM` uses the same address                |
+| A person cannot sign in                                            | The Admin uses **Employees → ⋯ → Send password reset link** or **Set new password**                                    |
+| The website shows the wrong company name                           | `COMPANY_NAME` changed after building: build again (A) or redeploy (B)                                                 |

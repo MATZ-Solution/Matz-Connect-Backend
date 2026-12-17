@@ -23,7 +23,7 @@ Admins and Team Leads as pop-ups and in a bell, and keeps an audit log of every 
 ## Built with
 
 MERN, in TypeScript: **React 19** + MUI (web app), **Node 22** + **Express 5** (API),
-**MongoDB** with Mongoose (database; Atlas in production). Tests use Vitest and Playwright.
+**MongoDB** with Mongoose (database: MongoDB on your own server, or Atlas). Tests use Vitest and Playwright.
 
 ```
 frontend/   the React web app (Vite)
@@ -33,6 +33,7 @@ e2e/        browser tests (Playwright)
 docs/       guides and decision records
 api/        the one-line entry Vercel uses to run the API
 android/    settings for rebuilding the Android app file
+deploy/     production settings template and cloud-server setup files
 ```
 
 ## Run it on your computer
@@ -83,13 +84,12 @@ or `ayesha.khan@matzsolutions.com` (Employee).
 
 The app runs as **one address**: static web files plus the API, with MongoDB behind it. The full
 step-by-step guide is **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+Every production setting is explained in
+[`deploy/production.env.example`](deploy/production.env.example).
 
-- **On Vercel** (what is live now): follow [docs/deploy-vercel.md](docs/deploy-vercel.md).
-- **For real company use**, with paid hosting and backups: follow the
-  [production deployment plan](docs/production-deployment-plan.md), then tick through the
-  [go-live checklist](docs/go-live-checklist.md).
-- **On an always-on server** (Render, Railway, a VPS): see the
-  [developer guide](docs/developer-guide.md#deployment-on-an-always-on-server-render-or-railway--mongodb-atlas-d24).
+- **Own cloud server with its own MongoDB** (recommended for company use): DEPLOYMENT.md, option A.
+- **Vercel + MongoDB Atlas** (how the demo runs now): DEPLOYMENT.md, option B.
+- Then tick through the [go-live checklist](docs/go-live-checklist.md).
 
 Whichever host you use:
 

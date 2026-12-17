@@ -1,0 +1,26 @@
+# Keeps MATZ Connect running on your own cloud server, and starts it again after a crash or reboot.
+#
+# 1. Change User= and WorkingDirectory= below if the app is installed elsewhere.
+# 2. sudo cp deploy/matz-connect.service.example /etc/systemd/system/matz-connect.service
+# 3. sudo systemctl daemon-reload && sudo systemctl enable --now matz-connect
+# 4. Check it:  systemctl status matz-connect      Logs:  journalctl -u matz-connect -f
+#
+# Settings come from backend/.env (copied from deploy/production.env.example).
+
+[Unit]
+Description=MATZ Connect
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matz
+WorkingDirectory=/opt/matz-connect/app/backend
+ExecStart=/usr/bin/node --env-file=.env dist/server.js
+Restart=on-failure
+RestartSec=5
+# The app needs no special rights.
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

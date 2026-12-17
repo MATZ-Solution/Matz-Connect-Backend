@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Daily backup of the MATZ Connect database, keeping the last 14 days.
+#
+# 1. sudo cp deploy/backup-mongodb.sh.example /usr/local/bin/matz-backup && sudo chmod 700 /usr/local/bin/matz-backup
+# 2. Put the app's database address (the same MONGODB_URI as backend/.env) in a file only root
+#    can read:   sudo sh -c 'echo "MONGODB_URI=..." > /etc/matz-backup.env && chmod 600 /etc/matz-backup.env'
+# 3. Run it every night at 02:00:   sudo crontab -e   and add the line:
+#      0 2 * * * /usr/local/bin/matz-backup >> /var/log/matz-backup.log 2>&1
+# 4. Copy the backups off the server too (another server or cloud storage): a backup kept only on
+#    the same disk is lost with that disk.
+#
+# Restore one (this REPLACES what is in the database):
+#   mongorestore --uri "$MONGODB_URI" --archive=/var/backups/matz/matz-YYYY-MM-DD.gz --gzip --drop
+
+set -euo pipefail
+
+source /etc/matz-backup.env
+BACKUP_DIR=/var/backups/matz
+KEEP_DAYS=14
+
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+mongodump --uri "$MONGODB_URI" --archive="$BACKUP_DIR/matz-$(date +%F).gz" --gzip
+find "$BACKUP_DIR" -name 'matz-*.gz' -mtime +"$KEEP_DAYS" -delete
+echo "$(date -Is) backup done"
