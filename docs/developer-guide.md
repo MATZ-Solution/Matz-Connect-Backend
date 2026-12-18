@@ -1,15 +1,13 @@
 # Developer and operations guide
 
 The details behind the [README](../README.md): running a local database, testing, load testing,
-security design, hosting on an always-on server, email, one installation per company, and
-backups. To put it online, see [DEPLOYMENT.md](../DEPLOYMENT.md).
+security design, email, one installation per company, and backups. To put it online, see [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 - [A local MongoDB](#a-local-mongodb)
 - [Older CPUs](#older-cpus-before-2013)
 - [Testing](#testing)
 - [Load testing](#load-testing-nfr01-nfr03)
 - [Security design](#security-design-section-8-d06d08)
-- [Deployment on an always-on server](#deployment-on-an-always-on-server-render-or-railway--mongodb-atlas-d24)
 - [Email through Gmail](#email-through-gmail-dec-017)
 - [Setting it up for another company](#setting-it-up-for-another-company-dec-018)
 - [Backups and restore](#backups-and-restore-nfr05)
@@ -20,13 +18,9 @@ backups. To put it online, see [DEPLOYMENT.md](../DEPLOYMENT.md).
 The app needs MongoDB 8.0 running as a replica set (transactions need one). MongoDB Atlas is the
 easy way. To run one on your own computer instead:
 
-**A local install on Windows:**
-
-1. Install MongoDB Community Server **8.0.x**
-   (`winget install --id MongoDB.Server -e --version 8.0.23`). Newer 8.x releases may need a newer
-   Windows than Windows 10.
-2. In PowerShell **as Administrator**, run `scripts\windows\enable-mongodb-replica-set.ps1`.
-3. Then run `npm run db:init-replica-set -w @matz/api` (not as Administrator).
+**A local install:** install MongoDB Community Server **8.0.x**, enable a single-node replica set
+(`replication.replSetName: rs0` in its configuration file), restart it, then run
+`npm run db:init-replica-set -w @matz/api`.
 
 On a computer older than 2013, see [Older CPUs](#older-cpus-before-2013) below: MongoDB 5.0 and
 newer do not run on it.
@@ -37,7 +31,7 @@ MongoDB 5.0 and newer need an Intel Haswell (2013), AMD Bulldozer or newer CPU. 
 such as the Sandy Bridge Core i5-2400 this project was started on, `mongod` stops with error
 `0xC000001D` (illegal instruction) on ordinary writes of moderate size and when it recovers
 after an unclean stop, and then fails on every start. The cause is one instruction in the
-program itself (BMI2 `BZHI`), so no setting avoids it. Production is not affected: Atlas runs
+program itself (BMI2 `BZHI`), so no setting avoids it. Production servers run
 on current hardware.
 
 MongoDB 4.4 predates the requirement and is the oldest server the app's driver supports (the app
@@ -76,25 +70,8 @@ npm test
   NFR07). They also cover lockout, token rotation and reuse detection, the D21 safety rules
   (including two Admins acting at once), the audit trail, report figures (D01, D02, D17) and
   exports (formula escaping, scope limited to what the caller may see).
-- **Web:** API client (token refresh, offline errors, downloads), navigation by role,
-  redirects, tables, the sign-in and entry forms, dashboards with their tables (UI08), exports,
-  the Team area, Admin corrections and the Audit Log.
-- **End to end (VA04):** Playwright drives the built app in a real browser: signing in, logging
-  an entry on a phone-sized screen, and the Team and Company dashboards. It also checks NFR02:
-  on an emulated phone over slow 4G with a 4x slower CPU and an empty cache, New Log Entry must
-  reach Largest Contentful Paint within 2.5 s. It seeds its own database and starts the
-  production build of the API on port 4180. `npm run e2e` builds and runs it; CI runs it on
-  every pull request.
-  - Browsers (D23, NFR15): the desktop tests run in Chromium, Firefox and WebKit (Safari's
-    engine), and the phone test on a Pixel 7 and an iPhone 13 profile. CI runs them all. Locally,
-    `npm run e2e:install -w @matz/e2e` downloads the three browsers into `node_modules`; or set
-    `E2E_BROWSER_CHANNEL=msedge` and run only the Chromium projects in the installed Microsoft
-    Edge: `npm run e2e -w @matz/e2e -- --project=chromium --project=mobile-chrome`.
-  - Database: a throwaway in-memory MongoDB, or set `E2E_MONGODB_URI` to a replica-set database
-    whose name ends in `e2e`, for example `mongodb://127.0.0.1:27017/matz_e2e?replicaSet=rs0`.
-- **Accessibility (NFR14):** axe checks every screen, as the role that uses it and with data on
-  screen, and fails on any serious or critical issue. jsdom cannot measure colour contrast, so
-  that is checked with Lighthouse on staging.
+
+The website has its own tests in the Frontend repository.
 
 The API tests use `TEST_MONGODB_URI` from `backend/.env.test` when it is set (for example
 `mongodb://127.0.0.1:27017/?replicaSet=rs0`), creating and dropping a database per test file.
@@ -141,26 +118,6 @@ minimum: the heavy writes make the crash described under "Older CPUs" almost cer
 - Helmet security headers, a CORS allowlist containing only the app's address, HTTPS redirect and
   HSTS in production, and request logs that never contain tokens or passwords.
 
-## Deployment on an always-on server (Render or Railway + MongoDB Atlas, D24)
-
-The API serves the built web app from the same address, so the refresh cookie can stay
-`SameSite=Strict` and no cross-origin access is needed.
-
-- **Build command:** `npm ci --include=dev && npm run build` (with `NODE_ENV=production` set,
-  plain `npm ci` would skip the build tools).
-- **Start command:** `npm start`
-- **Health check path:** `/api/v1/health`
-- **Environment:** `NODE_ENV=production`, `COMPANY_NAME`, `MONGODB_URI` (Atlas),
-  `APP_ORIGIN=https://<your address>`, `JWT_ACCESS_SECRET`, `TRUST_PROXY=1`,
-  `WEB_DIST_DIR=../frontend/dist`, `MONGOMS_DISABLE_POSTINSTALL=1`, and the email settings below. The
-  platform sets `PORT`. On Render, `APP_ORIGIN` defaults to the service's own address.
-- **Plan:** a paid instance. Free instances sleep (NFR04), and Render's free plan blocks email.
-- After the first deploy, run `npm run setup:admin` once in the service shell, with
-  `FIRST_ADMIN_NAME` and `FIRST_ADMIN_EMAIL` set.
-
-Production start-up refuses a missing `COMPANY_NAME`, a bcrypt cost below 12, a non-HTTPS
-`APP_ORIGIN`, and console email.
-
 ## Email through Gmail (DEC-017)
 
 Invitations and password resets go through Google's SMTP server.
@@ -185,15 +142,14 @@ Invitations and password resets go through Google's SMTP server.
 
 Gmail sends as the signed-in address, so `MAIL_FROM` must use it, or an alias added under
 Gmail's "Send mail as". A Gmail account can send about 500 emails a day and a Workspace account
-2,000, far more than invitations and resets need. The host must allow outgoing SMTP: Render's
-paid plans do, its free plan does not. If the server cannot be reached, the app stops trying
+2,000, far more than invitations and resets need. The host must allow outgoing SMTP. If the server cannot be reached, the app stops trying
 after 10 seconds and tells the Admin the email was not sent (ERR11).
 
 ## Setting it up for another company (DEC-018)
 
 Each company gets its own installation: its own server and its own database. No company can
 ever see another's data, and each one can be updated, backed up or removed on its own. Follow
-Deployment, with:
+[DEPLOYMENT.md](../DEPLOYMENT.md), with:
 
 - `COMPANY_NAME`: the company's name, shown on the sign-in screen, in the menu and in emails.
 - `COMPANY_TIMEZONE`: its timezone (default `Asia/Karachi`).
@@ -206,32 +162,24 @@ The product name, MATZ Connect, and its look stay the same for every company.
 
 ## Backups and restore (NFR05)
 
-Use an Atlas tier with automated backups, kept for at least 7 days (RPO 24 h, RTO 4 h).
-To restore: in Atlas, open **Backup → Snapshots**, restore the chosen snapshot to a new
-cluster, then point `MONGODB_URI` at it and restart the app. Before go-live, do this once on
-staging and record how long it took (VA07).
-
-For a manual copy, use `mongodump --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`, and
-restore it with `mongorestore --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`.
+On your own server, use the nightly script in `deploy/backup-mongodb.sh.example` and copy the files
+off the server. For a manual copy, use `mongodump --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`,
+and restore it with `mongorestore --uri "<MONGODB_URI>" --archive=matz-backup.gz --gzip`. Before
+go-live, restore one backup to a test database and record how long it took (VA07).
 
 ## More commands
 
-| Command                                    | What it does                                           |
-| ------------------------------------------ | ------------------------------------------------------ |
-| `npm run lint` / `npm run format`          | ESLint / Prettier                                      |
-| `npm run typecheck`                        | TypeScript across all workspaces                       |
-| `npm run demo`                             | Build, seed the demo database once, and serve the demo |
-| `npm run demo:seed -w @matz/api`           | Seed a demo database (add `-- --reset` to refresh it)  |
-| `npm run db:dev -w @matz/api`              | Run a local development database that lasts            |
-| `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set               |
-| `npm run load:seed -w @matz/api`           | Seed a load-test database (see Load testing)           |
-| `npm run load:run -w @matz/api`            | Run the NFR01 load test against a running API          |
+| Command                                    | What it does                                          |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `npm run lint` / `npm run format`          | ESLint / Prettier                                     |
+| `npm run typecheck`                        | TypeScript across all workspaces                      |
+| `npm run demo:local`                       | Serve a sample company from a throwaway database      |
+| `npm run demo:seed -w @matz/api`           | Seed a demo database (add `-- --reset` to refresh it) |
+| `npm run db:dev -w @matz/api`              | Run a local development database that lasts           |
+| `npm run db:init-replica-set -w @matz/api` | Initiate a local single-node replica set              |
+| `npm run load:seed -w @matz/api`           | Seed a load-test database (see Load testing)          |
+| `npm run load:run -w @matz/api`            | Run the NFR01 load test against a running API         |
 
 The demo only writes to a database whose name ends in `demo`, so it cannot touch real data. To keep
 the demo in a real database instead of the throwaway one, set `MONGODB_URI` in `backend/.env.demo` to
-one whose name ends in `demo`, and run `npm run demo`.
-
-On Windows, `scripts\windows\start-local.ps1` (right-click, Run with PowerShell) starts a local
-database that lasts between runs and the app, and opens it for you. It rebuilds the app whenever the
-code has changed and reads its settings from `backend/.env.demo`. It does **not** fill the database:
-add `-SeedDemo` to try the sample company (this clears the local database first).
+one whose name ends in `demo`, and run `npm run demo:seed -w @matz/api`, then `npm run demo:start -w @matz/api`.

@@ -76,21 +76,6 @@ describe('loadConfig', () => {
     ).toBe('https://dailylog.matz.example');
   });
 
-  it("takes the app's address from Vercel when APP_ORIGIN is not set, preferring the production one", () => {
-    const { APP_ORIGIN: _unset, ...withoutOrigin } = PRODUCTION_ENV;
-
-    expect(loadConfig({ ...withoutOrigin, VERCEL_URL: 'matz-abc123.vercel.app' }).app.origin).toBe(
-      'https://matz-abc123.vercel.app',
-    );
-    expect(
-      loadConfig({
-        ...withoutOrigin,
-        VERCEL_URL: 'matz-abc123.vercel.app',
-        VERCEL_PROJECT_PRODUCTION_URL: 'matz-daily-log.vercel.app',
-      }).app.origin,
-    ).toBe('https://matz-daily-log.vercel.app');
-  });
-
   it('limits the database connections an instance holds only when asked to', () => {
     expect(loadConfig(MINIMAL_ENV).database.maxPoolSize).toBeUndefined();
     expect(loadConfig({ ...MINIMAL_ENV, MONGODB_MAX_POOL_SIZE: '5' }).database.maxPoolSize).toBe(5);

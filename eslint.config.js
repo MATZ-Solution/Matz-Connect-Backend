@@ -1,20 +1,16 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
-import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-/** Linting for the whole monorepo (NFR16). Formatting is Prettier's job, so style rules are off. */
+/** Linting for the whole repository (NFR16). Formatting is Prettier's job, so style rules are off. */
 export default defineConfig(
   globalIgnores([
     '**/dist/**',
     '**/coverage/**',
     '**/node_modules/**',
     '**/.data/**',
-    // Playwright output (E2E reports and traces).
-    '**/test-results/**',
-    '**/playwright-report/**',
     // Folders of local tools, not part of the project.
     '.[a-z]*/**',
   ]),
@@ -51,7 +47,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['backend/**/*.ts', 'shared/**/*.ts', 'e2e/**/*.ts'],
+    files: ['backend/**/*.ts', 'shared/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -62,12 +58,5 @@ export default defineConfig(
       '@typescript-eslint/no-unsafe-member-access': 'off',
     },
   },
-  {
-    files: ['frontend/**/*.{ts,tsx}'],
-    plugins: { 'react-hooks': reactHooks },
-    rules: reactHooks.configs['recommended-latest'].rules,
-    languageOptions: { globals: globals.browser },
-  },
-
   prettier,
 );

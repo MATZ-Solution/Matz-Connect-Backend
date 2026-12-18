@@ -1,6 +1,6 @@
 # MongoDB settings for MATZ Connect on its own cloud server.
 # Copy to /etc/mongod.conf (replacing the one the installer made), then: sudo systemctl restart mongod
-# DEPLOYMENT.md, step A3, walks through it.
+# DEPLOYMENT.md, step 4, walks through it.
 
 storage:
   dbPath: /var/lib/mongodb
@@ -26,5 +26,5 @@ replication:
 security:
   # Every connection must sign in with a user and password.
   authorization: enabled
-  # A replica set with passwords on also needs this shared key file (made in step A3).
+  # A replica set with passwords on also needs this shared key file (made in step 4).
   keyFile: /etc/mongod.key

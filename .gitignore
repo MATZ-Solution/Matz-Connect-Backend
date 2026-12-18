@@ -31,9 +31,5 @@ Thumbs.db
 # Microsoft Office lock files
 ~$*
 
-# Playwright output (VA04)
-e2e/test-results/
-e2e/playwright-report/
-
 # Copies of live data kept on this computer only
 backups/

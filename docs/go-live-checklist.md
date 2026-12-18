@@ -9,74 +9,50 @@ Status legend: **Done** means verified, with the evidence named. **Staging** mea
 ready and the check must run on staging. **Owner** means a decision or action for the project
 owner.
 
-## Final status, 29 November 2026
-
-Where the project stands now, in plain terms. **Done** is finished and checked; **To do** is for
-the project owner. The sections below hold the detailed checks behind it.
-
-| Check                                                                                                                    | Status |
-| ------------------------------------------------------------------------------------------------------------------------ | ------ |
-| Final tests passed: 129 shared, 232 frontend and 309 backend tests, the build and the browser tests (Edge)               | Done   |
-| No known security vulnerabilities in the code libraries (27 were fixed)                                                  | Done   |
-| Online data zeroed out: entries, projects, skills, categories, teams and audit records; 5 accounts kept                  | Done   |
-| Team suggestions built: Admin entry types, personal skills, installable app                                              | Done   |
-| Get the app works: browser install popup, Android file to download, iPhone steps                                         | Done   |
-| Unused code removed and pushed to GitHub; Vercel deploys each push                                                       | Done   |
-| Documents written: Admin guide, install guide, test report, decision log, this overview                                  | Done   |
-| Change the temporary Admin password                                                                                      | To do  |
-| Change the database and Gmail passwords                                                                                  | To do  |
-| Give the live database a name that does not end in "demo", so the demo reset can never empty it                          | To do  |
-| Send a test invite to yourself, to check that email works                                                                | To do  |
-| Create the teams, invite the 17 employees, give each person a team                                                       | To do  |
-| Open the Android app on one phone and check it                                                                           | To do  |
-| Turn on two-step sign-in for GitHub, Vercel, the database host and email                                                 | To do  |
-| Choose the paid hosting, arrange backups, re-check speed with all users, and rebuild the Android app for the new address | To do  |
-
 ## Non-functional requirements (Section 16)
 
-| ID    | Requirement                                               | Status  | Evidence or next step                                                                                                                                                          |
-| ----- | --------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| NFR01 | 95% of requests within 500 ms, 99% within 1 s, 100 users  | Staging | Load-test kit ready (`npm run load:seed`, `npm run load:run`, developer guide "Load testing"). Run on staging.                                                                 |
-| NFR02 | New Log Entry ready within 2.5 s on a phone over 4G       | Done    | E2E check on every PR: Pixel 7, slow 4G, 4x slower CPU, empty cache. Measured 2.2 s (was 5.1 s before compression, DEC-015). Confirm with Lighthouse (mobile) on staging.      |
-| NFR03 | 100 users and five years of entries                       | Staging | Streaming exports (DEC-016) and a date index for company-wide reports. The load-test seed creates the five-year volume; run it on staging.                                     |
-| NFR04 | 99.5% availability                                        | Staging | Needs a paid instance that does not sleep (D24) and the uptime monitor below.                                                                                                  |
-| NFR05 | Daily backups for 7 days; RPO 24 h, RTO 4 h               | Owner   | Own server: the nightly backup script in `deploy/`, copied off the server. Atlas: a tier with backups. Restore drill below.                                                    |
-| NFR06 | bcrypt cost 12+, sessions and lockout (D07, D08)          | Done    | API tests for lockout, token rotation and reuse detection. Production start-up refuses a bcrypt cost below 12.                                                                 |
-| NFR07 | Every route enforces role and data scope                  | Done    | Access matrix test calls every route as a signed-out user and as each role; data-scope tests for teams and exports.                                                            |
-| NFR08 | HTTPS with HSTS; secrets only in the environment          | Staging | HTTPS redirect and HSTS in production; `.env` files are git-ignored. Check the certificate and headers on staging.                                                             |
-| NFR09 | Input validation, export escaping, OWASP Top 10, ZAP      | Staging | Code review against the OWASP Top 10 done: [security-review.md](security-review.md), no high-risk issues. Run the ZAP baseline scan below; it must show no high-risk findings. |
-| NFR10 | Minimal personal data, shared with no third party         | Done    | Data model holds name, email, team, role and entries only (inspection).                                                                                                        |
-| NFR11 | Audit records cannot be changed or deleted                | Done    | No write routes for the audit log; audit tests for every recorded change (D11).                                                                                                |
-| NFR12 | Nothing deleted automatically                             | Done    | No expiry or clean-up jobs on entries, audit records or deactivated records (inspection).                                                                                      |
-| NFR13 | A typical entry in under 60 s on a phone                  | Staging | Timed walkthrough with three employees on staging.                                                                                                                             |
-| NFR14 | WCAG 2.1 AA basics: axe clean, keyboard-only use          | Done    | axe on all 18 screens (no serious or critical issues); E2E test signs in and logs an entry with the keyboard alone. Colour contrast: confirm with Lighthouse on staging.       |
-| NFR15 | Chrome, Edge, Firefox, Safari (incl. iPhone), 360–1920 px | Done    | E2E tests in Chromium, Firefox and WebKit, on Pixel 7 and iPhone 13 profiles, and every screen at 360 px. Also try a real iPhone on staging.                                   |
-| NFR16 | Linted, formatted, tested on every PR                     | Done    | CI runs format, lint, typecheck, unit, integration, E2E and the build on every pull request. Turn on branch protection (below).                                                |
-| NFR17 | Request logs, reference IDs, outage alert in 5 minutes    | Staging | Every request is logged with time, user, route, status and duration; errors show a reference ID (ERR12). Set up the uptime monitor below.                                      |
-| NFR18 | English, Asia/Karachi, "25 Sep 2026", 24-hour times       | Done    | Company timezone in configuration (D05); date formatting tests.                                                                                                                |
-| NFR19 | All configuration through environment variables           | Done    | Developer guide "Deployment" and `.env.example` list every variable; nothing environment-specific is in the code.                                                              |
+| ID    | Requirement                                               | Status  | Evidence or next step                                                                                                                                                             |
+| ----- | --------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR01 | 95% of requests within 500 ms, 99% within 1 s, 100 users  | Staging | Load-test kit ready (`npm run load:seed -w @matz/api`, `npm run load:run -w @matz/api`, developer guide "Load testing"). Run on staging.                                          |
+| NFR02 | New Log Entry ready within 2.5 s on a phone over 4G       | Done    | Browser test: Pixel 7, slow 4G, 4x slower CPU, empty cache. Measured 2.2 s (was 5.1 s before compression, DEC-015). Confirm with Lighthouse (mobile) on staging.                  |
+| NFR03 | 100 users and five years of entries                       | Staging | Streaming exports (DEC-016) and a date index for company-wide reports. The load-test seed creates the five-year volume; run it on staging.                                        |
+| NFR04 | 99.5% availability                                        | Staging | Needs a server that stays on and the uptime monitor below.                                                                                                                        |
+| NFR05 | Daily backups for 7 days; RPO 24 h, RTO 4 h               | Owner   | Own server: the nightly backup script in `deploy/`, copied off the server. Restore drill below.                                                                                   |
+| NFR06 | bcrypt cost 12+, sessions and lockout (D07, D08)          | Done    | API tests for lockout, token rotation and reuse detection. Production start-up refuses a bcrypt cost below 12.                                                                    |
+| NFR07 | Every route enforces role and data scope                  | Done    | Access matrix test calls every route as a signed-out user and as each role; data-scope tests for teams and exports.                                                               |
+| NFR08 | HTTPS with HSTS; secrets only in the environment          | Staging | HTTPS redirect and HSTS in production; `.env` files are git-ignored. Check the certificate and headers on staging.                                                                |
+| NFR09 | Input validation, export escaping, OWASP Top 10, ZAP      | Staging | Code review against the OWASP Top 10 done: [security-review.md](security-review.md), no high-risk issues. Run the ZAP baseline scan below; it must show no high-risk findings.    |
+| NFR10 | Minimal personal data, shared with no third party         | Done    | Data model holds name, email, team, role and entries only (inspection).                                                                                                           |
+| NFR11 | Audit records cannot be changed or deleted                | Done    | No write routes for the audit log; audit tests for every recorded change (D11).                                                                                                   |
+| NFR12 | Nothing deleted automatically                             | Done    | No expiry or clean-up jobs on entries, audit records or deactivated records (inspection).                                                                                         |
+| NFR13 | A typical entry in under 60 s on a phone                  | Staging | Timed walkthrough with three employees on staging.                                                                                                                                |
+| NFR14 | WCAG 2.1 AA basics: axe clean, keyboard-only use          | Done    | axe on all 18 screens (no serious or critical issues); a browser test signed in and logged an entry with the keyboard alone. Colour contrast: confirm with Lighthouse on staging. |
+| NFR15 | Chrome, Edge, Firefox, Safari (incl. iPhone), 360–1920 px | Done    | Browser tests before the hand-over in Chromium, Firefox and WebKit, on Pixel 7 and iPhone 13 profiles, and every screen at 360 px. Also try a real iPhone on staging.             |
+| NFR16 | Linted, formatted, tested on every PR                     | Done    | CI runs format, lint, typecheck, tests and the build on every push and pull request. Turn on branch protection (below).                                                           |
+| NFR17 | Request logs, reference IDs, outage alert in 5 minutes    | Staging | Every request is logged with time, user, route, status and duration; errors show a reference ID (ERR12). Set up the uptime monitor below.                                         |
+| NFR18 | English, Asia/Karachi, "25 Sep 2026", 24-hour times       | Done    | Company timezone in configuration (D05); date formatting tests.                                                                                                                   |
+| NFR19 | All configuration through environment variables           | Done    | Developer guide "Deployment" and `.env.example` list every variable; nothing environment-specific is in the code.                                                                 |
 
 ## Verification rules (Section 19)
 
-| ID   | Rule                                                       | Status  | Evidence or next step                                                                                                                                           |
-| ---- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VA01 | Each story's acceptance criteria pass on staging           | Staging | Walk through the Appendix B.2 stories on staging. Each criterion and its automated test are listed in [acceptance-traceability.md](acceptance-traceability.md). |
-| VA02 | Each NFR verified by its method                            | —       | The table above.                                                                                                                                                |
-| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests on every pull request, including the access matrix.                                                                                       |
-| VA04 | E2E: sign in, log an entry on a phone, view a dashboard    | Done    | Playwright suite in `e2e/`, run by CI.                                                                                                                          |
-| VA05 | Tests on every PR; merge only when they pass               | Done    | CI on every PR. Branch protection makes it enforced (below).                                                                                                    |
-| VA06 | Each phase's stories carried out on staging by all roles   | Owner   | One Employee, one Team Lead and one Admin run the Appendix B.2 stories; the project owner signs off.                                                            |
-| VA07 | Before go-live: restore drill, security scan, load test    | Staging | The three checks below.                                                                                                                                         |
-| VA08 | Definition of done: reviewed PR, tests, staging, docs      | Done    | Pull requests with CI; Admin guide (UD02) and README (UD03) up to date.                                                                                         |
+| ID   | Rule                                                       | Status  | Evidence or next step                                                                                |
+| ---- | ---------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| VA01 | Each story's acceptance criteria pass on staging           | Staging | Walk through the Appendix B.2 stories on staging.                                                    |
+| VA02 | Each NFR verified by its method                            | —       | The table above.                                                                                     |
+| VA03 | Tests for hours and time checks, D02, every route and role | Done    | API integration tests on every pull request, including the access matrix.                            |
+| VA04 | E2E: sign in, log an entry on a phone, view a dashboard    | Done    | Checked with a browser test suite before the hand-over.                                              |
+| VA05 | Tests on every PR; merge only when they pass               | Done    | CI on every PR. Branch protection makes it enforced (below).                                         |
+| VA06 | Each phase's stories carried out on staging by all roles   | Owner   | One Employee, one Team Lead and one Admin run the Appendix B.2 stories; the project owner signs off. |
+| VA07 | Before go-live: restore drill, security scan, load test    | Staging | The three checks below.                                                                              |
+| VA08 | Definition of done: reviewed PR, tests, staging, docs      | Done    | Pull requests with CI; Admin guide (UD02) and README (UD03) up to date.                              |
 
 ## Go-live steps
 
-1. **Choose the hosting and approve its cost (OI03, D24).** An own cloud server with MongoDB
-   (DEPLOYMENT.md, option A) or Vercel + Atlas with backups (option B).
+1. **Approve the server and its cost (OI03, D24).**
 2. **Set it up by following [DEPLOYMENT.md](../DEPLOYMENT.md)**, with every setting from
    `deploy/production.env.example` and `COMPANY_NAME` set (DEC-018).
 3. **Email through Gmail (DEC-017):** the app password and `SMTP_*` settings, as DEPLOYMENT.md says.
-4. **Backups:** option A, the nightly script and an off-server copy; option B, Atlas backups on.
+4. **Backups:** the nightly script and an off-server copy.
 5. **Deploy to staging first** and create the first Admin (`npm run setup:admin`), then set a
    password from the invitation email.
 6. **Run the VA07 checks on staging.**
@@ -90,9 +66,8 @@ the project owner. The sections below hold the detailed checks behind it.
 
    - **Load test (NFR01, NFR03).** Follow the developer guide's "Load testing" section, against a separate
      `matz_load_test` database, never the real one.
-   - **Restore drill (NFR05).** Restore last night's backup into a separate database (option A:
-     `mongorestore`, as `deploy/backup-mongodb.sh.example` shows; option B: an Atlas snapshot to a new
-     cluster), point staging at it, sign in and check yesterday's entries are there. Record how long it took
+   - **Restore drill (NFR05).** Restore last night's backup into a separate database (with
+     `mongorestore`, as `deploy/backup-mongodb.sh.example` shows), point staging at it, sign in and check yesterday's entries are there. Record how long it took
      (target: 4 hours or less), then point staging back.
    - **Lighthouse (NFR02, NFR14).** In Chrome DevTools, sign in, open New Log Entry, and run
      Lighthouse for mobile (performance and accessibility).

@@ -18,7 +18,7 @@ export function securityHeaders(options: { enforceHttps: boolean }): RequestHand
 
 /**
  * Keeps every API reply out of browser and shared caches: it is per-person data (NFR08). Without
- * this, a host such as Vercel stamps replies `public`, which is wrong for anything behind sign-in.
+ * this, some hosts stamps replies `public`, which is wrong for anything behind sign-in.
  */
 export function neverCache(): RequestHandler {
   return (_req, res, next) => {

@@ -1,6 +1,4 @@
-# C07 / NFR16 / VA05: every pull request is formatted, linted, type-checked, tested, built and
-# tested end to end (VA04) before it can be merged. The API and E2E tests start a throwaway
-# in-memory MongoDB replica set.
+# Every push and pull request is formatted, linted, type-checked, tested and built.
 name: CI
 
 on:
@@ -39,17 +37,3 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-
-      - name: Install the E2E browser
-        run: npm run e2e:install -w @matz/e2e -- --with-deps
-      - name: End-to-end tests (VA04)
-        run: npm run e2e -w @matz/e2e
-      - name: Keep the E2E report when it fails
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-report
-          path: |
-            e2e/playwright-report
-            e2e/test-results
-          retention-days: 7

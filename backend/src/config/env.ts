@@ -152,20 +152,14 @@ const envSchema = z
     }
   });
 
-/** Vercel gives its addresses without a scheme: the stable production one, else this deployment's. */
-function vercelOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
-  const host = env.VERCEL_PROJECT_PRODUCTION_URL ?? env.VERCEL_URL;
-  return host ? `https://${host}` : undefined;
-}
-
 /** Parses and validates the environment once at start-up, failing fast with every problem listed. */
 export function loadConfig(source: Readonly<Record<string, string | undefined>>): AppConfig {
   // Treat empty values as unset, so "PORT=" in a .env file falls back to the default.
   const present: Record<string, string | undefined> = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ''),
   );
-  // Render and Vercel give every deployment its public address, so it need not be repeated.
-  present.APP_ORIGIN ??= present.RENDER_EXTERNAL_URL ?? vercelOrigin(present);
+  // Render gives every deployment its public address, so it need not be repeated.
+  present.APP_ORIGIN ??= present.RENDER_EXTERNAL_URL;
   const parsed = envSchema.safeParse(present);
   if (!parsed.success) {
     throw new ConfigError(

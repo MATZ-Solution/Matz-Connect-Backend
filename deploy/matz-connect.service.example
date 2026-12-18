@@ -15,7 +15,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=matz
-WorkingDirectory=/opt/matz-connect/app/backend
+WorkingDirectory=/opt/matz-connect/api/backend
 ExecStart=/usr/bin/node --env-file=.env dist/server.js
 Restart=on-failure
 RestartSec=5
